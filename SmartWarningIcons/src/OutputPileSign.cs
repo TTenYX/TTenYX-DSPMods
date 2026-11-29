@@ -87,6 +87,7 @@ namespace SmartWarningIcons
         [HarmonyPatch(typeof(GameLogic), nameof(GameLogic.OnFactoryFrameEnd))]
         private static void OnFactoryFrameEnd()
         {
+            SignIcons.Tick();
             var redEnabled = InsufficientInputSign.Enabled;
             var yellowEnabled = _enable.Value;
             var veinEnabled = VeinDepletionSign.Enabled;

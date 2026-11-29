@@ -11,11 +11,9 @@ $profile = Join-Path $env:APPDATA 'r2modmanPlus-local\DysonSphereProgram\profile
 $target = Join-Path $profile 'BepInEx\plugins\TTenYX-SmartWarningIcons'
 $files = @{
     'SmartWarningIcons.dll' = (Join-Path $project 'bin\Release\netstandard2.1\SmartWarningIcons.dll')
-    'assets\InsufficientInput.png' = (Join-Path $project 'assets\InsufficientInput.png')
-    'assets\InsufficientInputSmall.png' = (Join-Path $project 'assets\InsufficientInputSmall.png')
-    'assets\OutputPile.png' = (Join-Path $project 'assets\OutputPile.png')
-    'assets\OutputPileSmall.png' = (Join-Path $project 'assets\OutputPileSmall.png')
 }
+Get-ChildItem -LiteralPath (Join-Path $project 'assets') -Filter '*.png' -File | Sort-Object Name |
+    ForEach-Object { $files["assets\$($_.Name)"] = $_.FullName }
 $pdb = Join-Path $project 'bin\Release\netstandard2.1\SmartWarningIcons.pdb'
 if (Test-Path -LiteralPath $pdb -PathType Leaf) { $files['SmartWarningIcons.pdb'] = $pdb }
 

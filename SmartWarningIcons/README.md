@@ -13,7 +13,7 @@
 
 ## 配置
 
-配置文件 `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`，修改后重启游戏生效：
+配置文件 `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`，编辑保存后约 1 秒自动生效，无需重启游戏：
 
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
@@ -23,6 +23,7 @@
 | VeinDepletion / UseTotalVeinAmount | true | true = 按矿机覆盖的所有矿点总量判断；false = 按单个最小矿点的量判断 |
 | VeinDepletion / WarnThreshold | 1000 | 判断量低于该值时显示「即将减产」 |
 | VeinDepletion / HideAtHighUtilization | true | 矿物利用达到 390 级或资源无限时，不再显示「即将减产」 |
+| Icons / Size | Medium | 建筑顶警告图标尺寸：Small / Medium / Large，默认中等 |
 
 游戏版本 0.10.35 · BepInEx 5 · 作者 TTenYX
 
@@ -47,7 +48,7 @@ The options window (Options → Other) has separate red and yellow toggles that 
 
 ## Config
 
-Config file `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`, restart the game after editing:
+Config file `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`, changes apply automatically about a second after saving:
 
 | Entry | Default | Notes |
 |---|---|---|
@@ -57,6 +58,7 @@ Config file `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`, restart the gam
 | VeinDepletion / UseTotalVeinAmount | true | true = judge by the total amount over all vein spots the miner covers; false = by the smallest single spot |
 | VeinDepletion / WarnThreshold | 1000 | Show "cut production soon" when the compared amount falls below this value |
 | VeinDepletion / HideAtHighUtilization | true | Hide the vein-depletion sign at Vein Utilization level 390+ or with infinite resources |
+| Icons / Size | Medium | Overhead sign icon size: Small / Medium / Large (default Medium) |
 
 Game 0.10.35 · BepInEx 5 · by TTenYX
 

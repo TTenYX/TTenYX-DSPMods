@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,6 +26,119 @@ namespace SmartWarningIcons
         private static Material _patchedMaterial;
         private static Texture _sourceAtlas, _failedAtlas;
         private static Texture2D _patchedAtlas;
+        private static ConfigEntry<SignIconSize> _size;
+        private static ConfigFile _config;
+        private static FileSystemWatcher _cfgWatcher;
+        private static volatile bool _cfgChanged;
+        private static DateTime _cfgChangedAt = DateTime.MinValue;
+        private static SignIconSize _loadedSize = SignIconSize.Medium;
+
+        internal static void Init(ConfigFile config)
+        {
+            _config = config;
+            _size = config.Bind(
+                "Icons", "Size", SignIconSize.Medium,
+                "Overhead sign icon size: Small / Medium / Large. Changes apply automatically about a second after the file is saved; no restart needed.\n" +
+                "建筑顶警告图标的尺寸：Small（小）/ Medium（中，默认）/ Large（大）。保存后约 1 秒自动生效，无需重启游戏。");
+            _loadedSize = _size.Value;
+            WatchConfig();
+        }
+
+        private static void WatchConfig()
+        {
+            try
+            {
+                var path = _config.ConfigFilePath;
+                _cfgWatcher = new FileSystemWatcher(Path.GetDirectoryName(path) ?? ".", Path.GetFileName(path))
+                {
+                    NotifyFilter = NotifyFilters.LastWrite,
+                    IncludeSubdirectories = false
+                };
+                _cfgWatcher.Changed += (_, _) => MarkCfgChanged();
+                _cfgWatcher.Renamed += (_, _) => MarkCfgChanged();
+                _cfgWatcher.EnableRaisingEvents = true;
+                SmartWarningIconsPlugin.Log?.LogInfo("Config hot-reload watcher enabled.");
+            }
+            catch (Exception ex)
+            {
+                SmartWarningIconsPlugin.Log?.LogWarning($"Config hot-reload watcher unavailable ({ex.Message}); restart the game to apply cfg edits.");
+            }
+        }
+
+        private static void MarkCfgChanged()
+        {
+            _cfgChangedAt = DateTime.UtcNow;
+            _cfgChanged = true;
+        }
+
+        /// <summary>帧末主线程入口：防抖 600ms 后重读配置，图标尺寸变化时热切换贴图。</summary>
+        internal static void Tick()
+        {
+            if (!_cfgChanged || (DateTime.UtcNow - _cfgChangedAt).TotalMilliseconds < 600)
+                return;
+            _cfgChanged = false;
+            try
+            {
+                _config.Reload();
+            }
+            catch (Exception ex)
+            {
+                SmartWarningIconsPlugin.Log?.LogWarning($"Config reload failed: {ex.Message}");
+                return;
+            }
+            if (_size.Value == _loadedSize)
+                return;
+            try
+            {
+                LoadTexture(_redCell, AtlasAssetName("InsufficientInput.png"), AtlasCell);
+                LoadTexture(_yellowCell, AtlasAssetName("OutputPile.png"), AtlasCell);
+            }
+            catch (Exception ex)
+            {
+                SmartWarningIconsPlugin.Log?.LogWarning($"Icon size switch failed: {ex.Message}");
+                return;
+            }
+            if (_patchedAtlas != null)
+            {
+                WriteSignCell(_patchedAtlas, SignTypeInsufficientInput, _redCell);
+                WriteSignCell(_patchedAtlas, SignTypeOutputPile, _yellowCell);
+                _patchedAtlas.Apply();
+            }
+            SmartWarningIconsPlugin.Log?.LogInfo($"Icon size switched to {_size.Value}.");
+            _loadedSize = _size.Value;
+        }
+
+        private static void LoadTexture(Texture2D texture, string name, int size)
+        {
+            var bytes = File.ReadAllBytes(ResolveAssetPath(name));
+            if (!ImageConversion.LoadImage(texture, bytes) || texture.width != size || texture.height != size)
+                throw new InvalidDataException($"{name} must be a {size}x{size} PNG.");
+            texture.name = $"SmartWarningIcons/{name}";
+        }
+
+        private static string AtlasAssetName(string baseName)
+        {
+            if (_size == null || _size.Value == SignIconSize.Medium)
+                return baseName;
+            return $"{Path.GetFileNameWithoutExtension(baseName)}.{_size.Value}.png";
+        }
+
+        private static string ResolveAtlasAsset(string baseName)
+        {
+            var variant = AtlasAssetName(baseName);
+            if (variant == baseName)
+                return ResolveAssetPath(baseName);
+            try
+            {
+                return ResolveAssetPath(variant);
+            }
+            catch (FileNotFoundException)
+            {
+                // 变体文件缺失（如手动拼装的旧安装）时回落中等尺寸，不放弃自定义图标。
+                SmartWarningIconsPlugin.Log?.LogWarning($"Icon asset {variant} missing; falling back to medium {baseName}.");
+                return ResolveAssetPath(baseName);
+            }
+        }
 
         private static bool EnsureAssets()
         {
@@ -33,14 +147,15 @@ namespace SmartWarningIcons
             _assetsAttempted = true;
             try
             {
-                _redCell = LoadTexture("InsufficientInput.png", AtlasCell);
-                _yellowCell = LoadTexture("OutputPile.png", AtlasCell);
-                _redIcon = LoadTexture("InsufficientInputSmall.png", IconCell);
-                _yellowIcon = LoadTexture("OutputPileSmall.png", IconCell);
+                _redCell = LoadTexture(ResolveAtlasAsset("InsufficientInput.png"), AtlasCell);
+                _yellowCell = LoadTexture(ResolveAtlasAsset("OutputPile.png"), AtlasCell);
+                _redIcon = LoadTexture(ResolveAssetPath("InsufficientInputSmall.png"), IconCell);
+                _yellowIcon = LoadTexture(ResolveAssetPath("OutputPileSmall.png"), IconCell);
                 var rect = new Rect(0, 0, IconCell, IconCell);
                 var pivot = new Vector2(0.5f, 0.5f);
                 _redSprite = Sprite.Create(_redIcon, rect, pivot);
                 _yellowSprite = Sprite.Create(_yellowIcon, rect, pivot);
+                SmartWarningIconsPlugin.Log?.LogInfo($"Loaded icon assets (size: {_size?.Value ?? SignIconSize.Medium}).");
                 return _assetsReady = true;
             }
             catch (Exception ex)
@@ -289,6 +404,8 @@ namespace SmartWarningIcons
 
         internal static void Dispose()
         {
+            _cfgWatcher?.Dispose();
+            _cfgWatcher = null;
             ReleaseAtlas();
             ReleaseAssets();
             _assetsAttempted = false;

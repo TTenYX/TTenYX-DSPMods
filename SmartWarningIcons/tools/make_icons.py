@@ -158,15 +158,34 @@ def main():
     assets = root / "assets"
     assets.mkdir(exist_ok=True)
 
-    make_icon(256, RED, RED_EDGE, draw_open_crate).save(assets / "InsufficientInput.png")
+    make_icon(256, RED, RED_EDGE, draw_open_crate,
+              plate_margin_ratio=26 / 256).save(assets / "InsufficientInput.png")
     make_icon(80, RED, RED_EDGE, draw_open_crate).save(assets / "InsufficientInputSmall.png")
     make_icon(256, YELLOW, YELLOW_EDGE, draw_stack,
+              plate_margin_ratio=26 / 256,
               exclaim=GLYPH["exclaim_yellow"]).save(assets / "OutputPile.png")
     make_icon(80, YELLOW, YELLOW_EDGE, draw_stack,
               exclaim=GLYPH["exclaim_yellow"]).save(assets / "OutputPileSmall.png")
     make_package_icon(256).save(root / "icon.png")
 
-    print("图标已生成：assets/InsufficientInput*.png, assets/OutputPile*.png, icon.png")
+    # 尺寸变体（配置 Icons/Size 可选）：底板边长占画布比例——
+    # Large ≈ 0.97（撑满画布），Medium ≈ 0.79（默认），Small ≈ 0.55（居中缩小）。
+    variants = {
+        "InsufficientInput.Large.png": lambda: make_icon(
+            256, RED, RED_EDGE, draw_open_crate, plate_margin_ratio=4 / 256),
+        "InsufficientInput.Small.png": lambda: make_icon(
+            256, RED, RED_EDGE, draw_open_crate, plate_margin_ratio=58 / 256),
+        "OutputPile.Large.png": lambda: make_icon(
+            256, YELLOW, YELLOW_EDGE, draw_stack,
+            plate_margin_ratio=4 / 256, exclaim=GLYPH["exclaim_yellow"]),
+        "OutputPile.Small.png": lambda: make_icon(
+            256, YELLOW, YELLOW_EDGE, draw_stack,
+            plate_margin_ratio=58 / 256, exclaim=GLYPH["exclaim_yellow"]),
+    }
+    for name, make in variants.items():
+        make().save(assets / name)
+
+    print("图标已生成：assets/InsufficientInput*.png, assets/OutputPile*.png（含 Large/Small 变体）, icon.png")
 
 
 if __name__ == "__main__":
