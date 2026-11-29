@@ -32,8 +32,8 @@ namespace SmartWarningIcons
         {
             _size = config.Bind(
                 "Icons", "Size", SignIconSize.Medium,
-                "Overhead sign icon size: Small / Medium / Large (Medium matches 1.1.1). Restart the game after editing.\n" +
-                "建筑顶警告图标的尺寸：Small（小）/ Medium（中，默认，与 1.1.1 相同）/ Large（大）。修改后重启游戏生效。");
+                "Overhead sign icon size: Small / Medium / Large (Medium matches 1.1.1). NOTE: restart the game for a size change to take effect.\n" +
+                "建筑顶警告图标的尺寸：Small（小）/ Medium（中，默认，与 1.1.1 相同）/ Large（大）。注意：调整后需重启游戏才会生效。");
         }
 
         private static string AtlasAssetName(string baseName)
