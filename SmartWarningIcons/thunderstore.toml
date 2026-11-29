@@ -41,6 +41,22 @@ target = "CHANGELOG.md"
 source = "./assets/OutputPileSmall.png"
 target = "assets/OutputPileSmall.png"
 
+[[build.copy]]
+source = "./assets/InsufficientInput.Large.png"
+target = "assets/InsufficientInput.Large.png"
+
+[[build.copy]]
+source = "./assets/InsufficientInput.Small.png"
+target = "assets/InsufficientInput.Small.png"
+
+[[build.copy]]
+source = "./assets/OutputPile.Large.png"
+target = "assets/OutputPile.Large.png"
+
+[[build.copy]]
+source = "./assets/OutputPile.Small.png"
+target = "assets/OutputPile.Small.png"
+
 [publish]
 repository = "https://thunderstore.io"
 communities = [ "dyson-sphere-program", ]

@@ -6,6 +6,14 @@ using HarmonyLib;
 
 namespace SmartWarningIcons
 {
+    /// <summary>建筑顶警告图标的可选尺寸（配置 Icons/Size）。</summary>
+    public enum SignIconSize
+    {
+        Small,
+        Medium,
+        Large
+    }
+
     /// <summary>
     /// 智能警告图标：把原版笼统的「不工作」拆成两种可区分的专用警告——
     /// 红色「缺原料」（signType 31）与黄色「产物堆砌」（signType 25），
@@ -33,6 +41,7 @@ namespace SmartWarningIcons
             if (string.IsNullOrEmpty(PluginDir))
                 PluginDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty;
 
+            SignIcons.Init(Config);
             InsufficientInputSign.Init(Config);
             OutputPileSign.Init(Config);
             VeinDepletionSign.Init(Config);

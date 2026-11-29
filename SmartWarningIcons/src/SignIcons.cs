@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,6 +26,39 @@ namespace SmartWarningIcons
         private static Material _patchedMaterial;
         private static Texture _sourceAtlas, _failedAtlas;
         private static Texture2D _patchedAtlas;
+        private static ConfigEntry<SignIconSize> _size;
+
+        internal static void Init(ConfigFile config)
+        {
+            _size = config.Bind(
+                "Icons", "Size", SignIconSize.Medium,
+                "Overhead sign icon size: Small / Medium / Large (Medium matches 1.1.1). Restart the game after editing.\n" +
+                "建筑顶警告图标的尺寸：Small（小）/ Medium（中，默认，与 1.1.1 相同）/ Large（大）。修改后重启游戏生效。");
+        }
+
+        private static string AtlasAssetName(string baseName)
+        {
+            if (_size == null || _size.Value == SignIconSize.Medium)
+                return baseName;
+            return $"{Path.GetFileNameWithoutExtension(baseName)}.{_size.Value}.png";
+        }
+
+        private static string ResolveAtlasAsset(string baseName)
+        {
+            var variant = AtlasAssetName(baseName);
+            if (variant == baseName)
+                return ResolveAssetPath(baseName);
+            try
+            {
+                return ResolveAssetPath(variant);
+            }
+            catch (FileNotFoundException)
+            {
+                // 变体文件缺失（如手动拼装的旧安装）时回落中等尺寸，不放弃自定义图标。
+                SmartWarningIconsPlugin.Log?.LogWarning($"Icon asset {variant} missing; falling back to medium {baseName}.");
+                return ResolveAssetPath(baseName);
+            }
+        }
 
         private static bool EnsureAssets()
         {
@@ -33,14 +67,15 @@ namespace SmartWarningIcons
             _assetsAttempted = true;
             try
             {
-                _redCell = LoadTexture("InsufficientInput.png", AtlasCell);
-                _yellowCell = LoadTexture("OutputPile.png", AtlasCell);
-                _redIcon = LoadTexture("InsufficientInputSmall.png", IconCell);
-                _yellowIcon = LoadTexture("OutputPileSmall.png", IconCell);
+                _redCell = LoadTexture(ResolveAtlasAsset("InsufficientInput.png"), AtlasCell);
+                _yellowCell = LoadTexture(ResolveAtlasAsset("OutputPile.png"), AtlasCell);
+                _redIcon = LoadTexture(ResolveAssetPath("InsufficientInputSmall.png"), IconCell);
+                _yellowIcon = LoadTexture(ResolveAssetPath("OutputPileSmall.png"), IconCell);
                 var rect = new Rect(0, 0, IconCell, IconCell);
                 var pivot = new Vector2(0.5f, 0.5f);
                 _redSprite = Sprite.Create(_redIcon, rect, pivot);
                 _yellowSprite = Sprite.Create(_yellowIcon, rect, pivot);
+                SmartWarningIconsPlugin.Log?.LogInfo($"Loaded icon assets (size: {_size?.Value ?? SignIconSize.Medium}).");
                 return _assetsReady = true;
             }
             catch (Exception ex)
