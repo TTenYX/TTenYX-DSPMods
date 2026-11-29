@@ -27,13 +27,93 @@ namespace SmartWarningIcons
         private static Texture _sourceAtlas, _failedAtlas;
         private static Texture2D _patchedAtlas;
         private static ConfigEntry<SignIconSize> _size;
+        private static ConfigFile _config;
+        private static FileSystemWatcher _cfgWatcher;
+        private static volatile bool _cfgChanged;
+        private static DateTime _cfgChangedAt = DateTime.MinValue;
+        private static SignIconSize _loadedSize = SignIconSize.Medium;
 
         internal static void Init(ConfigFile config)
         {
+            _config = config;
             _size = config.Bind(
                 "Icons", "Size", SignIconSize.Medium,
-                "Overhead sign icon size: Small / Medium / Large. NOTE: restart the game for a size change to take effect.\n" +
-                "建筑顶警告图标的尺寸：Small（小）/ Medium（中，默认）/ Large（大）。注意：调整后需重启游戏才会生效。");
+                "Overhead sign icon size: Small / Medium / Large. Changes apply automatically about a second after the file is saved; no restart needed.\n" +
+                "建筑顶警告图标的尺寸：Small（小）/ Medium（中，默认）/ Large（大）。保存后约 1 秒自动生效，无需重启游戏。");
+            _loadedSize = _size.Value;
+            WatchConfig();
+        }
+
+        private static void WatchConfig()
+        {
+            try
+            {
+                var path = _config.ConfigFilePath;
+                _cfgWatcher = new FileSystemWatcher(Path.GetDirectoryName(path) ?? ".", Path.GetFileName(path))
+                {
+                    NotifyFilter = NotifyFilters.LastWrite,
+                    IncludeSubdirectories = false
+                };
+                _cfgWatcher.Changed += (_, _) => MarkCfgChanged();
+                _cfgWatcher.Renamed += (_, _) => MarkCfgChanged();
+                _cfgWatcher.EnableRaisingEvents = true;
+                SmartWarningIconsPlugin.Log?.LogInfo("Config hot-reload watcher enabled.");
+            }
+            catch (Exception ex)
+            {
+                SmartWarningIconsPlugin.Log?.LogWarning($"Config hot-reload watcher unavailable ({ex.Message}); restart the game to apply cfg edits.");
+            }
+        }
+
+        private static void MarkCfgChanged()
+        {
+            _cfgChangedAt = DateTime.UtcNow;
+            _cfgChanged = true;
+        }
+
+        /// <summary>帧末主线程入口：防抖 600ms 后重读配置，图标尺寸变化时热切换贴图。</summary>
+        internal static void Tick()
+        {
+            if (!_cfgChanged || (DateTime.UtcNow - _cfgChangedAt).TotalMilliseconds < 600)
+                return;
+            _cfgChanged = false;
+            try
+            {
+                _config.Reload();
+            }
+            catch (Exception ex)
+            {
+                SmartWarningIconsPlugin.Log?.LogWarning($"Config reload failed: {ex.Message}");
+                return;
+            }
+            if (_size.Value == _loadedSize)
+                return;
+            try
+            {
+                LoadTexture(_redCell, AtlasAssetName("InsufficientInput.png"), AtlasCell);
+                LoadTexture(_yellowCell, AtlasAssetName("OutputPile.png"), AtlasCell);
+            }
+            catch (Exception ex)
+            {
+                SmartWarningIconsPlugin.Log?.LogWarning($"Icon size switch failed: {ex.Message}");
+                return;
+            }
+            if (_patchedAtlas != null)
+            {
+                WriteSignCell(_patchedAtlas, SignTypeInsufficientInput, _redCell);
+                WriteSignCell(_patchedAtlas, SignTypeOutputPile, _yellowCell);
+                _patchedAtlas.Apply();
+            }
+            SmartWarningIconsPlugin.Log?.LogInfo($"Icon size switched to {_size.Value}.");
+            _loadedSize = _size.Value;
+        }
+
+        private static void LoadTexture(Texture2D texture, string name, int size)
+        {
+            var bytes = File.ReadAllBytes(ResolveAssetPath(name));
+            if (!ImageConversion.LoadImage(texture, bytes) || texture.width != size || texture.height != size)
+                throw new InvalidDataException($"{name} must be a {size}x{size} PNG.");
+            texture.name = $"SmartWarningIcons/{name}";
         }
 
         private static string AtlasAssetName(string baseName)
@@ -324,6 +404,8 @@ namespace SmartWarningIcons
 
         internal static void Dispose()
         {
+            _cfgWatcher?.Dispose();
+            _cfgWatcher = null;
             ReleaseAtlas();
             ReleaseAssets();
             _assetsAttempted = false;

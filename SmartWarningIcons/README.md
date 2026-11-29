@@ -13,7 +13,7 @@
 
 ## 配置
 
-配置文件 `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`，修改后重启游戏生效：
+配置文件 `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`，编辑保存后约 1 秒自动生效，无需重启游戏：
 
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
@@ -48,7 +48,7 @@ The options window (Options → Other) has separate red and yellow toggles that 
 
 ## Config
 
-Config file `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`, restart the game after editing:
+Config file `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`, changes apply automatically about a second after saving:
 
 | Entry | Default | Notes |
 |---|---|---|
