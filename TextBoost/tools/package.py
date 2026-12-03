@@ -1,4 +1,9 @@
-"""Build the Thunderstore-shaped archive for TextBoost; no network, auth or upload."""
+"""Build the Thunderstore archive for TextBoost; no network, auth or upload.
+
+Layout matches the published TTenYX packages: a flat root with the DLL, README, CHANGELOG and
+icon. r2modman installs the DLL into its own BepInEx/plugins folder; tcli injects manifest.json
+from thunderstore.toml at publish time.
+"""
 import hashlib
 import json
 import sys
@@ -17,11 +22,10 @@ def main() -> int:
     out = ROOT / 'dist' / name
     out.parent.mkdir(exist_ok=True)
     members = [
-        ('BepInEx/plugins/TextBoost/TextBoost.dll', dll),
+        ('TextBoost.dll', dll),
         ('icon.png', ROOT / 'icon.png'),
         ('README.md', ROOT / 'README.md'),
         ('CHANGELOG.md', ROOT / 'CHANGELOG.md'),
-        ('manifest.json', ROOT / 'manifest.json'),
     ]
     for _, path in members:
         if not path.exists():
@@ -36,6 +40,8 @@ def main() -> int:
                 raise SystemExit(f'missing member {arc}')
             if z.read(arc) != path.read_bytes():
                 raise SystemExit(f'member differs: {arc}')
+        if any(n.endswith('/') for n in names):
+            raise SystemExit('unexpected directory in package root')
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     print(f'{name} | {out.stat().st_size} bytes | sha256={digest}')
     return 0
