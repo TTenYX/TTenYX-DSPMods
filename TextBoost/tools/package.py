@@ -26,6 +26,7 @@ def main() -> int:
         ('icon.png', ROOT / 'icon.png'),
         ('README.md', ROOT / 'README.md'),
         ('CHANGELOG.md', ROOT / 'CHANGELOG.md'),
+        ('manifest.json', ROOT / 'manifest.json'),
     ]
     for _, path in members:
         if not path.exists():
