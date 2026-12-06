@@ -1,0 +1,881 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using AutoMiner.Planning;
+using UnityEngine;
+
+namespace AutoMiner;
+
+internal sealed class OreWork : IDisposable
+{
+    private readonly CancellationTokenSource cancel = new();
+    private readonly Task<Prospect[]> search;
+    private Task<int[]> layoutSearch;
+    private SurfacePose[] smallProbes;
+    private int[] smallBaseline;
+    private int smallNext, beforeRefining;
+    private readonly Player player;
+    private readonly PlanetData planet;
+    private readonly PlanetFactory factory;
+    private readonly BuildTool_Click click;
+    private readonly ItemProto item;
+    private readonly PrefabDesc desc;
+    private readonly bool large;
+    private readonly PlacementRules rules;
+    private readonly int minimumNodes;
+    private readonly int group;
+    private readonly EVeinType type;
+    private readonly Dictionary<int, Vector3> initialNodes;
+    private readonly HashSet<int> targets;
+    private readonly int[] targetOrder;
+    private readonly DepositUse previousUse;
+    private readonly List<WorldOps.ObjectStamp> removal;
+    private readonly HashSet<int> removals;
+    private readonly Vector3 aim, viewForward;
+    private readonly CursorSite cursor;
+    private readonly Func<bool> batchCurrent;
+    private bool cursorChecked;
+    private VerifiedSite exactChoice;
+    private int rangeSkipped, maxNativeNodes, maxTargetNodes, foundations, stalledFrames;
+    private readonly Dictionary<string, int> rejections = new();
+    private readonly List<VerifiedSite> choices = new();
+    private readonly List<double> costs = new();
+    private readonly Stopwatch elapsed = Stopwatch.StartNew();
+    private NativeSurvey survey;
+    private Prospect[] proposals;
+    private int next, nativeChecks, stopAfterFull = int.MaxValue;
+    private EBuildCondition lastCondition;
+
+    private OreWork(Player player, PlanetData planet, BuildTool_Click click, ItemProto item, PrefabDesc desc,
+        VeinData selected, Vector3 aim, List<VeinData> ore, Dictionary<int, Vector3> targetSnapshot,
+        DepositUse previousUse, List<WorldOps.ObjectStamp> removal, PlacementRules rules,
+        CursorSite cursor = null, Func<bool> batchCurrent = null, int groupOverride = int.MinValue)
+    {
+        this.player = player;
+        this.planet = planet;
+        this.click = click;
+        this.item = item;
+        this.desc = desc;
+        this.aim = aim;
+        this.previousUse = previousUse;
+        this.removal = removal;
+        this.cursor = cursor;
+
+        this.batchCurrent = batchCurrent;
+        factory = planet.factory;
+        removals = WorldOps.ObjectIds(removal);
+        large = item.ID == WorldOps.Large;
+        this.rules = rules;
+        minimumNodes = rules.MinimumFor(!large);
+        group = groupOverride == int.MinValue ? selected.groupIndex : groupOverride;
+        type = selected.type;
+        initialNodes = targetSnapshot;
+        targets = new HashSet<int>(targetSnapshot.Keys);
+        targetOrder = new int[targets.Count];
+        targets.CopyTo(targetOrder);
+        Array.Sort(targetOrder);
+        viewForward = (cursor?.Pose.Rotation ?? Maths.SphericalRotation(aim, click?.yaw ?? 0f)) * Vector3.forward;
+        var north = selected.pos.normalized * 200f;
+        var radius = 0f;
+        foreach (var p in targetSnapshot.Values) radius = Mathf.Max(radius, (p.normalized * 200f - north).magnitude);
+        var radiusSquared = (radius + 50f) * (radius + 50f);
+        var samples = new List<OreSample>();
+        foreach (var vein in ore)
+        {
+            var p = vein.pos.normalized * 200f;
+            if ((p - north).sqrMagnitude <= radiusSquared)
+                samples.Add(new OreSample(vein.id, (int)vein.type, VerifiedSite.ToNum(p), targets.Contains(vein.id)));
+        }
+        var hints = new SurfacePose[previousUse.Roots.Count];
+        for (var i = 0; i < hints.Length; ++i)
+        {
+            var root = previousUse.Roots[i];
+            hints[i] = new SurfacePose(VerifiedSite.ToNum(root.Position.normalized), VerifiedSite.ToNum(root.Rotation * Vector3.forward));
+        }
+        var detached = samples.ToArray();
+        var searchAim = VerifiedSite.ToNum(aim);
+        var heading = VerifiedSite.ToNum(viewForward);
+        var token = cancel.Token;
+        var resourceType = (int)type;
+        var useLarge = large;
+        search = Task.Run(() => Prospecting.Generate(detached, resourceType, useLarge, searchAim, heading, hints, token), token);
+    }
+
+    internal static OreWork Start(Player player, PlanetData planet, BuildTool_Click click, ItemProto item, PrefabDesc desc,
+        PlacementRules rules, CursorSite cursor, Vector3 aim)
+    {
+        var factory = planet.factory;
+        var ray = player.controller.cmd.raycast;
+        if (!CursorSite.HasPoint(aim)) return null;
+        VeinData picked = default;
+        var lockNode = WorldOps.TryVein(factory, ray?.castVein.id ?? 0, out var pointed) && WorldOps.Visible(planet, pointed);
+        if (lockNode && pointed.type == EVeinType.Oil)
+        {
+            AutoMinerPlugin.Notify("这里是原油井，请手持原油萃取站。", "This is an oil seep; hold an Oil Extractor.");
+            return null;
+        }
+        var fromMiner = new HashSet<int>();
+        if (ray != null && !lockNode)
+        {
+            var pointingAt = ray.castEntity.id > 0 ? ray.castEntity.id : -ray.castPrebuild.id;
+            WorldOps.ReadSolidMinerVeins(factory, pointingAt, fromMiner);
+        }
+        if (lockNode) { picked = pointed; aim = pointed.pos; }
+        else if (fromMiner.Count == 0 && cursor != null && WorldOps.TryVein(factory, cursor.PreferredNode(factory, planet, aim), out var shown))
+        {
+            picked = shown;
+            lockNode = true;
+        }
+        var nearest = fromMiner.Count == 0 ? 12f * 12f : float.PositiveInfinity;
+        var surfaceAim = aim.normalized * planet.realRadius;
+        var ores = new List<VeinData>();
+        for (var id = 1; id < factory.veinCursor && id < factory.veinPool.Length; ++id)
+        {
+            if (!WorldOps.TryVein(factory, id, out var ore) || ore.type == EVeinType.Oil || ore.groupIndex <= 0 || !WorldOps.Visible(planet, ore)) continue;
+            ores.Add(ore);
+            if (lockNode || (fromMiner.Count != 0 && !fromMiner.Contains(id))) continue;
+            var d = (ore.pos.normalized * planet.realRadius - surfaceAim).sqrMagnitude;
+            if (d < nearest) { nearest = d; picked = ore; }
+        }
+        if (!lockNode && fromMiner.Count == 0 && cursor != null &&
+            WorldOps.TryVein(factory, cursor.PreferredGeometricNode(ores, desc, aim, planet.realRadius), out var covered)) picked = covered;
+        if (picked.id <= 0 || picked.groupIndex <= 0)
+        {
+            AutoMinerPlugin.Notify("光标附近没有露出地表的固体矿点。", "No visible solid ore near the cursor.");
+            return null;
+        }
+        var target = new Dictionary<int, Vector3>();
+        var targetIds = new HashSet<int>();
+        var cluster = item.ID == WorldOps.Large;
+        if (cluster) AddCluster(ores, picked.id, target, targetIds);
+        else
+            foreach (var ore in ores)
+            {
+                if (ore.groupIndex != picked.groupIndex || ore.type != picked.type) continue;
+                target.Add(ore.id, ore.pos);
+                targetIds.Add(ore.id);
+            }
+        var minimum = rules.MinimumFor(item.ID == WorldOps.Small);
+        if (target.Count < minimum)
+        {
+            AutoMinerPlugin.Notify($"本群不足 {minimum} 个可采矿点，不铺设小矿机。", $"The deposit has fewer than {minimum} available nodes. No Mining Machine was placed.");
+            return null;
+        }
+        var use = DepositUse.Capture(factory, targetIds, rules.ReplaceExistingMiners);
+        if (use.Pending || use.Shared)
+        {
+            Report(use.Pending ? Problem.Pending : Problem.SharedDeposit);
+            return null;
+        }
+        var dismantle = WorldOps.PreviewRemoval(player, factory, use.Roots);
+        if (dismantle == null)
+        {
+            Report(Problem.Connections);
+            return null;
+        }
+        return new OreWork(player, planet, click, item, desc, picked, aim, ores, target, use, dismantle, rules,
+            cursor, null, cluster ? -1 : picked.groupIndex);
+    }
+
+    // One large miner should try the whole vein cluster, not one internal group.
+    private static void AddCluster(List<VeinData> ores, int seed, Dictionary<int, Vector3> target, HashSet<int> ids)
+    {
+        const float reach = 24f;
+        var byId = new Dictionary<int, VeinData>();
+        foreach (var ore in ores) byId[ore.id] = ore;
+        if (!byId.TryGetValue(seed, out var first)) return;
+        var queue = new Queue<int>();
+        ids.Add(seed);
+        target[seed] = first.pos;
+        queue.Enqueue(seed);
+        while (queue.Count > 0)
+        {
+            var current = byId[queue.Dequeue()].pos.normalized * 200f;
+            foreach (var ore in ores)
+            {
+                if (ids.Contains(ore.id) || ore.type != first.type) continue;
+                if ((ore.pos.normalized * 200f - current).sqrMagnitude > reach * reach) continue;
+                ids.Add(ore.id);
+                target[ore.id] = ore.pos;
+                queue.Enqueue(ore.id);
+            }
+        }
+    }
+
+    private enum Problem { Pending, SharedDeposit, Connections, Materials, Changed, Coverage }
+
+    private static void Report(Problem problem)
+    {
+        switch (problem)
+        {
+            case Problem.Pending:
+                AutoMinerPlugin.Notify("这片矿已有待建矿机，请先建完或取消。", "A mining machine is already pending here. Build or cancel it first."); break;
+            case Problem.SharedDeposit:
+                AutoMinerPlugin.Notify("旧矿机同时开采其他矿群，已保留原设施。", "An existing miner also serves another deposit. Nothing was removed."); break;
+            case Problem.Connections:
+                AutoMinerPlugin.Notify("有矿机正在执行物流任务，或拆除涉及其他设施或超出范围。已保留原设施。",
+                    "Existing logistics, connected facilities, or dismantle range prevent replacement. Nothing was removed."); break;
+            case Problem.Materials:
+                AutoMinerPlugin.Notify("没有足够的采矿机，已保留原设施。", "Not enough mining machines. Nothing was removed."); break;
+            case Problem.Changed:
+                AutoMinerPlugin.Notify("矿脉或连接已变化，请重试。", "The deposit or its connections changed. Try again."); break;
+            case Problem.Coverage:
+                AutoMinerPlugin.Notify("没有找到能保留原有矿点覆盖的合法方案。小矿机换小矿机时，累计点次也不能降低。已保留原设施。",
+                    "No valid replacement preserves the existing nodes and, for small-to-small replacement, the existing total bindings. Nothing was removed."); break;
+        }
+    }
+
+    internal static OreWork StartBatch(Player player, PlanetData planet, ItemProto item, BatchDeposit deposit,
+        List<VeinData> ores, PlacementRules rules, Func<bool> current, out BatchResult result)
+    {
+        result = BatchResult.Blocked;
+        if (!current()) { result = BatchResult.Interrupted; return null; }
+        AutoMinerPlugin.Note($"batch task start: group={deposit.Group}, type={deposit.Type}, seeds={deposit.Seeds.Count}, replace={rules.ReplaceExistingMiners}");
+        var factory = planet.factory;
+        var target = new Dictionary<int, Vector3>();
+        var targets = new HashSet<int>();
+        var selected = default(VeinData);
+        foreach (var id in deposit.Seeds)
+        {
+            if (!WorldOps.TryVein(factory, id, out var ore) || !WorldOps.Visible(planet, ore) ||
+                ore.type != deposit.Type) continue;
+            target.Add(ore.id, ore.pos);
+            targets.Add(ore.id);
+            if (selected.id == 0) selected = ore;
+        }
+        if (selected.id == 0)
+        {
+            AutoMinerPlugin.Note($"batch task blocked: group={deposit.Group}, type={deposit.Type}, seeds={deposit.Seeds.Count}, reason=no live nodes");
+            return null;
+        }
+        var use = DepositUse.Capture(factory, targets, rules.ReplaceExistingMiners);
+        if (use.Pending || (!rules.ReplaceExistingMiners && use.Retained.IsSupersetOf(targets)))
+        {
+            // Fill mode keeps what is already bound, and only skips a cluster
+            // when its nodes are all covered; a partial cluster is still worth
+            // a second machine when the native check allows one.
+            result = BatchResult.Existing;
+            return null;
+        }
+        if (use.Shared) return null;
+        var dismantle = WorldOps.PreviewRemoval(player, factory, use.Roots, rules.AllowDistantRemoval);
+        if (dismantle == null)
+        {
+            AutoMinerPlugin.Note($"batch task blocked: group={deposit.Group}, type={deposit.Type}, nodes={targets.Count}, roots={use.Roots.Count}, reason=dismantle");
+            return null;
+        }
+        return new OreWork(player, planet, null, item, item.prefabDesc, selected, selected.pos, ores, target,
+            use, dismantle, rules, null, current, -1);
+    }
+
+    internal BatchResult BatchOutcome { get; private set; } = BatchResult.Blocked;
+    internal List<int> Uncovered { get; } = new();
+    internal int CoveredNodes { get; private set; }
+    internal int TargetNodes { get; private set; }
+    internal int CoverageGap => Math.Max(0, TargetNodes - CoveredNodes);
+
+    private bool WorldSame => GameMain.localPlanet == planet && planet.factory == factory && planet.factoryLoaded &&
+        GameMain.mainPlayer == player && player.factory == factory;
+
+    internal bool Current => GameMain.isRunning && GameMain.localPlanet == planet && planet.factory == factory &&
+        planet.factoryLoaded && player == GameMain.mainPlayer && (batchCurrent != null ? batchCurrent() :
+            player.inhandItemId == item.ID && player.controller.cmd.stage == 0 && player.controller.actionBuild.activeTool == click &&
+            (click != null || UIGame.viewMode == EViewMode.Globe) && player.controller.actionBuild.blueprintMode == EBlueprintMode.None &&
+            rules.ReplaceExistingMiners == AutoMinerPlugin.ReplacementEnabled);
+
+    internal bool Tick()
+    {
+        if (!Current)
+        {
+            // A batch must ride out a UI flicker (paused frame, dialog, planet
+            // detail refresh). Only a lost world context may drop the task.
+            if (batchCurrent != null && WorldSame && ++stalledFrames < 300) return false;
+            if (batchCurrent != null)
+                AutoMinerPlugin.Note($"batch task dropped: group={group}, type={type}, targets={targets.Count}, planet={planet.id}, loaded={planet.factoryLoaded}, player={GameMain.mainPlayer == player}, local={GameMain.localPlanet?.id ?? 0}");
+            return true;
+        }
+        stalledFrames = 0;
+        if (layoutSearch != null)
+        {
+            if (!layoutSearch.IsCompleted) return false;
+            var plan = layoutSearch.GetAwaiter().GetResult();
+            layoutSearch = null;
+            if (!large && smallProbes == null && BeginSmallRefinement(plan)) return false;
+            if (smallBaseline != null)
+                AutoMinerPlugin.Trace($"small miner layout: group={group}, coarse={smallBaseline.Length}/{Bindings(smallBaseline)}, refined={plan.Length}/{Bindings(plan)} (planned machines/bindings)");
+            Commit(plan);
+            return true;
+        }
+        if (proposals == null)
+        {
+            if (!search.IsCompleted) return false;
+            proposals = search.GetAwaiter().GetResult();
+            if (!CursorSite.HasCandidate(proposals.Length, cursor)) { NoPlacement(); return true; }
+            var localRadius = planet.realRadius + 0.2f;
+            var bounds = new Bounds(cursor != null ? cursor.Pose.Position : VerifiedSite.ToUnity(proposals[0].Pose.Up) * localRadius, Vector3.zero);
+            foreach (var proposal in proposals) bounds.Encapsulate(VerifiedSite.ToUnity(proposal.Pose.Up) * localRadius);
+            if (!large) bounds.Expand(2f * SmallPlacement.MaxOffset);
+            survey = new NativeSurvey(player, planet, item, desc, click, bounds);
+        }
+        if (!cursorChecked && cursor != null)
+        {
+            cursorChecked = true;
+            var exact = Validate(cursor.Pose, removals, cursor.Pivot, AutoMinerPlugin.FoundationEnabled);
+            AutoMinerPlugin.Trace($"cursor survey: group={group}, preview={cursor.NativeNodes.Length}, raw={survey.LastNativeNodes}, inGroup={survey.LastTargetNodes}, radius={survey.LastSearchRadius:F2}, native={lastCondition}, result={survey.LastRejection}");
+            if (exact != null)
+            {
+                exactChoice = exact;
+                Accept(exact, cursor.Pose.Rotation);
+            }
+        }
+        const int maxProbesPerTick = 12;
+        const double maxProbeMilliseconds = 3.5;
+        var frame = Stopwatch.StartNew();
+        var attempted = 0;
+        while (next < proposals.Length && next < stopAfterFull && attempted < maxProbesPerTick &&
+            frame.Elapsed.TotalMilliseconds < maxProbeMilliseconds)
+        {
+            var probe = proposals[next++];
+            ++attempted;
+            var found = ProbeSurface(probe.Pose, AutoMinerPlugin.FoundationEnabled);
+            if (found == null) continue;
+            // Full coverage is only an upper bound for a single large miner.
+            // Ordinary miners can still add bindings even with the whole group covered.
+            if (large && found.OreIds.Length == targets.Count && stopAfterFull == int.MaxValue)
+                stopAfterFull = Math.Min(proposals.Length, next + 24);
+            if (next >= stopAfterFull) break;
+        }
+        if (next < proposals.Length && next < stopAfterFull) return false;
+        if (smallProbes != null)
+        {
+            while (smallNext < smallProbes.Length && attempted < maxProbesPerTick && frame.Elapsed.TotalMilliseconds < maxProbeMilliseconds)
+            {
+                var probe = smallProbes[smallNext++];
+                ++attempted;
+                ProbeSurface(probe, allowGround: false);
+            }
+            if (smallNext < smallProbes.Length) return false;
+            AutoMinerPlugin.Trace($"small miner refinement: group={group}, probes={smallNext}, added={choices.Count - beforeRefining}");
+            if (choices.Count == beforeRefining)
+            {
+                Commit(smallBaseline);
+                return true;
+            }
+        }
+        if (choices.Count == 0) { NoPlacement(); return true; }
+        if (large) PolishBest();
+        if (!SnapshotStillCurrent()) { if (batchCurrent == null) Report(Problem.Changed); return true; }
+        SearchLayout(smallBaseline);
+        return false;
+    }
+
+    private VerifiedSite ProbeSurface(SurfacePose probe, bool allowGround)
+    {
+        var position = GroundPoint(VerifiedSite.ToUnity(probe.Up));
+        if (!WorldOps.CanQueue(player, position, rules.AllowOutsideRange)) { ++rangeSkipped; return null; }
+        var rotation = Quaternion.LookRotation(VerifiedSite.ToUnity(probe.Forward), position.normalized);
+        var found = Validate(new SurveyPose(position, rotation), removals, default, allowGround);
+        if (found != null) Accept(found, rotation);
+        return found;
+    }
+
+    private int Bindings(int[] plan)
+    {
+        var count = 0;
+        foreach (var i in plan) count += choices[i].OreIds.Length;
+        return count;
+    }
+
+    private void SearchLayout(int[] incumbent)
+    {
+        // A cluster may physically exceed one large miner; allow a second one
+        // in a batch, but never in a single click.
+        var slots = large ? (batchCurrent != null ? 2 : 1) : Math.Max(1, Math.Min(12, targets.Count));
+        // Each footprint is immutable; Intersects reads only the captured numeric
+        // boxes. No Unity or live factory state is touched by the worker.
+        var sites = choices.ToArray();
+        var costsAtCapture = costs.ToArray();
+        var ore = batchCurrent != null && !rules.ReplaceExistingMiners
+            ? Array.ConvertAll(sites, site => Array.FindAll(site.OreIds, id => !previousUse.Retained.Contains(id)))
+            : Array.ConvertAll(sites, site => site.OreIds);
+        var required = new int[previousUse.Required.Count];
+        previousUse.Required.CopyTo(required);
+        var retained = new int[previousUse.Retained.Count];
+        previousUse.Retained.CopyTo(retained);
+        var orderedTargets = targetOrder;
+        var threshold = minimumNodes;
+        var explore = !large;
+        var token = cancel.Token;
+        layoutSearch = Task.Run(() => Layout.Select(ore, orderedTargets, required, slots, threshold,
+            (a, b) => sites[a].Intersects(sites[b]), i => costsAtCapture[i], token, retained, explore, incumbent), token);
+    }
+
+    private bool BeginSmallRefinement(int[] plan)
+    {
+        var anchors = new List<(SurfacePose Pose, float Radius)>(SmallPlacement.MaxAnchors);
+        foreach (var index in plan)
+        {
+            AddAnchor(choices[index]);
+            if (anchors.Count == SmallPlacement.MaxAnchors) break;
+        }
+        // A replacement may have valid individual sites but no coarse layout that
+        // satisfies mandatory nodes. Or the winning draft may all need foundation.
+        if (anchors.Count == 0)
+        {
+            var ranked = new List<int>(choices.Count);
+            for (var i = 0; i < choices.Count; ++i)
+                if (!choices[i].NeedsGround) ranked.Add(i);
+            ranked.Sort((a, b) =>
+            {
+                var order = choices[b].OreIds.Length.CompareTo(choices[a].OreIds.Length);
+                if (order != 0) return order;
+                order = costs[a].CompareTo(costs[b]);
+                return order != 0 ? order : a.CompareTo(b);
+            });
+            foreach (var index in ranked)
+            {
+                AddAnchor(choices[index]);
+                if (anchors.Count == SmallPlacement.MaxAnchors) break;
+            }
+        }
+        if (anchors.Count == 0) return false;
+
+        // Choose just one body box for the seed spacing, not an enclosing box
+        // spanning the protrusions. Native validation and layout use all shapes.
+        var width = 0f;
+        var biggest = 0f;
+        foreach (var box in desc.buildColliders)
+        {
+            var size = box.ext.x * box.ext.y * box.ext.z;
+            if (!(size > biggest)) continue;
+            biggest = size;
+            width = SmallPlacement.BodyWidth(VerifiedSite.ToNum(box.ext), new System.Numerics.Quaternion(box.q.x, box.q.y, box.q.z, box.q.w));
+        }
+        var probes = new List<SurfacePose>(anchors.Count * SmallPlacement.ProbesPerAnchor);
+        foreach (var anchor in anchors) probes.AddRange(SmallPlacement.Expand(anchor.Pose, anchor.Radius, width));
+        smallBaseline = plan;
+        beforeRefining = choices.Count;
+        smallProbes = probes.ToArray();
+        return true;
+
+        void AddAnchor(VerifiedSite site)
+        {
+            if (site.NeedsGround) return;
+            var radius = site.Data.pos.magnitude;
+            var up = site.Data.pos.normalized;
+            var forward = Vector3.ProjectOnPlane(site.Data.rot * Vector3.forward, up).normalized;
+            if (!(radius > 0f) || forward.sqrMagnitude < 0.5f) return;
+            var pose = new SurfacePose(VerifiedSite.ToNum(up), VerifiedSite.ToNum(forward));
+            foreach (var other in anchors)
+                if (System.Numerics.Vector3.DistanceSquared(pose.Up, other.Pose.Up) * radius * radius < 0.64f &&
+                    System.Numerics.Vector3.Dot(pose.Forward, other.Pose.Forward) > 0.97f) return;
+            anchors.Add((pose, radius));
+        }
+    }
+
+    // The proposal search scores an approximate footprint; the native binder is
+    // the only truth. Once the best candidate is known, walk a small metric and
+    // angular neighbourhood through the real validator and keep any pose that
+    // binds more nodes, so a 23/24 cluster can still reach 24/24.
+    private void PolishBest()
+    {
+        var best = 0;
+        for (var i = 1; i < choices.Count; ++i)
+            if (choices[i].OreIds.Length > choices[best].OreIds.Length) best = i;
+        var start = choices[best];
+        if (start.NeedsGround || targets.Count - start.OreIds.Length is <= 0 or > 3) return;
+        var up = start.Data.pos.normalized;
+        var forward = Vector3.ProjectOnPlane(start.Data.rot * Vector3.forward, up).normalized;
+        if (forward.sqrMagnitude < 0.5f) forward = Vector3.ProjectOnPlane(start.Data.rot * Vector3.up, up).normalized;
+        var right = Vector3.Cross(up, forward);
+        var before = start.OreIds.Length;
+        var improved = start;
+        for (var a = -1; a <= 1; ++a)
+        for (var b = -1; b <= 1; ++b)
+        {
+            if (a == 0 && b == 0) continue;
+            var offset = forward * (a * 1f) + right * (b * 1f);
+            var position = GroundPoint((start.Data.pos + offset).normalized);
+            for (var yaw = -1; yaw <= 1; ++yaw)
+            {
+                var rotation = start.Data.rot * Quaternion.AngleAxis(yaw * 7.5f, up);
+                var site = Validate(new SurveyPose(position, rotation), removals);
+                if (site != null && site.OreIds.Length > improved.OreIds.Length) improved = site;
+            }
+        }
+        if (improved.OreIds.Length == before) return;
+        AutoMinerPlugin.Note($"miner polish: group={group}/{type}, before={before}, after={improved.OreIds.Length}, target={targets.Count}");
+        choices[best] = improved;
+        costs[best] = (improved.Data.pos - aim).sqrMagnitude;
+        if (ReferenceEquals(start, exactChoice)) exactChoice = improved;
+    }
+
+    private void NoPlacement()
+    {
+        var counts = new List<string>();
+        foreach (var pair in rejections) counts.Add($"{pair.Key}:{pair.Value}");
+        var summary = $"no site: planet={planet.id}, group={group}/{type}, target={targets.Count}, nativePreview={cursor?.NativeNodes.Length ?? 0}, generated={proposals?.Length ?? 0}, probes={nativeChecks}, outsideSkipped={rangeSkipped}, remote={rules.AllowOutsideRange && NativeReach.Available}, aimDistance={(aim - player.position).magnitude:F1}, lastSearchRadius={survey?.LastSearchRadius ?? 0f:F2}, maxNative={maxNativeNodes}, maxGroup={maxTargetNodes}, rejected=[{string.Join(", ", counts)}]";
+        AutoMinerPlugin.Note(batchCurrent != null ? "batch " + summary : summary);
+        if (batchCurrent != null)
+        {
+            if (rejections.Count == 1 && rejections.ContainsKey(nameof(EBuildCondition.NeedGround)) &&
+                FoundationWork.Shortfall(player, out var lackZh, out var lackEn) && FoundationWork.TakeWarn())
+                AutoMinerPlugin.Notify(lackZh, lackEn);
+            return;
+        }
+        rejections.TryGetValue(nameof(NativeSurvey.Rejection.Range), out var rangeRejected);
+        if (!rules.AllowOutsideRange && rangeSkipped + rangeRejected > 0 && rangeRejected == nativeChecks)
+            AutoMinerPlugin.Notify("候选位置超出机甲建造范围，且单点远距铺设已关闭。", "The candidates are outside mecha build range, and remote single-site placement is disabled.");
+        else if (previousUse.Roots.Count > 0) Report(Problem.Coverage);
+        else if (rangeSkipped == 0 && rejections.Count == 1 && rejections.ContainsKey(nameof(EBuildCondition.NeedGround)))
+            AutoMinerPlugin.Notify("候选位置缺少地基支撑，未铺设矿机。", "The candidate sites need ground support. No miner was queued.");
+        else if (!large) AutoMinerPlugin.Notify($"没有找到至少覆盖 {minimumNodes} 个本群矿点的合法小矿机位置。",
+            $"No legal Mining Machine site covers at least {minimumNodes} nodes of this deposit.");
+        else AutoMinerPlugin.Notify("没有找到符合原版条件的大型采矿机位置，请检查地形或遮挡。",
+            "No legal Advanced Mining Machine site found. Check the terrain or obstructions.");
+    }
+
+    // Search poses carry a direction only. Trade the sea-level radius for the
+    // real surface hit (terrain, platform or water) or every hill pose fails.
+    private Vector3 GroundPoint(Vector3 up)
+    {
+        var start = up * (planet.realRadius + 80f);
+        return Physics.Raycast(start, -up, out var hit, 160f, 8720, QueryTriggerInteraction.Collide) && hit.distance > 0f
+            ? hit.point
+            : up * (planet.realRadius + 0.2f);
+    }
+
+    private void Blocked(string why) =>
+        AutoMinerPlugin.Note($"batch task blocked: group={group}, type={type}, targets={targets.Count}, native={lastCondition}, reason={why}");
+
+    private bool LayFoundation(Vector3 position, out string reason)
+    {
+        reason = "disabled";
+        if (!AutoMinerPlugin.FoundationEnabled) return false;
+        var size = FoundationWork.BrushFor(desc);
+        if (FoundationWork.TryLay(player, planet, position, size, AutoMinerPlugin.FoundationType, 0, out reason))
+        {
+            survey?.RefreshScene();
+            return true;
+        }
+        // Stock or soil shortfalls cannot be fixed by a different brush size.
+        if (reason is "sand" or "items") return false;
+        for (var grow = 2; grow <= 4; grow += 2)
+        {
+            if (!FoundationWork.TryLay(player, planet, position, Mathf.Min(10, size + grow),
+                    AutoMinerPlugin.FoundationType, 0, out reason)) continue;
+            survey?.RefreshScene();
+            return true;
+        }
+        return false;
+    }
+
+    private VerifiedSite Validate(SurveyPose pose, HashSet<int> blocked, Vector3 probe = default, bool allowGround = false)
+    {
+        ++nativeChecks;
+        var site = survey.Evaluate(pose, 0, blocked, targets, type, group, out lastCondition,
+            minimumNodes, rules.AllowOutsideRange, probe, allowGround);
+        if (site != null && survey.LastNeedsGround)
+        {
+            site.NeedsGround = true;
+            var brush = FoundationWork.BrushFor(desc);
+            if (FoundationWork.Estimate(planet, site.Data.pos, brush, AutoMinerPlugin.FoundationType, 0,
+                    out site.GroundCells, out site.GroundSand) &&
+                (!allowGround || !AutoMinerPlugin.FoundationEnabled ||
+                 (FoundationWork.Stock(player) >= site.GroundCells && player.sandCount >= site.GroundSand)))
+            {
+                // Affordable here; the commit lays it.
+            }
+            else
+            {
+                // Keep searching: another pose on flatter ground may cost less soil.
+                site = null;
+            }
+        }
+        maxNativeNodes = Math.Max(maxNativeNodes, survey.LastNativeNodes);
+        maxTargetNodes = Math.Max(maxTargetNodes, survey.LastTargetNodes);
+        if (site == null)
+        {
+            var key = survey.LastRejection == NativeSurvey.Rejection.NativeCondition ? lastCondition.ToString() : survey.LastRejection.ToString();
+            rejections.TryGetValue(key, out var count);
+            rejections[key] = count + 1;
+        }
+        return site;
+    }
+
+    private void Accept(VerifiedSite found, Quaternion rotation)
+    {
+        foreach (var old in choices)
+        {
+            if ((old.Data.pos - found.Data.pos).sqrMagnitude < 1e-6f &&
+                (Quaternion.Dot(old.Data.rot, found.Data.rot) is > 0.999999f or < -0.999999f) &&
+                old.OreIds.AsSpan().SequenceEqual(found.OreIds)) return;
+        }
+        choices.Add(found);
+        var along = 1f - Mathf.Clamp(Vector3.Dot(rotation * Vector3.forward, viewForward), -1f, 1f);
+        costs.Add((found.Data.pos - aim).sqrMagnitude + along * 3f);
+    }
+
+    // Only the nodes this task captured matter. Scanning every vein of the
+    // same type would fail every cluster except the type's only cluster.
+    private void RefreshSnapshot()
+    {
+        foreach (var id in new List<int>(initialNodes.Keys))
+            if (WorldOps.TryVein(factory, id, out var vein)) initialNodes[id] = vein.pos;
+    }
+
+    private bool SnapshotStillCurrent() => Current && SnapshotSame(initialNodes, type, id =>
+        WorldOps.TryVein(factory, id, out var vein) ? (true, vein.pos, vein.type, WorldOps.Visible(planet, vein)) : default);
+
+    // Pure part of the snapshot check: only the nodes this task captured.
+    internal static bool SnapshotSame(IReadOnlyDictionary<int, Vector3> captured, EVeinType type,
+        Func<int, (bool Found, Vector3 Pos, EVeinType Type, bool Visible)> read)
+    {
+        foreach (var pair in captured)
+        {
+            var vein = read(pair.Key);
+            if (!vein.Found || vein.Type != type || !vein.Visible || !vein.Pos.Equals(pair.Value)) return false;
+        }
+        return true;
+    }
+
+    private void Commit(int[] indices)
+    {
+        AutoMinerPlugin.Trace($"group={group}; target={targets.Count}; samples={next}; native={nativeChecks}; accepted={choices.Count}; minimum={minimumNodes}; elapsed={elapsed.ElapsedMilliseconds}ms; last={lastCondition}");
+        if (indices.Length == 0)
+        {
+            if (batchCurrent != null && !rules.ReplaceExistingMiners && previousUse.Retained.Count > 0)
+            {
+                BatchOutcome = BatchResult.Existing; // nothing legal left to add
+                Uncovered.Clear();
+                foreach (var id in targets)
+                    if (!previousUse.Retained.Contains(id)) Uncovered.Add(id);
+            }
+            else if (batchCurrent != null) Blocked("layout empty");
+            else Report(Problem.Coverage);
+            return;
+        }
+        // A second machine is only worth it when it covers nodes the first one
+        // cannot reach; repeated bindings alone must not spend another miner.
+        if (large && indices.Length > 1)
+        {
+            var union = new HashSet<int>();
+            var widest = indices[0];
+            foreach (var i in indices)
+            {
+                union.UnionWith(choices[i].OreIds);
+                if (choices[i].OreIds.Length > choices[widest].OreIds.Length) widest = i;
+            }
+            if (union.Count <= choices[widest].OreIds.Length) indices = new[] { widest };
+        }
+        if (!SnapshotStillCurrent())
+        {
+            if (batchCurrent != null) Blocked("snapshot changed");
+            else Report(Problem.Changed);
+            return;
+        }
+        var use = DepositUse.Capture(factory, targets, rules.ReplaceExistingMiners);
+        var roots = use.Roots;
+        if (rules.ReplaceExistingMiners && (!previousUse.MatchesReplacement(use) ||
+            !WorldOps.SameRemoval(removal, WorldOps.PreviewRemoval(player, factory, roots, rules.AllowDistantRemoval))))
+        { if (batchCurrent == null) Report(Problem.Changed); return; }
+        var stock = WorldOps.Stock(player, item.ID) + use.ReusableBodies(item.ID);
+        var funded = Math.Min(indices.Length, stock);
+        survey.RefreshScene();
+        var approved = new List<VerifiedSite>();
+        var covered = new HashSet<int>();
+        var bindings = 0;
+        var outside = 0;
+        foreach (var i in indices)
+        {
+            var draft = choices[i];
+            var site = Validate(new SurveyPose(draft.Data), removals, ReferenceEquals(draft, exactChoice) ? cursor.Pivot : default, AutoMinerPlugin.FoundationEnabled);
+            if (site == null)
+            {
+                if (batchCurrent != null) Blocked("site rejected at commit: " + lastCondition);
+                else Report(Problem.Changed);
+                return;
+            }
+            if (site.NeedsGround)
+            {
+                if (!LayFoundation(site.Data.pos, out var reason))
+                {
+                    AutoMinerPlugin.Note($"foundation not laid: group={group}, pos={site.Data.pos}, reason={reason}, cells={site.GroundCells}, sand={site.GroundSand}");
+                    FoundationWork.Estimate(planet, site.Data.pos, FoundationWork.BrushFor(desc), AutoMinerPlugin.FoundationType, 0, out var needCells, out var needSand);
+                    var haveCells = FoundationWork.Stock(player);
+                    if (FoundationWork.TakeWarn())
+                        AutoMinerPlugin.Notify(
+                            reason == "sand"
+                                ? $"沙土不足：这里需要 {Math.Max(needSand, site.GroundSand)}，当前 {player.sandCount}。补土后再试。"
+                                : reason == "items"
+                                    ? $"地基不足：这里需要 {Math.Max(needCells, site.GroundCells)}，当前 {haveCells}。补地基后再试。"
+                                    : "地基未能铺设，设备未放置。",
+                            reason == "sand"
+                                ? $"Not enough soil: this site needs {Math.Max(needSand, site.GroundSand)}, you have {player.sandCount}."
+                                : reason == "items"
+                                    ? $"Not enough foundation items: this site needs {Math.Max(needCells, site.GroundCells)}, you have {haveCells}."
+                                    : "The foundation could not be laid. The machine was not placed.");
+                    if (batchCurrent != null) Blocked("foundation=" + reason);
+                    else if (reason == "sand")
+                        AutoMinerPlugin.Notify($"缺少沙土：需要 {site.GroundSand}，当前 {player.sandCount}。先补沙土再试。",
+                            $"Not enough soil: {site.GroundSand} needed, {player.sandCount} available.");
+                    else if (reason == "items")
+                        AutoMinerPlugin.Notify($"缺少地基物品：需要 {site.GroundCells}，当前 {FoundationWork.Stock(player)}。",
+                            $"Not enough foundation items: {site.GroundCells} needed, {FoundationWork.Stock(player)} available.");
+                    else
+                        AutoMinerPlugin.Notify("地基未能铺设，未放置这台设备。", "The foundation could not be laid. This machine was not placed.");
+                    return;
+                }
+                AutoMinerPlugin.Note($"foundation laid: group={group}, pos={draft.Data.pos}, cells={draft.GroundCells}, sand={draft.GroundSand}");
+                site = Validate(new SurveyPose(draft.Data), removals);
+                if (site == null || site.NeedsGround)
+                {
+                    if (batchCurrent != null) Blocked("still invalid after foundation");
+                    else Report(Problem.Changed);
+                    return;
+                }
+                ++foundations;
+            }
+            foreach (var before in approved)
+                if (site.Intersects(before))
+                {
+                    if (batchCurrent != null) Blocked("overlaps an approved site");
+                    else Report(Problem.Changed);
+                    return;
+                }
+            approved.Add(site);
+            covered.UnionWith(site.OreIds);
+            bindings += site.OreIds.Length;
+            if (!WorldOps.InReach(player, site.Data.pos)) ++outside;
+        }
+        // Floor work moves the veins it raises. Without a fresh snapshot every
+        // foundation site would look changed and abort the submission.
+        if (foundations > 0) RefreshSnapshot();
+        if (!Current || (roots.Count > 0 &&
+            !PlacementRules.PreservesReplacement(!large && !use.IncludesLarge, use.Required.IsSubsetOf(covered), use.OldBindings, bindings)))
+        {
+            if (batchCurrent != null) Blocked("context lost or replacement not preserved at commit");
+            else Report(Problem.Coverage);
+            return;
+        }
+        if (batchCurrent != null && !rules.ReplaceExistingMiners && use.Retained.IsSupersetOf(covered))
+        {
+            BatchOutcome = BatchResult.Existing;
+            return;
+        }
+        var addedNodes = covered.Count;
+        if (!rules.ReplaceExistingMiners)
+            foreach (var id in use.Retained)
+                if (covered.Contains(id)) --addedNodes;
+        var placed = 0;
+        var adopted = roots.Count == 0 && approved.Count > 1 ? new List<VerifiedSite>() : null;
+        if (adopted != null)
+        {
+            // Validate each machine against the world that already contains the
+            // previous one. Vanilla places them one at a time; validating the
+            // whole plan up front let a second large miner ignore the first.
+            foreach (var site in approved)
+            {
+                survey!.RefreshScene();
+                var fresh = Validate(new SurveyPose(site.Data), removals);
+                if (fresh == null) break;
+                if (WorldOps.ApplyReplacement(player, factory, roots, removal, new List<VerifiedSite> { fresh },
+                        item.ID, rules, StillAuthorized, null) != 1) break;
+                adopted.Add(fresh);
+                ++placed;
+            }
+            if (placed > 0 && placed < approved.Count)
+            {
+                AutoMinerPlugin.Note($"sequential placement: planned={approved.Count}, placed={placed}, extra sites rejected natively");
+                covered.Clear();
+                bindings = 0;
+                outside = 0;
+                foreach (var site in adopted)
+                {
+                    covered.UnionWith(site.OreIds);
+                    bindings += site.OreIds.Length;
+                    if (!WorldOps.InReach(player, site.Data.pos)) ++outside;
+                }
+            }
+        }
+        else
+            placed = WorldOps.ApplyReplacement(player, factory, roots, removal, approved, item.ID, rules,
+                StillAuthorized, roots.Count == 0 ? null : RecheckWithoutExclusions);
+
+        bool StillAuthorized() => SnapshotStillCurrent() && (!rules.ReplaceExistingMiners ||
+            use.MatchesReplacement(DepositUse.Capture(factory, targets, true)));
+
+        bool RecheckWithoutExclusions()
+        {
+            if (!SnapshotStillCurrent()) return false;
+            survey.RefreshScene();
+            var noExclusions = new HashSet<int>();
+            for (var j = 0; j < approved.Count; ++j)
+            {
+                var plan = approved[j];
+                var pivot = ReferenceEquals(choices[indices[j]], exactChoice) ? cursor.Pivot : default;
+                var check = Validate(new SurveyPose(plan.Data), noExclusions, pivot);
+                if (check != null && check.Data.pos.Equals(plan.Data.pos) && check.Data.rot.Equals(plan.Data.rot) &&
+                    check.Data.pos2.Equals(plan.Data.pos2) && check.Data.rot2.Equals(plan.Data.rot2) && check.Data.tilt.Equals(plan.Data.tilt) &&
+                    check.OreIds.AsSpan().SequenceEqual(plan.OreIds)) continue;
+                AutoMinerPlugin.Trace($"post-removal check rejected: group={group}, native={lastCondition}");
+                return false;
+            }
+            return true;
+        }
+        if (placed != approved.Count)
+        {
+            if (adopted != null && placed > 0)
+            {
+                // The first machine is real and legal; the extra site was refused
+                // by the same checks a manual placement would hit.
+                AutoMinerPlugin.Note($"sequential placement kept {placed}/{approved.Count} machines after native revalidation");
+            }
+            else
+            {
+                AutoMinerPlugin.Warn($"Placement did not complete: group={group}, planned={approved.Count}, reported={placed}, prior removals={removal.Count}, last native condition={lastCondition}. Inspect the site before retrying.");
+                BatchOutcome = BatchResult.Interrupted;
+                if (batchCurrent == null)
+                    AutoMinerPlugin.Notify("原版没有完成全部操作，请检查现场和 BepInEx 日志，不要重复触发。", "The game did not finish the operation. Check the site and BepInEx log before retrying.");
+                return;
+            }
+        }
+        BatchOutcome = BatchResult.Placed;
+        CoveredNodes = covered.Count;
+        TargetNodes = targets.Count;
+        Uncovered.Clear();
+        foreach (var id in targets)
+            if (!covered.Contains(id)) Uncovered.Add(id);
+        if (batchCurrent != null)
+        {
+            AutoMinerPlugin.Note($"miner placed: group={group}/{type}, machines={placed}, bindings={bindings}, covered={covered.Count}/{targets.Count}");
+            return;
+        }
+        var remoteZh = outside > 0 ? $" 其中 {outside} 台是机甲范围外的已供料绿模。" : "";
+        var remoteEn = outside > 0 ? $" {outside} funded prebuild(s) are beyond mecha range." : "";
+        var retainedZh = !rules.ReplaceExistingMiners && use.Retained.Count != 0 ? $" 保留原矿机，新增覆盖 {addedNodes} 个不同矿点。" : "";
+        var retainedEn = !rules.ReplaceExistingMiners && use.Retained.Count != 0 ? $" Existing miners kept; {addedNodes} newly covered nodes." : "";
+        if (large && covered.Count < targets.Count)
+            AutoMinerPlugin.Notify($"矿簇较大：这台大矿机覆盖 {covered.Count}/{targets.Count} 个矿点，可再点一次补铺或改用小矿机。",
+                $"Large cluster: this miner covers {covered.Count}/{targets.Count} nodes. Place again to fill the gap or use ordinary miners.");
+        AutoMinerPlugin.Notify($"已安排 {placed} 台采矿机，累计覆盖 {bindings} 点次，不同矿点 {covered.Count}/{targets.Count}。{retainedZh}{remoteZh}",
+            $"Queued {placed} mining machine(s): {bindings} total bindings, {covered.Count}/{targets.Count} distinct nodes.{retainedEn}{remoteEn}");
+        AutoMinerPlugin.Trace($"submitted={placed}, group={group}, bindings={bindings}, distinct={covered.Count}, outside={outside}, replace={rules.ReplaceExistingMiners}, removed={removal.Count}, elapsed={elapsed.ElapsedMilliseconds}ms");
+    }
+
+    public void Dispose()
+    {
+        cancel.Cancel();
+        Task pending = layoutSearch == null ? search : layoutSearch;
+        if (pending.IsCompleted)
+        {
+            _ = pending.Exception;
+            cancel.Dispose();
+        }
+        else _ = pending.ContinueWith(t => { _ = t.Exception; cancel.Dispose(); }, CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        survey?.Dispose();
+    }
+}

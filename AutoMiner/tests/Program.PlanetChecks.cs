@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using AutoMiner;
+using AutoMiner.Planning;
+using BepInEx.Configuration;
+using UnityEngine;
+
+internal static partial class Program
+{
+    private static T Record<T>() where T : class => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
+
+    private static void CheckCursorAtDistance()
+    {
+        var planet = Record<PlanetData>();
+        planet.radius = 200f;
+        planet.scale = 1f;
+        var physics = planet.physics = new PlanetPhysics(planet);
+        physics.colChunks = Enumerable.Range(0, PlanetPhysics.kColBlockCount).Select(_ => new ColliderContainer()).ToArray();
+        var near = physics.nearColliderLogic = new NearColliderLogic();
+        near.Init(planet); // Pure collider data, no Unity GameObjects.
+        var factory = Record<PlanetFactory>();
+        factory.veinCursor = 9;
+        factory.veinPool = new VeinData[9];
+        var desc = new PrefabDesc { veinMiner = true, minerType = EMinerType.Vein };
+        var item = Record<ItemProto>();
+        item.ID = WorldOps.Small;
+        var location = new Vector3(0f, 200.2f, 0f);
+        for (var i = 1; i <= 7; ++i)
+        {
+            var at = new Vector3(((i - 1) % 3 - 1) * 0.9f, 210.3f, i <= 3 ? -8.6f : -8.9f);
+            var shape = new ColliderData { pos = at, ext = new Vector3(0.25f, 0.25f, 0.25f), q = Quaternion.identity,
+                idType = i | ((int)EColliderShape.Box << 24) | ((int)EObjectType.Vein << 26) };
+            factory.veinPool[i] = new VeinData { id = i, amount = 10, groupIndex = (short)(i == 7 ? 2 : 1),
+                productId = 1001, type = EVeinType.Iron, pos = at, colliderId = physics.AddColliderData(shape) };
+            if (i <= 6)
+                Expect(MinerComponent.IsTargetVeinInRange(at, new Pose(location, Quaternion.identity), desc), "Six raised points are in the vanilla mining fan");
+        }
+        var ids = new int[16];
+        Expect(near.GetVeinsInAreaNonAlloc(location - Vector3.forward * 1.2f, 12f, ref ids) == 0,
+            "Using the nominal placement height can lose all six points in the original broad query");
+        var count = near.GetVeinsInAreaNonAlloc(new Vector3(0f, 209f, -1.2f), 12f, ref ids);
+        Expect(count == 7, "The ground radial hint recovers the original broad-phase points, including a distinct neighboring group");
+        var target = Enumerable.Range(1, 6).ToHashSet();
+        var preview = new BuildPreview { item = item, desc = desc, lpos = location, lpos2 = location,
+            lrot = Quaternion.identity, lrot2 = Quaternion.identity, condition = EBuildCondition.Ok, parameters = ids, paramCount = count };
+        var exact = CursorSite.FromPreview(preview, item.ID, desc, location, 0f);
+        Expect(exact != null && CursorSite.HasCandidate(0, exact) && !CursorSite.HasCandidate(0, null),
+            "A native exact pose remains a candidate even when the search generates nothing");
+        Expect(exact.Pose.Position.Equals(location) && exact.Pose.Rotation.Equals(Quaternion.identity) && exact.NativeNodes.Length == 7,
+            "Capture keeps the native precise pose and snapshot IDs");
+        Expect(exact.Matches(location, 0f) && !exact.Matches(location + Vector3.right, 0f) && !exact.Matches(location, 90f),
+            "Moved cursor or changed yaw must not reuse a previous placement");
+        Expect(exact.PreferredNode(factory, planet, location) is >= 1 and <= 6, "Native group selection favors the six covered points over the near neighboring group");
+        var globe = CursorSite.FromPivot(location, Quaternion.identity, 0f);
+        Expect(globe.NativeNodes.Length == 0 && globe.PreferredGeometricNode(factory.veinPool.Skip(1).Take(7).ToList(), desc, location, planet.realRadius) is >= 1 and <= 6,
+            "A globe cursor without a native hand preview can still infer the group from its mining fan");
+        Expect(NativeSurvey.ReadAcceptedNodes(factory, preview, true, 0, target, EVeinType.Iron, 1, 4, 0,
+            out var accepted, out var product) == NativeSurvey.Rejection.None && accepted.Count == 6 && product == 1001,
+            "Revalidated cursor keeps six actual nodes and excludes the adjoining group");
+        preview.parameters[0] = 99;
+        Expect(!exact.NativeNodes.Contains(99), "The next frame's native buffers cannot edit the cursor snapshot");
+        preview.parameters = new[] { 1, 2, 2, 3, 7 };
+        preview.paramCount = preview.parameters.Length;
+        Expect(NativeSurvey.ReadAcceptedNodes(factory, preview, true, 0, target, EVeinType.Iron, 1, 4, 0,
+            out _, out _) == NativeSurvey.Rejection.TooFewTargetNodes, "Duplicate IDs and other deposits cannot meet the four-node minimum");
+        foreach (var rejected in new[] { EBuildCondition.Collide, EBuildCondition.OutOfReach, EBuildCondition.NeedGround })
+        {
+            preview.condition = rejected;
+            Expect(NativeSurvey.ReadAcceptedNodes(factory, preview, false, 0, target, EVeinType.Iron, 1, 4, 0,
+                out _, out _) == NativeSurvey.Rejection.NativeCondition, "An exact pose cannot overrule the native validator");
+        }
+        preview.coverObjId = 12;
+        Expect(CursorSite.FromPreview(preview, item.ID, desc, location, 0f) == null, "An existing covered object is not an additive cursor candidate");
+
+        // A ground-only failure becomes a provisional candidate; every other
+        // failing condition stays rejected even when foundation is allowed.
+        preview.coverObjId = 0;
+        preview.parameters = new[] { 1, 2, 3, 4 };
+        preview.paramCount = 4;
+        preview.condition = EBuildCondition.NeedGround;
+        Expect(NativeSurvey.ReadAcceptedNodes(factory, preview, false, 0, target, EVeinType.Iron, 1, 4, 0,
+                out var grounded, out _, allowNeedGround: true) == NativeSurvey.Rejection.None && grounded.Count == 4 &&
+            NativeSurvey.ReadAcceptedNodes(factory, preview, false, 0, target, EVeinType.Iron, 1, 4, 0,
+                out _, out _) == NativeSurvey.Rejection.NativeCondition,
+            "Only a missing-ground failure may become provisional when foundation will be laid");
+        preview.condition = EBuildCondition.Collide;
+        Expect(NativeSurvey.ReadAcceptedNodes(factory, preview, false, 0, target, EVeinType.Iron, 1, 4, 0,
+            out _, out _, allowNeedGround: true) == NativeSurvey.Rejection.NativeCondition,
+            "Collision, height and material failures are never repaired by foundation");
+
+        item.ID = WorldOps.Oil;
+        desc.oilMiner = true;
+        preview.coverObjId = 0;
+        preview.condition = EBuildCondition.Ok;
+        preview.parameters = new[] { 8 };
+        preview.paramCount = 1;
+        factory.veinPool[8] = new VeinData { id = 8, type = EVeinType.Oil, productId = 1007, amount = 1000,
+            colliderId = factory.veinPool[7].colliderId, pos = location };
+        var oil = CursorSite.FromPreview(preview, item.ID, desc, location, 0f);
+        Expect(oil != null && oil.NativeNodes.SequenceEqual(new[] { 8 }), "A valid oil preview freezes the game's exact target well");
+        Expect(NativeSurvey.ReadAcceptedNodes(factory, preview, true, 0, null, EVeinType.Oil, 0, 1, 8,
+                out var oilIds, out _) == NativeSurvey.Rejection.None && oilIds.SequenceEqual(new[] { 8 }) &&
+            NativeSurvey.ReadAcceptedNodes(factory, preview, true, 0, null, EVeinType.Oil, 0, 1, 7,
+                out _, out _) == NativeSurvey.Rejection.TooFewTargetNodes, "Oil placement can never carry a native approval to another well");
+    }
+
+    private static void CheckShortcuts()
+    {
+        bool Matches(KeyboardShortcut shortcut, KeyCode pressed, params KeyCode[] held) =>
+            ShortcutInput.Matches(shortcut, key => key == pressed, held.Contains);
+        Expect(Matches(ShortcutInput.PlaceDefault, KeyCode.Mouse2), "Middle mouse is the default placement input");
+        Expect(Matches(ShortcutInput.PanelDefault, KeyCode.S, KeyCode.LeftControl) && Matches(ShortcutInput.PanelDefault, KeyCode.S, KeyCode.RightControl),
+            "Ctrl+S opens the mining panel with either control key");
+        Expect(!Matches(ShortcutInput.PanelDefault, KeyCode.S) && !Matches(ShortcutInput.PanelDefault, KeyCode.S, KeyCode.LeftControl, KeyCode.LeftShift) &&
+            !Matches(ShortcutInput.PanelDefault, KeyCode.R, KeyCode.LeftControl), "The panel does not capture plain S or other combinations");
+        Expect(!Matches(ShortcutInput.PlaceDefault, KeyCode.Q), "The old Q no longer invokes placement");
+        Expect(!Matches(ShortcutInput.RotateDefault, KeyCode.R), "Plain R does not rotate an existing extractor");
+        Expect(Matches(ShortcutInput.RotateDefault, KeyCode.R, KeyCode.LeftAlt) && Matches(ShortcutInput.RotateDefault, KeyCode.R, KeyCode.RightAlt),
+            "Either Alt accepts the extractor binding");
+        Expect(!Matches(ShortcutInput.RotateDefault, KeyCode.R, KeyCode.LeftAlt, KeyCode.LeftShift), "Additional modifiers cannot trigger Alt+R");
+        var captured = ShortcutInput.FromPress(KeyCode.Mouse2, key => key is KeyCode.RightControl or KeyCode.RightShift);
+        Expect(Matches(captured, KeyCode.Mouse2, KeyCode.LeftControl, KeyCode.LeftShift) &&
+            ShortcutInput.SameChord(captured, new KeyboardShortcut(KeyCode.Mouse2, KeyCode.RightShift, KeyCode.RightControl)) &&
+            !ShortcutInput.SameChord(captured, ShortcutInput.PanelDefault), "Capture modifiers at press and compare both sides and ordering as the same chord");
+        Expect(ShortcutInput.IsRecordable(KeyCode.Mouse2) && ShortcutInput.IsRecordable(KeyCode.F8) &&
+            !ShortcutInput.IsRecordable(KeyCode.Mouse0) && !ShortcutInput.IsRecordable(KeyCode.Mouse1) &&
+            !ShortcutInput.IsRecordable(KeyCode.Escape) && !ShortcutInput.IsRecordable(KeyCode.RightControl) &&
+            !ShortcutInput.IsRecordable(KeyCode.JoystickButton0), "Recording accepts keyboard and middle mouse but reserves clicks, escape and lone modifiers");
+        var custom = KeyboardShortcut.Deserialize("K + LeftControl");
+        Expect(Matches(custom, KeyCode.K, KeyCode.RightControl) && !Matches(custom, KeyCode.R, KeyCode.RightControl), "A custom control shortcut uses its configured primary key");
+        Expect(ShortcutInput.MigrateDefault(KeyboardShortcut.Deserialize("Q"), KeyCode.Q, ShortcutInput.PlaceDefault).MainKey == KeyCode.Mouse2 &&
+            ShortcutInput.MigrateDefault(KeyboardShortcut.Deserialize("R"), KeyCode.R, ShortcutInput.RotateDefault).Modifiers.Contains(KeyCode.LeftAlt),
+            "The previous plain default values migrate");
+        Expect(ShortcutInput.MigrateDefault(custom, KeyCode.Q, ShortcutInput.PlaceDefault).Serialize() == custom.Serialize() &&
+            !Matches(KeyboardShortcut.Empty, KeyCode.None), "Migration preserves custom keys and a disabled binding remains inert");
+    }
+
+    private static void CheckPlanetPlanning()
+    {
+        Expect(AutoMinerPlugin.BatchViewReady(EViewMode.Normal, false, false) &&
+            AutoMinerPlugin.BatchViewReady(EViewMode.Globe, true, false) &&
+            !AutoMinerPlugin.BatchViewReady(EViewMode.Globe, false, false), "Miner batches accept normal ground view or a ready local globe");
+        Expect(!AutoMinerPlugin.BatchViewReady(EViewMode.Normal, false, true) &&
+            AutoMinerPlugin.BatchViewReady(EViewMode.Globe, true, true) &&
+            !AutoMinerPlugin.BatchViewReady(EViewMode.Starmap, true, false) &&
+            !AutoMinerPlugin.BatchViewReady(EViewMode.Sail, false, false), "Collectors still require globe view; remote maps and flight are not authorized");
+        var status = new PanelMessage("已完成", "Finished");
+        Expect(status.At(2052) == "已完成" && status.At(1028) == "已完成" && status.At(1033) == "Finished" &&
+            status.At(1041) == "Finished" && status.At(1036) == "Finished" && status.At(0) == "Finished",
+            "Stored progress follows Chinese or English fallback when rendered");
+        Expect(PanelText.Mineral(EVeinType.Oil, true) == "原油涌泉" && PanelText.Mineral(EVeinType.Oil, false) == "Crude Oil Seep" &&
+            PanelText.Mineral((EVeinType)99, false) == "Mineral 99", "Mineral tooltip labels do not inherit unrelated game languages");
+        Expect(MathF.Abs(BatchPanelLayout.AllWidth - 44.8f) < 0.001f && BatchPanelLayout.IconStart > BatchPanelLayout.AllWidth,
+            "ALL is 20 percent narrower and still separated from the first icon");
+        Expect(MathF.Abs(BatchPanelLayout.SettingsSliderWidth / BatchPanelLayout.SettingsColumnWidth - 0.8f) < 0.0001f,
+            "Both native sliders use 80 percent of the original track and hit width");
+        Expect(BatchPanelLayout.Header + BatchPanelLayout.ShortcutHintTop + BatchPanelLayout.ShortcutHintHeight +
+            BatchPanelLayout.SettingsBottomPadding <= BatchPanelLayout.SettingsHeight && BatchPanelLayout.ShortcutRowPitch > 47 + 26,
+            "All shortcut controls and their hint leave bottom padding without overlapping rows");
+        const float titleLeft = BatchPanelLayout.Side + 10f;
+        var titleLimit = BatchPanelLayout.MaxTitleWidth(BatchPanelLayout.StandardWidth, titleLeft, true);
+        Expect(BatchPanelLayout.PinArtSize < BatchPanelLayout.PinHitSize &&
+            titleLeft + titleLimit + 8 + 83 + BatchPanelLayout.PinHitSize <= BatchPanelLayout.StandardWidth - BatchPanelLayout.CloseReserve,
+            "Even the text fallback for the gear leaves room for the pin before the native close button");
+        Expect(FoundationWork.FlattenAvailable, "The installed game's flatten method must bind without changing vein burial");
+        var empty = new HashSet<EVeinType>();
+        var filtered = new BatchTargets();
+        var iron = new VeinData { id = 1, type = EVeinType.Iron };
+        var seep = new VeinData { id = 2, type = EVeinType.Oil };
+        filtered.Add(iron, empty);
+        filtered.Add(seep, empty);
+        Expect(filtered.Solid.Count == 0 && filtered.Wells.Count == 0 && !BatchTargets.HasSelection(empty, true) &&
+            !BatchTargets.HasSelection(empty, false), "An explicitly empty filter does not queue any deposit or oil task");
+        var onlyOil = new HashSet<EVeinType> { EVeinType.Oil };
+        filtered.Add(iron, onlyOil);
+        filtered.Add(seep, onlyOil);
+        Expect(filtered.Solid.Count == 0 && filtered.Wells.SequenceEqual(new[] { 2 }) &&
+            !BatchTargets.HasSelection(onlyOil, true) && BatchTargets.HasSelection(onlyOil, false), "Oil-only selection never starts solid tasks");
+        var onlyIron = new HashSet<EVeinType> { EVeinType.Iron };
+        filtered.Add(iron, onlyIron);
+        filtered.Add(seep, onlyIron);
+        Expect(filtered.Solid.Count == 1 && filtered.Wells.Count == 1 && BatchTargets.HasSelection(onlyIron, true) &&
+            !BatchTargets.HasSelection(onlyIron, false), "Solid-only selection does not add oil wells");
+        for (var typeCount = 0; typeCount <= 40; ++typeCount)
+        for (var rows = 0; rows <= 3; ++rows)
+        {
+            var layout = new BatchPanelLayout(BatchPanelLayout.StandardWidth, typeCount, rows);
+            var fits = true;
+            for (var i = 0; i < typeCount; ++i)
+                fits &= layout.IconX(i) >= BatchPanelLayout.IconStart && layout.IconX(i) + BatchPanelLayout.IconSize <= layout.InnerWidth &&
+                    layout.IconY(i) + BatchPanelLayout.IconSize <= layout.FilterHeight - 20;
+            Expect(fits && layout.ListTop >= BatchPanelLayout.ToolbarTop + layout.FilterHeight &&
+                layout.SummaryTop >= layout.ListTop + layout.ListHeight && layout.WindowHeight >= BatchPanelLayout.Header + layout.SummaryTop + 68,
+                "Icons, list and footer stay in separate sections even when the toolbar wraps");
+        }
+        var plan = new BatchTargets();
+        plan.Add(new VeinData { id = 1, type = EVeinType.Iron, groupIndex = 3, pos = new Vector3(0, 200, 0) });
+        plan.Add(new VeinData { id = 2, type = EVeinType.Iron, groupIndex = 3, pos = new Vector3(1, 200, 0) });
+        plan.Add(new VeinData { id = 3, type = EVeinType.Copper, groupIndex = 3, pos = new Vector3(2, 200, 0) });
+        plan.Add(new VeinData { id = 4, type = EVeinType.Oil, groupIndex = 4 });
+        plan.Add(new VeinData { id = 5, type = EVeinType.Oil, groupIndex = 4 });
+        plan.Add(new VeinData { id = 0, type = EVeinType.Iron, groupIndex = 3 });
+        plan.BuildClusters();
+        Expect(plan.Deposits.Count == 2 && plan.Deposits[0].Seeds.SequenceEqual(new[] { 1, 2 }) &&
+            plan.Deposits[1].Type == EVeinType.Copper && plan.Wells.SequenceEqual(new[] { 4, 5 }),
+            "All ore types get separate group work; each oil well gets a separate exact task");
+        var append = PlacementRules.ForPlanet(false);
+        var replace = PlacementRules.ForPlanet(true);
+        Expect(append.AllowOutsideRange && !append.AllowDistantRemoval && !append.AcceptsRemoval(1, 1),
+            "A new planet batch is additive by default, even outside reach");
+        Expect(replace.AllowDistantRemoval && replace.AcceptsRemoval(1, 1) && !new PlacementRules(4, true, true).AllowDistantRemoval,
+            "Only explicitly enabled planet replacement can authorize a distant removal");
+        var f = Record<PlanetFactory>();
+        f.entityCursor = f.prebuildCursor = 4;
+        f.entityPool = new EntityData[4];
+        f.entityConnPool = new int[4 * 16];
+        f.prebuildPool = new PrebuildData[4];
+        f.prebuildConnPool = new int[4 * 16];
+        f.factorySystem = Record<FactorySystem>();
+        f.factorySystem.minerCursor = 4;
+        f.factorySystem.minerPool = new MinerComponent[4];
+        f.factorySystem.inserterCursor = 4;
+        f.factorySystem.inserterPool = new InserterComponent[4];
+        var anchor = new Vector3(0, 200.2f, 0);
+        var well = new VeinData { id = 9, type = EVeinType.Oil, minerCount = 1 };
+        Expect(!WorldOps.OilOccupied(f, well) && BulkOil.ReadOccupancy(f, 9, anchor, out _) == BulkOil.Occupancy.Empty,
+            "A stale display count cannot reserve an empty oil well");
+        f.entityPool[1] = new EntityData { id = 1, protoId = WorldOps.Oil, minerId = 1, pos = anchor };
+        f.factorySystem.minerPool[1] = new MinerComponent { id = 1, entityId = 1, type = EMinerType.Oil, veinCount = 1, veins = new[] { 9 } };
+        well.minerCount = 0;
+        var occupied = BulkOil.ReadOccupancy(f, 9, anchor, out var original);
+        Expect(WorldOps.OilOccupied(f, well) && !WorldOps.OilOccupied(f, well, 1) &&
+            occupied == BulkOil.Occupancy.Built && original.Id == 1,
+            "A live extractor occupies the exact oil well even without a display registration");
+        Expect(WorldOps.PreviewRemoval(null, f, new() { original }, true)?.Count == 1, "Confirmed batch demolition can plan one isolated oil root without a range probe");
+        Expect(WorldOps.ApplyReplacement(null, null, new() { original }, new() { original }, null, WorldOps.Oil, replace) == 0,
+            "Dismantle submission without live preflight and post-dismantle validation must stop before touching the world");
+        Expect(WorldOps.ApplyReplacement(null, null, new() { original }, new() { original }, null, WorldOps.Oil, append) == 0,
+            "The default batch policy cannot dispatch a nonempty demolition plan");
+        f.WriteObjectConn(1, 0, true, -2, 1);
+        Expect(WorldOps.PreviewRemoval(null, f, new() { original }, true) == null, "Batch demolition never expands into a connected prebuild");
+        f.ClearObjectConn(1);
+        f.factorySystem.inserterPool[1] = new InserterComponent { id = 1, pickTarget = 1 };
+        Expect(WorldOps.PreviewRemoval(null, f, new() { original }, true) == null, "A live sorter target protects a root even without an object-connection row");
+        f.factorySystem.inserterPool[1] = default;
+        f.factorySystem.minerPool[1].insertTarget = 2;
+        Expect(WorldOps.PreviewRemoval(null, f, new() { original }, true) == null, "Miner output targets are never dismantled by the bulk job");
+        f.factorySystem.minerPool[1].insertTarget = 0;
+        var ghost = new PrebuildData { id = 2, protoId = WorldOps.Oil, paramCount = 1, parameters = new[] { 9 }, pos = anchor };
+        f.prebuildPool[2] = ghost;
+        Expect(BulkOil.ReadOccupancy(f, 9, anchor, out _) == BulkOil.Occupancy.Pending && WorldOps.OilOccupied(f, well, 1),
+            "A pending oil prebuild is preserved even if the only live extractor could otherwise be replaced");
+        f.prebuildPool[2].isDestroyed = true;
+        Expect(BulkOil.ReadOccupancy(f, 9, anchor, out _) == BulkOil.Occupancy.Unsafe, "A reconstructable oil site cannot enter the batch removal plan");
+
+        var smallBrush = FoundationWork.BrushFor(new PrefabDesc
+        {
+            buildColliders = new[] { new ColliderData { pos = UnityEngine.Vector3.zero, ext = new UnityEngine.Vector3(1.5f, 1.5f, 1.5f) } }
+        });
+        var largeBrush = FoundationWork.BrushFor(new PrefabDesc
+        {
+            buildColliders = new[] { new ColliderData { pos = UnityEngine.Vector3.zero, ext = new UnityEngine.Vector3(5f, 1f, 5f) } }
+        });
+        Expect(smallBrush is >= 3 and <= 10 && largeBrush > smallBrush, "Foundation brush grows with the machine footprint");
+        Expect(!FoundationWork.CanLay(null, null, UnityEngine.Vector3.zero, 4, 7, 0, out _, out _),
+            "Foundation preflight refuses a missing world instead of writing terrain");
+        Expect(!CheatEnablerCompat.InstantBuild && !CheatEnablerCompat.ArchitectMode,
+            "CheatEnabler compatibility stays inert when CheatEnabler is not loaded");
+
+        var pending = Record<PlanetFactory>();
+        pending.prebuildCursor = 2;
+        pending.prebuildPool = new PrebuildData[2];
+        var white = new PrebuildData
+        {
+            protoId = WorldOps.Large, modelIndex = 5, itemRequired = 1,
+            pos = new UnityEngine.Vector3(0f, 200f, 0f), pos2 = new UnityEngine.Vector3(0f, 200f, 0f),
+            rot = UnityEngine.Quaternion.identity, rot2 = UnityEngine.Quaternion.identity
+        };
+        white.InitParametersArray(2);
+        white.parameters[0] = 1;
+        white.parameters[1] = 2;
+        pending.prebuildPool[1] = white;
+        pending.prebuildPool[1].id = 1;
+        Expect(WorldOps.MatchesPrebuild(pending, 1, white, allowUnfunded: true) &&
+            !WorldOps.MatchesPrebuild(pending, 1, white), "An unfunded white ghost is accepted only when the caller expects one");
+        var bare = Record<PlanetFactory>();
+        bare.prebuildCursor = 2;
+        bare.prebuildPool = new PrebuildData[2];
+        var station = new PrebuildData
+        {
+            protoId = 2105, modelIndex = 117, itemRequired = 0, paramCount = 0,
+            pos = UnityEngine.Vector3.zero, pos2 = UnityEngine.Vector3.zero,
+            rot = UnityEngine.Quaternion.identity, rot2 = UnityEngine.Quaternion.identity
+        };
+        bare.prebuildPool[1] = station;
+        bare.prebuildPool[1].id = 1;
+        Expect(WorldOps.MatchesPrebuild(bare, 1, station),
+            "A parameterless prebuild verifies without a parameter array (orbital collector)");
+        var captured = new Dictionary<int, UnityEngine.Vector3> { [11] = new(1f, 2f, 3f), [12] = new(4f, 5f, 6f) };
+        (bool, UnityEngine.Vector3, EVeinType, bool) ReadOnlyCaptured(int id) => id switch
+        {
+            11 => (true, new UnityEngine.Vector3(1f, 2f, 3f), EVeinType.Iron, true),
+            12 => (true, new UnityEngine.Vector3(4f, 5f, 6f), EVeinType.Iron, true),
+            _ => (true, new UnityEngine.Vector3(9f, 9f, 9f), EVeinType.Iron, true)
+        };
+        Expect(OreWork.SnapshotSame(captured, EVeinType.Iron, ReadOnlyCaptured),
+            "A cluster snapshot ignores same-type veins outside the captured nodes");
+        (bool, UnityEngine.Vector3, EVeinType, bool) Moved(int id) =>
+            id == 12 ? (true, new UnityEngine.Vector3(4f, 5f, 7f), EVeinType.Iron, true) : ReadOnlyCaptured(id);
+        Expect(!OreWork.SnapshotSame(captured, EVeinType.Iron, Moved),
+            "A moved captured node still invalidates the snapshot");
+
+        var gas = Record<PlanetData>();
+        gas.type = EPlanetType.Gas;
+        gas.radius = 200f;
+        gas.scale = 1f;
+        gas.gasItems = new[] { 1120 };
+        gas.loaded = gas.factoryLoaded = true;
+        gas.factory = Record<PlanetFactory>();
+        var ring = new List<UnityEngine.Vector3>(CollectorWork.Target);
+        for (var k = 0; k < CollectorWork.Target; ++k)
+        {
+            var angle = k * (UnityEngine.Mathf.PI * 2f / CollectorWork.Target);
+            ring.Add(new UnityEngine.Vector3(UnityEngine.Mathf.Cos(angle), 0f, UnityEngine.Mathf.Sin(angle)) * 800f);
+        }
+        Expect(CollectorWork.Spaced(ring), "The 40 equator targets respect the native stellar spacing");
+        var claimed = new bool[ring.Count];
+        Expect(CollectorWork.Match(ring, claimed, ring[7]) == 7 && CollectorWork.Match(ring, claimed, ring[7]) == 7,
+            "A collector sitting on a grid target is kept");
+        ring[1] = ring[0];
+        Expect(!CollectorWork.Spaced(ring), "Coincident targets are rejected instead of queued");
+        Expect(CollectorWork.CanCollect(gas), "A loaded gas giant with gas items accepts orbital collectors");
+        gas.type = EPlanetType.Desert;
+        Expect(!CollectorWork.CanCollect(gas) && !CollectorWork.CanCollect(null), "Only gas giants may receive orbital collectors");
+    }
+}

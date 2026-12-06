@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/**/*.cs" Link="Integration/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Reference Include="Assembly-CSharp" HintPath="$(DspManaged)/Assembly-CSharp.dll" />
+    <Reference Include="BepInEx" HintPath="$(BepInExCore)/BepInEx.dll" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCore)/0Harmony.dll" />
+    <Reference Include="Mono.Cecil" HintPath="$(BepInExCore)/Mono.Cecil.dll" />
+    <Reference Include="MonoMod.Utils" HintPath="$(BepInExCore)/MonoMod.Utils.dll" />
+    <Reference Include="UnityEngine" HintPath="$(DspManaged)/UnityEngine.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(DspManaged)/UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(DspManaged)/UnityEngine.PhysicsModule.dll" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(DspManaged)/UnityEngine.InputLegacyModule.dll" />
+    <Reference Include="UnityEngine.UI" HintPath="$(DspManaged)/UnityEngine.UI.dll" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(DspManaged)/UnityEngine.UIModule.dll" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(DspManaged)/UnityEngine.TextRenderingModule.dll" />
+  </ItemGroup>
+  <Target Name="CheckGameReference" BeforeTargets="ResolveReferences" Condition="!Exists('$(DspManaged)/Assembly-CSharp.dll')">
+    <Error Text="Set DspManaged to the unmodified DSPGAME_Data/Managed folder." />
+  </Target>
+  <Target Name="CheckHarmonyReference" BeforeTargets="ResolveReferences" Condition="!Exists('$(BepInExCore)/0Harmony.dll') Or !Exists('$(BepInExCore)/Mono.Cecil.dll')">
+    <Error Text="Set BepInExCore to the BepInEx core folder from the TEST profile." />
+  </Target>
+</Project>

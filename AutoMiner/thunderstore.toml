@@ -1,0 +1,33 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "TTenYX"
+name = "AutoMiner"
+versionNumber = "0.1.0"
+description = "Place miners or extractors at the cursor or across the local planet. Rotate unconnected oil extractors. / 支持单点与全星批量铺矿，旋转未接线的原油萃取站。"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/AutoMiner"
+containsNsfwContent = false
+
+[package.dependencies]
+xiaoye97-BepInEx = "5.4.17"
+
+[build]
+icon = "./icon.png"
+readme = "./README.md"
+outdir = "./dist"
+
+[[build.copy]]
+source = "./bin/Release/netstandard2.1/AutoMiner.dll"
+target = "AutoMiner.dll"
+
+[[build.copy]]
+source = "./CHANGELOG.md"
+target = "CHANGELOG.md"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["dyson-sphere-program"]
+
+[publish.categories]
+dyson-sphere-program = ["quality-of-life"]

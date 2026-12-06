@@ -1,0 +1,7 @@
+{
+  "name": "AutoMiner",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/AutoMiner",
+  "description": "Place miners or extractors at the cursor or across the local planet. Rotate unconnected oil extractors. / 支持单点与全星批量铺矿，旋转未接线的原油萃取站。",
+  "dependencies": ["xiaoye97-BepInEx-5.4.17"]
+}
