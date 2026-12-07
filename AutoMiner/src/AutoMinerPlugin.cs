@@ -14,19 +14,28 @@ namespace AutoMiner;
 public sealed class AutoMinerPlugin : BaseUnityPlugin
 {
     public const string Guid = "TTenYX.dsp.AutoMiner";
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
     private static AutoMinerPlugin instance;
     private ConfigEntry<KeyboardShortcut> place, turn, openPanel;
-    private ConfigEntry<bool> details, allowOutsideRange, replaceExisting, replacePlanet, layFoundation;
-    private ConfigEntry<int> foundationType;
-    private ConfigEntry<int> smallMinimum;
+    private ConfigEntry<bool> details, allowOutsideRange, replaceExisting, replacePlanet, layFoundation, denseSmall, restoreBuried;
+    private ConfigEntry<int> smallMinimum, maxDepositRows;
     private Harmony patches;
     private OreWork job;
+    private PlanetData densePanelPlanet;
+    private PlanetFactory densePanelFactory;
+    private GameData densePanelWorld;
     private NativePanel panel;
     private PlanetBatch planetBatch;
+    private readonly DepositNavigation navigation = new();
+    private DepositRow[] depositRows = Array.Empty<DepositRow>();
+    private PlanetFactory censusFactory;
     private PlanetData panelPlanet, summaryPlanet, censusPlanet;
+    private UIGame sampledPanelUi;
+    private BatchScreenSample batchScreen;
     private bool panelReplace, censusSolid, censusOil;
-    private readonly List<EVeinType> censusTypes = new();
+    private readonly HashSet<EVeinType> censusTypes = new();
+    private readonly HashSet<EVeinType> scannedTypes = new();
+    private int nextCensusFrame;
     private readonly HashSet<EVeinType> solidFilter = new();
 
     private PanelMessage batchSummary;
@@ -43,7 +52,9 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     internal static ConfigEntry<bool> PlanetReplaceEntry => instance?.replacePlanet;
     internal static ConfigEntry<bool> SearchLogEntry => instance?.details;
     internal static ConfigEntry<int> SmallMinimumEntry => instance?.smallMinimum;
-    internal static ConfigEntry<int> FoundationTypeEntry => instance?.foundationType;
+    internal static ConfigEntry<int> MaxDepositRowsEntry => instance?.maxDepositRows;
+    internal static ConfigEntry<bool> DenseSmallEntry => instance?.denseSmall;
+    internal static ConfigEntry<bool> RestoreBuriedEntry => instance?.restoreBuried;
     internal static string FormatKey(KeyboardShortcut value)
     {
         if (value.MainKey == KeyCode.None) return Local("未设置", "Not set");
@@ -55,21 +66,33 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             KeyCode.LeftShift or KeyCode.RightShift => "Shift",
             _ => modifier.ToString()
         });
-        parts.Add(value.MainKey == KeyCode.Mouse2 ? Local("鼠标中键", "Middle mouse") : value.MainKey.ToString());
+        parts.Add(value.MainKey switch
+        {
+            KeyCode.Mouse2 => Local("鼠标中键", "Middle mouse"),
+            KeyCode.Mouse3 or KeyCode.Mouse4 or KeyCode.Mouse5 or KeyCode.Mouse6 =>
+                Local($"鼠标键 {(int)value.MainKey - (int)KeyCode.Mouse0 + 1}", $"Mouse {(int)value.MainKey - (int)KeyCode.Mouse0 + 1}"),
+            _ => value.MainKey.ToString()
+        });
         return string.Join("+", parts);
     }
     internal static bool FoundationEnabled => instance?.layFoundation?.Value == true;
-    internal static int FoundationType => instance?.foundationType?.Value ?? 7;
 
     private void Awake()
     {
         instance = this;
         place = Config.Bind("Keys", "Place", ShortcutInput.PlaceDefault,
-            "手持采矿设备时自动铺设，默认鼠标中键。 / Place the held mining equipment. Default: middle mouse button.");
+            "手持采矿设备时自动铺设，默认 Alt+Q。 / Place the held mining equipment. Default: Alt+Q.");
         turn = Config.Bind("Keys", "RotateExtractor", ShortcutInput.RotateDefault,
-            "旋转光标所指的已建且未连接的萃取站，无需手持；默认 Alt+R。 / Rotate the built, disconnected extractor under the cursor without holding one. Default: Alt+R.");
+            "旋转光标所指未接线的萃取站（实体、绿模、白模），无需手持；默认 Alt+R。 / Rotate the disconnected extractor under the cursor, built or planned, without holding one. Default: Alt+R.");
         openPanel = Config.Bind("Keys", "OpenPanel", ShortcutInput.PanelDefault,
-            "打开或关闭批量采矿面板，默认 Ctrl+S；不会启动批量铺设。 / Toggle the batch mining window. Default: Ctrl+S. Does not start construction.");
+            "开关批量采矿面板，默认 Ctrl+Q。置顶时此键不关闭。 / Toggle the batch mining window (default Ctrl+Q). Does not close it when pinned.");
+        var panelMigrated = Config.Bind("Keys", "CtrlQDefaultMigrated", false,
+            "记录旧版 Ctrl+S 默认值是否已迁移。 / Tracks migration from the old Ctrl+S panel default.");
+        if (!panelMigrated.Value)
+        {
+            openPanel.Value = ShortcutInput.MigratePanelDefault(openPanel.Value, place.Value, turn.Value);
+            panelMigrated.Value = true;
+        }
         var migrate = Config.Bind("Keys", "ShortcutSchemaMigrated", false,
             "旧版默认热键已迁移，请保持原值。 / Tracks migration of old default shortcuts; leave unchanged.");
         if (!migrate.Value)
@@ -78,22 +101,36 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             turn.Value = ShortcutInput.MigrateDefault(turn.Value, KeyCode.R, ShortcutInput.RotateDefault);
             migrate.Value = true;
         }
+        var placementMigrated = Config.Bind("Keys", "AltQDefaultMigrated", false,
+            "记录旧版鼠标中键默认值是否已迁移。 / Tracks the migration from the old middle-mouse placement default.");
+        if (!placementMigrated.Value)
+        {
+            // If a different action already owns Alt+Q, preserve the player's current binding.
+            if (!ShortcutInput.SameChord(turn.Value, ShortcutInput.PlaceDefault) &&
+                !ShortcutInput.SameChord(openPanel.Value, ShortcutInput.PlaceDefault))
+                place.Value = ShortcutInput.MigrateDefault(place.Value, KeyCode.Mouse2, ShortcutInput.PlaceDefault);
+            placementMigrated.Value = true;
+        }
         details = Config.Bind("Diagnostics", "SearchLog", false, "记录搜索耗时和原版校验结果。 / Log search timings and native build checks.");
         smallMinimum = Config.Bind("Placement", "SmallMinerMinimumVeins", PlacementRules.DefaultSmallMinimum,
             new ConfigDescription("自动铺设时每台小矿机至少要绑定的本群矿点数。 / Minimum target nodes required per automatically placed Mining Machine.",
                 new AcceptableValueRange<int>(PlacementRules.MinSmallMinimum, PlacementRules.MaxSmallMinimum)));
+        maxDepositRows = Config.Bind("Panel", "MaxDepositRows", BatchPanelLayout.DefaultDepositRows,
+            new ConfigDescription("设置批量面板矿簇列表的固定行数容量；不足留空，超出时滚动。 / Fixed row capacity of the deposit list; unused space stays blank and extra rows scroll.",
+                new AcceptableValueRange<int>(BatchPanelLayout.MinDepositRows, BatchPanelLayout.MaxDepositRows)));
+        denseSmall = Config.Bind("Placement", "DenseSmallMiners", PlacementRules.DefaultDenseSmallMiners,
+            "为单点小矿机搜索更多位置并尝试局部重排；会花更久。 / Search more poses and repack ordinary miners when targeting one deposit; takes longer.");
+        restoreBuried = Config.Bind("Placement", "RestoreBuriedVeins", PlacementRules.DefaultRestoreBuried,
+            "单点铺矿时恢复目标矿簇中符合条件的掩埋固体矿脉，不主动掩埋矿点。 / Restore eligible buried solid veins in the selected deposit without burying any veins.");
         allowOutsideRange = Config.Bind("Placement", "AllowOutsideBuildRange", PlacementRules.DefaultAllowOutsideRange,
             "允许单点自动铺设在机甲范围外排已供料绿模；不改变无人机、拆除或旋转的范围。 / Let single-site placement queue funded prebuilds outside mecha range without changing drone, dismantle, or rotation range.");
         replaceExisting = Config.Bind("Placement", "ReplaceExistingMiners", PlacementRules.DefaultReplaceExistingMiners,
             "仅单点铺设大小矿机：关闭时只补铺；开启后可拆目标群的已建矿机，可能连带拆近端传送带。 / Single-site solid miners: append when off; rebuild the target deposit and allow vanilla removal of related belts when on.");
         layFoundation = Config.Bind("Placement", "LayFoundationForBuried", true,
-            "矿点被水或地基掩埋、原版判定缺少地面支撑时，先自动铺透明地基再正常铺设；消耗真实地基物品和沙土，矿脉不会被掩埋。 / Lay transparent foundation over water-buried or foundation-covered deposits before placing. Consumes real foundation items and soil; veins stay minable.");
-        foundationType = Config.Bind("Placement", "FoundationBrushType", 7,
-            new ConfigDescription("自动铺设使用的地基样式（原版 1–7，7 为无贴花透明样式）。 / Foundation style used automatically (vanilla 1–7; 7 is the undecorated transparent style).",
-                new AcceptableValueRange<int>(1, 7)));
+            "缺少地面支撑时，沿用原版地形改造工具的样式和颜色先铺地基。消耗地基和沙土，不掩埋矿脉。 / Lay foundation using the vanilla terrain tool's style and color when ground support is missing. Consumes foundation and soil without burying veins.");
         replacePlanet = Config.Bind("PlanetBatch", "ReplaceExisting", false,
             "全星铺设是否允许拆旧重铺，默认关闭。开启后每次重铺需确认，保留接线、在途物流和其他受保护设备。 / Allow confirmed demolition during planet-wide placement. Off by default; connected facilities and active logistics are protected.");
-        panel = new NativePanel(censusTypes, solidFilter, StartPlanetBatch, CancelPlanetBatch);
+        panel = new NativePanel(censusTypes, solidFilter, StartPlanetBatch, CancelPlanetBatch, ToggleDensePanel, ToggleDepositNavigation, navigation.IsActive);
         if (!FoundationWork.FlattenAvailable) Logger.LogWarning("Unrecognized terrain reform signature; automatic foundation is unavailable.");
         patches = new Harmony(Guid);
         try
@@ -135,6 +172,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         planetBatch?.Dispose();
         planetBatch = null;
         panel?.Dispose();
+        navigation.Dispose();
         patches?.UnpatchSelf();
         if (instance == this) instance = null;
     }
@@ -143,25 +181,53 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     {
         try
         {
-            var capturing = panel.CapturingShortcut && panel.CaptureInput(Application.isFocused && UIMessageBox.activeCount == 0 &&
-                PanelContext(UIRoot.instance?.uiGame, out _, out _));
+            navigation.Tick();
+            var capturing = panel.CapturingShortcut && panel.CaptureInput(PanelControlsAvailable(UIRoot.instance?.uiGame));
             if (UpdatePlanetBatch(capturing) || capturing || planetBatch != null) return;
+            if (densePanelPlanet != null)
+            {
+                if (!SameDenseWorld()) Stop();
+                else if (Input.GetKeyDown(KeyCode.Escape)) CancelSearch("escape");
+                else if (BatchCanOperate(UIRoot.instance?.uiGame) && !VFInput.inputing && job.Tick()) Stop();
+                return;
+            }
             var placeDown = ShortcutInput.Down(place.Value);
             var turnDown = ShortcutInput.Down(turn.Value);
-            if (job == null && !placeDown && !turnDown) return;
+            if (job == null && !placeDown)
+            {
+                if (turnDown) TryTurn();
+                return;
+            }
+            if (job != null && Input.GetKeyDown(KeyCode.Escape))
+            {
+                CancelSearch("escape");
+                return;
+            }
             if (!Ready(out var player, out var planet))
             {
+                if (job != null) Trace($"miner search stopped: input or world unavailable, view={UIGame.viewMode}, focused={Application.isFocused}, onGUI={VFInput.onGUI}, operatingUI={VFInput.onGUIOperate}");
                 Stop();
                 return;
             }
             if (job != null)
             {
-                if (placeDown || Input.GetKeyDown(KeyCode.Escape) || VFInput._buildConfirm.pressing || VFInput._buildConfirm.onUp)
+                if (placeDown && job.Current)
                 {
-                    Stop();
-                    Notify("已取消矿机搜索，未改动现场。", "Search cancelled. Nothing was changed.");
+                    if (ForPlacement(player, out var repeatTool) && TryReadPlacementRequest(player, planet, repeatTool,
+                            LDB.items.Select(player.inhandItemId), out var repeatCursor, out var repeatAim, out _) &&
+                        job.PointsToAnotherDeposit(repeatCursor, repeatAim))
+                    {
+                        CancelSearch("different deposit requested");
+                        return;
+                    }
+                    Trace("miner search retained: repeated placement request (same or unresolved deposit)");
                 }
-                else if (job.Tick()) Stop();
+                else if (VFInput._buildConfirm.pressing || VFInput._buildConfirm.onUp)
+                {
+                    CancelSearch("manual build confirmation");
+                    return;
+                }
+                if (job.Tick()) Stop();
                 return;
             }
             if (Input.GetMouseButton(0) || Input.GetMouseButtonUp(0) || Input.GetMouseButton(1)) return;
@@ -176,25 +242,19 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
                     Notify("建造校验器未初始化，未铺设设备。请查看 BepInEx 日志。", "The build validator did not initialize. No equipment was queued. See the BepInEx log.");
                     return;
                 }
-                var cursor = click != null ? CursorSite.Capture(click, planet, item, desc) : null;
-                if (!TryPlacementPointer(player, planet, click, out var aim, out var pivot)) return;
-                var yaw = click?.yaw ?? BuildingParameters.template.yaw;
-                if (cursor != null && !cursor.Matches(pivot, yaw)) cursor = null;
-                if (cursor == null && WorldOps.IsSolidMiner(item.ID))
-                    cursor = CursorSite.FromPivot(pivot, Maths.SphericalRotation(pivot, yaw), yaw);
-                var rules = new PlacementRules(smallMinimum.Value, allowOutsideRange.Value, replaceExisting.Value);
+                if (!TryReadPlacementRequest(player, planet, click, item, out var cursor, out var aim, out var yaw)) return;
+                var rules = new PlacementRules(smallMinimum.Value, allowOutsideRange.Value, replaceExisting.Value,
+                    denseSmallMiners: denseSmall.Value, restoreBuried: restoreBuried.Value);
                 FoundationWork.ResetWarn();
                 if (item.ID == WorldOps.Oil) OilWork.Place(player, planet, click, item, desc, rules, aim, yaw, cursor);
                 else
                 {
                     job = OreWork.Start(player, planet, click, item, desc, rules, cursor, aim);
-                    if (job != null) Notify("正在搜索矿机位置，再按铺设键可取消。", "Searching for miner sites. Press the placement key again to cancel.");
+                    if (job != null) Notify("正在搜索矿机位置。同矿簇重复按键不会重算，Esc 取消。", "Searching for miner sites. Repeating the same request keeps the search; Esc cancels.");
                 }
                 return;
             }
-            if (!turnDown || !CanTurn(player) || !RefreshPointer(player, planet, null, out _)) return;
-            var extractor = HoveredExtractor(player, planet);
-            if (extractor > 0) OilWork.Turn(player, planet, extractor);
+            if (turnDown) TryTurn();
         }
         catch (Exception ex)
         {
@@ -205,17 +265,67 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         }
     }
 
+    private void CancelSearch(string reason)
+    {
+        Trace("miner search cancelled: " + reason);
+        Stop();
+        Notify("已取消矿机搜索，未改动现场。", "Search cancelled. Nothing was changed.");
+    }
+
     private void Stop()
     {
         var previous = job;
         job = null;
+        densePanelPlanet = null;
+        densePanelFactory = null;
+        densePanelWorld = null;
         previous?.Dispose();
     }
 
+    private bool SameDenseWorld() => GameMain.data == densePanelWorld && GameMain.localPlanet == densePanelPlanet &&
+        densePanelPlanet != null && densePanelPlanet.factory == densePanelFactory && GameMain.mainPlayer?.factory == densePanelFactory;
+
+    private void ToggleDensePanel()
+    {
+        if (densePanelPlanet != null) { CancelSearch("dense panel button"); return; }
+        if (job != null || planetBatch != null) return;
+        if (!BatchContext(UIRoot.instance?.uiGame, false, out var player, out var planet) || planet != panelPlanet ||
+            !DensePlayerReady(player, planet) || !CursorSite.HasPoint(player.position))
+        {
+            Notify("请在本地固体星球地表使用密铺。", "Use dense placement on the surface of a local solid planet.");
+            return;
+        }
+        var item = LDB.items.Select(WorldOps.Small);
+        if (item?.prefabDesc == null || !item.IsEntity || !item.CanBuild || !item.prefabDesc.veinMiner || !NativeReach.Available)
+        {
+            Notify("当前无法铺设小矿机。", "Mining Machines cannot be placed right now.");
+            return;
+        }
+        var factory = planet.factory;
+        var world = GameMain.data;
+        var rules = new PlacementRules(smallMinimum.Value, allowOutsideRange.Value, replaceExistingMiners: false,
+            denseSmallMiners: true, restoreBuried: restoreBuried.Value);
+        FoundationWork.ResetWarn();
+        job = OreWork.StartNearestDense(player, planet, item, rules, () => GameMain.data == world && planet.factory == factory &&
+            DensePlayerReady(player, planet) && BatchWorld(player, planet) &&
+            BatchCanOperate(UIRoot.instance?.uiGame));
+        if (job == null) return;
+        densePanelPlanet = planet;
+        densePanelFactory = factory;
+        densePanelWorld = world;
+        Note($"dense panel search started: planet={planet.id}, nearest to mecha");
+        Notify("正在密铺最近的矿簇，再点按钮或按 Esc 取消。", "Planning dense placement at the nearest deposit. Click again or press Esc to cancel.");
+    }
+
+    private static bool DensePlayerReady(Player player, PlanetData planet) => player.planetData == planet && !player.sailing &&
+        !player.combatState && player.controller != null && !player.controller.inPickMode && player.controller.cmd.type != ECommand.Creative &&
+        player.controller.actionBuild?.blueprintMode == EBlueprintMode.None;
+
     private static bool Ready(out Player player, out PlanetData planet) => LocalGround(out player, out planet) &&
-        (VFInput.readyToBuild || UIGame.viewMode == EViewMode.Globe) && !VFInput.onGUI && !VFInput.onGUIOperate &&
-        !VFInput.inputing && VFInput.inScreen && Application.isFocused && !UIGridSplit.opened && !UIBlockZone.blocked &&
-        UIMessageBox.activeCount == 0;
+        (VFInput.readyToBuild || UIGame.viewMode == EViewMode.Globe) && PointerAvailable;
+
+    private static bool PointerAvailable => !VFInput.onGUI && !VFInput.onGUIOperate && !VFInput.inputing &&
+        VFInput.inScreen && Application.isFocused && !UIGridSplit.opened && !UIBlockZone.blocked && UIMessageBox.activeCount == 0;
 
     private static bool LocalGround(out Player player, out PlanetData planet)
     {
@@ -230,44 +340,49 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             GameMain.data != null && !GameMain.data.guideRunning;
     }
 
-    // Gas giants have no ground; collectors are placed in their orbital space.
-    private static bool SpaceContext(out Player player, out PlanetData planet)
+    private static bool BatchWorld(Player player, PlanetData planet) =>
+        GameMain.isRunning && !GameMain.isPaused && !GameMain.isFullscreenPaused && !DSPGame.IsMenuDemo &&
+        planet != null && GameMain.localPlanet == planet && planet.loaded && planet.factoryLoaded && planet.factory != null &&
+        GameMain.mainPlayer == player && player != null && player.isAlive && player.factory == planet.factory &&
+        GameMain.data != null && !GameMain.data.guideRunning;
+
+    // Single-site rotation can use the current globe pointer. Planet-wide
+    // placement reads the factory and has no camera-animation dependency.
+    private static bool GlobeReady(UIGame game, PlanetData planet) => UIGame.viewMode == EViewMode.Globe &&
+        game != null && game.globemap != null && game.globemap.active && game.globemap.modeReady &&
+        game.planetDetail != null && game.planetDetail.planet == planet;
+
+    private static bool BatchOverlayOpen(UIGame game) => game == null || !game.active || !game.inited || game.gameData != GameMain.data ||
+        GameMain.isPaused || GameMain.isFullscreenPaused || game.escMenu?.active == true ||
+        game.techTree?.active == true || game.dashboard?.active == true || game.dysonEditor?.active == true ||
+        game.starmap?.active == true || game.mechaLab?.active == true || game.inZScreen || game.zScreen?.active == true ||
+        game.screenshotTool?.active == true || DSPGame.milkyWayLogic?.running == true;
+
+    private static bool BatchCanOperate(UIGame game) => Application.isFocused && UIMessageBox.activeCount == 0 &&
+        !UIGridSplit.opened && !BatchOverlayOpen(game);
+
+    private static bool BatchContext(UIGame game, bool collector, out Player player, out PlanetData planet)
     {
         player = GameMain.mainPlayer;
         planet = GameMain.localPlanet;
-        return GameMain.isRunning && !GameMain.isPaused && !GameMain.isFullscreenPaused && !DSPGame.IsMenuDemo &&
-            !VFInput.inFullscreenGUI && !VFInput.inScreenshotMode &&
-            player != null && player.isAlive && planet != null && planet.type == EPlanetType.Gas &&
-            planet.loaded && planet.factoryLoaded && planet.factory != null && player.factory == planet.factory &&
-            GameMain.data != null && !GameMain.data.guideRunning;
+        var build = player?.controller?.actionBuild;
+        return BatchCanOperate(game) && BatchWorld(player, planet) && (planet.type == EPlanetType.Gas) == collector &&
+            build != null && (collector || build.model != null && planet.physics?.nearColliderLogic != null);
     }
 
-    private static bool BatchWorld(Player player, PlanetData planet) =>
-        GameMain.isRunning && !GameMain.isPaused && !GameMain.isFullscreenPaused && !DSPGame.IsMenuDemo &&
-        GameMain.localPlanet == planet && planet.loaded && planet.factoryLoaded && planet.factory != null &&
-        GameMain.mainPlayer == player && player != null && player.factory == planet.factory &&
-        GameMain.data != null && !GameMain.data.guideRunning;
-
-    private static bool GlobeReady(UIGame game, PlanetData planet) => UIGame.viewMode == EViewMode.Globe &&
-        game.globemap != null && game.globemap.active && game.globemap.modeReady &&
-        game.planetDetail != null && game.planetDetail.planet == planet;
-
-    internal static bool BatchViewReady(EViewMode view, bool globeReady, bool collector) =>
-        view == EViewMode.Globe ? globeReady : !collector && view == EViewMode.Normal;
-
-    private static bool PanelContext(UIGame game, out Player player, out PlanetData planet)
+    private static PlanetData PanelDisplayPlanet()
     {
-        if (!LocalGround(out player, out planet) && !SpaceContext(out player, out planet)) return false;
-        return game != null && game.active && game.inited && game.gameData == GameMain.data && !game.inZScreen &&
-            !game.hideAllUI0 && !game.hideAllUI1 && !VFInput.inCombatScreenGUI &&
-            player.controller?.actionBuild?.blueprintMode == EBlueprintMode.None &&
-            (UIGame.viewMode == EViewMode.Normal || UIGame.viewMode == EViewMode.Globe && game.globemap != null && game.globemap.active);
+        var planet = GameMain.localPlanet;
+        return planet != null && planet.loaded && planet.factoryLoaded && planet.factory != null ? planet : null;
     }
 
-    private static bool BatchContext(UIGame game, bool collector, out Player player, out PlanetData planet) =>
-        PanelContext(game, out player, out planet) && (planet.type == EPlanetType.Gas) == collector &&
-        !VFInput.inputing && !UIGridSplit.opened &&
-        BatchViewReady(UIGame.viewMode, GlobeReady(game, planet), collector);
+    // Browsing or building changes what the panel may do, not whether the windows are open.
+    // Native fullscreen/modal screens keep first use of Escape.
+    private static bool PanelControlsAvailable(UIGame game) => GameMain.isRunning && !DSPGame.IsMenuDemo &&
+        game != null && game.inited && game.active && game.gameData == GameMain.data && !game.inZScreen &&
+        !game.hideAllUI0 && !game.hideAllUI1 && game.starmap?.active != true && !VFInput.inFullscreenGUI &&
+        !VFInput.inCombatScreenGUI && !VFInput.inScreenshotMode && !UIGridSplit.opened &&
+        Application.isFocused && UIMessageBox.activeCount == 0;
 
     private static bool PanelInputAllowed => Application.isFocused && !VFInput.inputing && !UIGridSplit.opened &&
         UIMessageBox.activeCount == 0 && instance?.panel?.CapturingShortcut != true;
@@ -275,80 +390,109 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     private bool UpdatePlanetBatch(bool capturing)
     {
         var game = UIRoot.instance?.uiGame;
-        var visible = PanelContext(game, out _, out var planet);
-        var displayed = visible ? planet : null;
-        bool collector = displayed?.type == EPlanetType.Gas;
-        var eligible = visible && job == null && !capturing && !VFInput.inputing && !UIGridSplit.opened &&
-            BatchViewReady(UIGame.viewMode, GlobeReady(game, planet), collector);
-        panelPlanet = eligible ? planet : null;
-        panelReplace = replacePlanet.Value;
+        var displayed = PanelDisplayPlanet();
         if (planetBatch != null && !planetBatch.SameWorld()) CancelPlanetBatch();
-        if (UIMessageBox.activeCount == 0)
+        if (confirmedBatch != null && UIMessageBox.activeCount == 0)
         {
             var confirm = confirmedBatch;
             confirmedBatch = null;
-            confirm?.Invoke();
-            if (planetBatch != null && eligible && !collector && Application.isFocused && planetBatch.Tick()) FinishPlanetBatch();
+            confirm();
         }
-        var toggle = visible && !capturing && PanelInputAllowed && ShortcutInput.Down(openPanel.Value);
-        Census(displayed);
-        panel.Refresh(game, displayed, toggle, eligible, planetBatch != null, panelReplace,
+        // Validate live input/overlays only while a batch is actually doing work.
+        if (planetBatch != null && BatchCanOperate(game) && planetBatch.Tick()) FinishPlanetBatch();
+        var panelKey = openPanel.Value;
+        var toggle = (displayed != null || panel.IsOpen) && !panel.Pinned && !capturing && PanelInputAllowed &&
+            (!ShortcutInput.IsMouse(panelKey.MainKey) || !VFInput.onGUI && !VFInput.onGUIOperate) &&
+            ShortcutInput.Down(panelKey) && PanelControlsAvailable(game);
+        if (panel.IsOpen || toggle)
+        {
+            var now = Time.unscaledTime;
+            if (batchScreen.Due(now, toggle || sampledPanelUi != game || panelPlanet != displayed))
+            {
+                sampledPanelUi = game;
+                batchScreen.Set(now, BatchOverlayOpen(game));
+            }
+            if (displayed != null) Census(displayed, toggle && !panel.IsOpen);
+        }
+        panelPlanet = displayed;
+        panelReplace = replacePlanet.Value;
+        panel.Refresh(game, displayed, toggle, displayed != null && !batchScreen.Blocked, planetBatch != null, panelReplace,
             (planetBatch?.Progress ?? (displayed == summaryPlanet ? batchSummary : default)).At(Localization.CurrentLanguageLCID), censusSolid, censusOil,
-            CollectorWork.CanCollect(displayed));
+            CollectorWork.CanCollect(displayed), displayed != null && displayed.factory == censusFactory ? depositRows : Array.Empty<DepositRow>(), maxDepositRows.Value,
+            job != null, densePanelPlanet != null);
         return toggle;
     }
 
     // Panel options follow the planet: no oil means no extractor button, and a
     // planet with no solid veins does not offer the large-miner batch.
-    private void Census(PlanetData planet)
+    private void Census(PlanetData planet, bool force = false)
     {
-        if (planet == null || planet == censusPlanet) return;
+        if (planet == null) return;
+        var changed = planet != censusPlanet || planet.factory != censusFactory;
+        if (!changed && !force && Time.frameCount < nextCensusFrame) return;
+        nextCensusFrame = Time.frameCount + 180;
         censusPlanet = planet;
-        censusSolid = censusOil = false;
-        censusTypes.Clear();
-        solidFilter.Clear();
-        var factory = planet.factory;
-        if (factory?.veinPool == null) return;
-        var end = Math.Min(factory.veinCursor, factory.veinPool.Length);
-        for (var id = 1; id < end; ++id)
+        scannedTypes.Clear();
+        var factory = censusFactory = planet.factory;
+        depositRows = planet.type != EPlanetType.Gas && factory != null ? DepositCensus.Read(factory, GameMain.history?.miningSpeedScale ?? 1f) : Array.Empty<DepositRow>();
+        if (factory?.veinPool != null && planet.type != EPlanetType.Gas)
         {
-            var vein = factory.veinPool[id];
-            if (vein.id != id || vein.amount <= 0 || vein.type == EVeinType.None || !WorldOps.Visible(planet, vein)) continue;
-            if (vein.type == EVeinType.Oil)
-            {
-                censusOil = true;
-                if (!censusTypes.Contains(EVeinType.Oil)) censusTypes.Add(EVeinType.Oil);
-            }
-            else
-            {
-                censusSolid = true;
-                if (!censusTypes.Contains(vein.type)) censusTypes.Add(vein.type);
-            }
-            solidFilter.Add(vein.type);
+            var end = Math.Min(factory.veinCursor, factory.veinPool.Length);
+            for (var id = 1; id < end; ++id)
+                if (WorldOps.TryVein(factory, id, out var vein) && WorldOps.Visible(planet, vein)) scannedTypes.Add(vein.type);
         }
-        censusTypes.Sort();
+        // Physically buried clusters still belong in the list, but do not turn
+        // a stock batch into a recovery operation.
+        censusOil = scannedTypes.Contains(EVeinType.Oil);
+        censusSolid = scannedTypes.Count > (censusOil ? 1 : 0);
+        foreach (var row in depositRows) scannedTypes.Add(row.Type);
+        MineralFilter.Reconcile(censusTypes, solidFilter, scannedTypes, changed);
+    }
+
+    private void ToggleDepositNavigation(PlanetData planet, DepositRow row)
+    {
+        if (planet == null || planet != GameMain.localPlanet || planet != panelPlanet || planet.factory != censusFactory) return;
+        if (navigation.IsActive(planet, row.Type, row.Group))
+        {
+            navigation.Toggle(planet, row.Type, row.Group, row.Position);
+            return;
+        }
+        // Never start a route from a recycled or depleted list entry.
+        Census(planet, true);
+        foreach (var current in depositRows)
+        {
+            if (current.Type != row.Type || current.Group != row.Group) continue;
+            if (navigation.Toggle(planet, current.Type, current.Group, current.Position)) Note($"deposit navigation started: planet={planet.id}, type={current.Type}, group={current.Group}");
+            return;
+        }
+        Notify("这处矿簇已不可用。", "This deposit is no longer available.");
     }
 
     private void StartPlanetBatch(int mode) => StartPlanetBatch(mode, false);
 
     private void StartPlanetBatch(int mode, bool approvedReplacement)
     {
-        FoundationWork.ResetWarn();
-        Note($"batch click: mode={mode}, batch={planetBatch != null}, job={job != null}, box={UIMessageBox.activeCount}, focused={Application.isFocused}, panel={panelPlanet?.id ?? 0}");
+        Note($"batch click: mode={mode}, view={UIGame.viewMode}, batch={planetBatch != null}, job={job != null}, box={UIMessageBox.activeCount}, focused={Application.isFocused}, panel={panelPlanet?.id ?? 0}");
         void Refuse(string zh, string en)
         {
             AutoMinerPlugin.Note($"batch refused: {en}");
             Notify(zh, en);
         }
 
+        if (planetBatch != null || job != null)
+        { Refuse("已有铺设任务，请等当前任务结束。", "Another placement task is already running."); return; }
+        var game = UIRoot.instance?.uiGame;
+        if (BatchOverlayOpen(game))
+        { Refuse("请退出全屏界面后再批量铺设。", "Close the fullscreen interface before batch placement."); return; }
+        if (UIMessageBox.activeCount != 0 || UIGridSplit.opened) return;
+        if (!Application.isFocused) { Refuse("请先让游戏窗口获得焦点。", "Focus the game window first."); return; }
+        FoundationWork.ResetWarn();
         if (mode == 2)
         {
-            var space = UIRoot.instance?.uiGame;
-            if (planetBatch != null || job != null) return;
-            if (UIMessageBox.activeCount != 0) return;
-            if (!Application.isFocused) { Refuse("请先让游戏窗口获得焦点。", "Focus the game window first."); return; }
-            if (!BatchContext(space, true, out var gasPlayer, out var gas))
-            { Refuse("当前界面不满足批量条件（需要本地气巨的行星视图）。", "Open the globe view of the gas giant first."); return; }
+            if (!BatchContext(game, true, out var gasPlayer, out var gas))
+            { Refuse("请靠近本地气态巨星，等待星球加载后再试。", "Approach the local gas giant and let it load before trying again."); return; }
+            if (gas != panelPlanet)
+            { Refuse("面板目标已变化，请重新打开批量面板。", "The panel target changed; reopen the batch window."); return; }
             var plan = CollectorWork.Analyze(gas);
             switch (plan.Status)
             {
@@ -380,16 +524,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             return;
         }
         var large = mode == 0;
-        var game = UIRoot.instance?.uiGame;
-        if (planetBatch != null || job != null) return;
-        if (UIMessageBox.activeCount != 0) return;
-        if (!Application.isFocused) { Refuse("请先让游戏窗口获得焦点。", "Focus the game window first."); return; }
         if (!BatchContext(game, false, out var player, out var planet))
-        { Refuse("请回到当前行星的地面或行星视图，再开始批量铺设。", "Return to the local planet's ground or globe view to start a batch."); return; }
+        { Refuse("本地行星或工厂尚未就绪。", "The local planet or its factory is not ready."); return; }
         if (planet != panelPlanet || panelReplace != replacePlanet.Value)
         { Refuse("面板状态已变化，请重新打开批量面板。", "The panel state changed; reopen the batch panel."); return; }
         var item = LDB.items.Select(large ? WorldOps.Large : WorldOps.Oil);
-        if (planet != censusPlanet) Census(planet);
+        Census(planet, true);
         if (large ? !censusSolid : !censusOil)
         {
             Notify(large ? "本星球没有可铺设的固体矿脉。" : "本星球没有可铺设的原油井。",
@@ -448,12 +588,13 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             Local("确认重铺", "Rebuild"),
             UIMessageBox.WARNING,
             null,
-            () => ConfirmReplan(player, planet));
+            () => confirmedBatch = () => ConfirmReplan(player, planet));
     }
 
     private void ConfirmReplan(Player player, PlanetData planet)
     {
-        if (!BatchWorld(player, planet))
+        if (!BatchContext(UIRoot.instance?.uiGame, true, out var currentPlayer, out var currentPlanet) ||
+            currentPlayer != player || currentPlanet != planet)
         {
             Notify("星球或玩家状态已变化，未执行重铺。", "The planet or player changed; nothing was rebuilt.");
             return;
@@ -469,7 +610,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             return;
         }
         var (built, dismantled, unfunded) = CollectorWork.Execute(player, planet, plan);
-        Note($"collectors: planet={planet.id}, existing={plan.Existing}, kept={plan.Kept}, built={built}, dismantled={dismantled}, unfunded={unfunded}, missing={plan.Missing.Count}, aligned={plan.Aligned}");
+        Note($"collectors: planet={planet.id}, view={UIGame.viewMode}, existing={plan.Existing}, kept={plan.Kept}, built={built}, dismantled={dismantled}, unfunded={unfunded}, missing={plan.Missing.Count}, aligned={plan.Aligned}");
         var total = plan.Kept + built + unfunded;
         var whiteZh = unfunded > 0 ? $" 其中 {unfunded} 台为白模（待补料）。" : "";
         var whiteEn = unfunded > 0 ? $" {unfunded} unfunded prebuild(s)." : "";
@@ -507,16 +648,45 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             BatchContext(UIRoot.instance?.uiGame, false, out _, out _);
     }
 
-    private static bool CanTurn(Player player)
+    private static bool TurnContext(out Player player, out PlanetData planet)
     {
-        var controller = player.controller;
-        var build = controller.actionBuild;
-        var command = controller.cmd;
-        if (build.blueprintMode != EBlueprintMode.None || command.stage != 0 || command.mode < 0) return false;
-        var tool = build.activeTool;
-        if (tool == build.clickTool && build.clickTool != null) return !build.clickTool.waitForConfirm;
-        return (tool == null || tool == build.pathTool || tool == build.inserterTool) &&
-            (command.type == ECommand.None || command.type == ECommand.Build || command.type == ECommand.Move || command.type == ECommand.Hand);
+        if (!LocalGround(out player, out planet) || !PointerAvailable) return false;
+        var build = player.controller.actionBuild;
+        if (!TurnViewAllowed(UIGame.viewMode, build.blueprintMode) ||
+            UIGame.viewMode == EViewMode.Globe && !GlobeReady(UIRoot.instance.uiGame, planet)) return false;
+        // Ordinary walking/inspecting does not need a build command or tool.
+        return UIGame.viewMode != EViewMode.Build || player.controller.cmd.stage == 0 &&
+            !(build.activeTool is BuildTool_Click click && click.waitForConfirm);
+    }
+
+    internal static bool TurnViewAllowed(EViewMode view, EBlueprintMode blueprint) =>
+        blueprint == EBlueprintMode.None && view is EViewMode.Normal or EViewMode.Build or EViewMode.Globe;
+
+    private static void TryTurn()
+    {
+        if (Input.GetMouseButton(0) || Input.GetMouseButton(1) || !TurnContext(out var player, out var planet))
+        { Trace($"oil rotation ignored: input or view={UIGame.viewMode} unavailable"); return; }
+        var id = HoveredExtractor(player, planet, refresh: true);
+        if (id == 0) { Trace($"oil rotation: no extractor under cursor, view={UIGame.viewMode}"); return; }
+        OilWork.Turn(player, planet, id);
+    }
+
+    private static bool TryReadPlacementRequest(Player player, PlanetData planet, BuildTool_Click click, ItemProto item,
+        out CursorSite cursor, out Vector3 aim, out float yaw)
+    {
+        cursor = null;
+        aim = default;
+        yaw = 0f;
+        if (item == null) return false;
+        var desc = click != null && click.handItem?.ID == item.ID ? click.handPrefabDesc ?? item.prefabDesc : item.prefabDesc;
+        if (desc == null) return false;
+        cursor = click != null ? CursorSite.Capture(click, planet, item, desc) : null;
+        if (!TryPlacementPointer(player, planet, click, out aim, out var pivot)) return false;
+        yaw = click?.yaw ?? BuildingParameters.template.yaw;
+        if (cursor != null && !cursor.Matches(pivot, yaw)) cursor = null;
+        if (cursor == null && WorldOps.IsSolidMiner(item.ID))
+            cursor = CursorSite.FromPivot(pivot, Maths.SphericalRotation(pivot, yaw), yaw);
+        return true;
     }
 
     private static bool TryPlacementPointer(Player player, PlanetData planet, BuildTool_Click click,
@@ -562,13 +732,16 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         return true;
     }
 
-    private static int HoveredExtractor(Player player, PlanetData planet)
+    private static int HoveredExtractor(Player player, PlanetData planet, bool refresh = false)
     {
-        if (!CanTurn(player)) return 0;
-        var idle = player.controller.actionBuild.noneTool;
-        var ray = player.controller.cmd.raycast;
-        var id = idle.active && idle.castObjectId != 0 ? idle.castObjectId : ray?.castEntity.id ?? 0;
-        return id > 0 && WorldOps.TryObject(planet.factory, id, out var found) && found.Proto == WorldOps.Oil ? id : 0;
+        var ray = player.controller.cmd.raycast ?? planet.physics?.raycastLogic;
+        if (ray == null || ray.planet != planet) return 0;
+        if (refresh)
+        {
+            if (Camera.main == null) return 0;
+            ray.GameTick();
+        }
+        return OilWork.HoveredObject(ray.castEntity.id, ray.castEntity.protoId, ray.castPrebuild.id, ray.castPrebuild.protoId);
     }
 
     private static void SuppressRoll(MethodBase __originalMethod, ref VFInput.InputValue __result)
@@ -578,10 +751,23 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         // Only swallow a vanilla action when its actual key belongs to the mod's
         // active shortcut. Plain R still rotates a building preview by default.
         var placing = __originalMethod.Name == "get__rollLeft";
+        var panelKey = mod.openPanel.Value;
+        if (placing && panelKey.MainKey == KeyCode.Q && ShortcutInput.Held(panelKey) &&
+            ShortcutInput.SameChord(panelKey, ShortcutInput.PanelDefault) &&
+            VFInput.override_keys is { Length: > 16 } && VFInput.override_keys[16].IsNull() &&
+            PanelInputAllowed && PanelDisplayPlanet() != null && PanelControlsAvailable(UIRoot.instance?.uiGame))
+        {
+            __result = default;
+            return;
+        }
         var key = placing ? KeyCode.Q : KeyCode.R;
         var shortcut = placing ? mod.place.Value : mod.turn.Value;
-        if (shortcut.MainKey != key || !ShortcutInput.Held(shortcut) || !Ready(out var player, out var planet)) return;
-        if (placing ? ForPlacement(player, out _) : HoveredExtractor(player, planet) > 0) __result = default;
+        if (shortcut.MainKey != key || !ShortcutInput.Held(shortcut)) return;
+        if (placing)
+        {
+            if (Ready(out var player, out _) && ForPlacement(player, out _)) __result = default;
+        }
+        else if (TurnContext(out var player, out var planet) && HoveredExtractor(player, planet) != 0) __result = default;
     }
 
     private static void SuppressBackward(ref VFInput.InputValue __result)
@@ -589,17 +775,21 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         var mod = instance;
         if (mod == null || mod.openPanel.Value.MainKey != KeyCode.S || !PanelInputAllowed ||
             !(VFInput.override_keys is { Length: > 2 }) || !VFInput.override_keys[2].IsNull() ||
-            !ShortcutInput.Held(mod.openPanel.Value) || !PanelContext(UIRoot.instance?.uiGame, out _, out _)) return;
+            !ShortcutInput.Held(mod.openPanel.Value) || PanelDisplayPlanet() == null || !PanelControlsAvailable(UIRoot.instance?.uiGame)) return;
         // Preserve plain S, remapped backward controls and other contexts.
-        if (ShortcutInput.Held(ShortcutInput.PanelDefault)) __result = default;
+        if (ShortcutInput.Held(ShortcutInput.FormerPanelDefault)) __result = default;
     }
 
     private static void HandlePanelEscape(UIGame __instance)
     {
         var panel = instance?.panel;
-        if (panel == null || panel.CapturingShortcut || !VFInput.escape || VFInput.inputing || !Application.isFocused ||
-            UIMessageBox.activeCount != 0 || !PanelContext(__instance, out _, out _)) return;
-        if (panel.TryEscape()) VFInput.UseEscape();
+        if (panel == null || panel.CapturingShortcut || !VFInput.escape || VFInput.inputing || !PanelControlsAvailable(__instance)) return;
+        if (instance.densePanelPlanet != null)
+        {
+            instance.CancelSearch("escape");
+            VFInput.UseEscape();
+        }
+        else if (panel.TryEscape()) VFInput.UseEscape();
     }
 
     internal static string Local(string chinese, string english) =>

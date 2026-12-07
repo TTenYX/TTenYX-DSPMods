@@ -110,11 +110,22 @@ internal static partial class Program
     {
         bool Matches(KeyboardShortcut shortcut, KeyCode pressed, params KeyCode[] held) =>
             ShortcutInput.Matches(shortcut, key => key == pressed, held.Contains);
-        Expect(Matches(ShortcutInput.PlaceDefault, KeyCode.Mouse2), "Middle mouse is the default placement input");
-        Expect(Matches(ShortcutInput.PanelDefault, KeyCode.S, KeyCode.LeftControl) && Matches(ShortcutInput.PanelDefault, KeyCode.S, KeyCode.RightControl),
-            "Ctrl+S opens the mining panel with either control key");
-        Expect(!Matches(ShortcutInput.PanelDefault, KeyCode.S) && !Matches(ShortcutInput.PanelDefault, KeyCode.S, KeyCode.LeftControl, KeyCode.LeftShift) &&
-            !Matches(ShortcutInput.PanelDefault, KeyCode.R, KeyCode.LeftControl), "The panel does not capture plain S or other combinations");
+        Expect(Matches(ShortcutInput.PlaceDefault, KeyCode.Q, KeyCode.LeftAlt) &&
+            Matches(ShortcutInput.PlaceDefault, KeyCode.Q, KeyCode.RightAlt) &&
+            !Matches(ShortcutInput.PlaceDefault, KeyCode.Mouse2) &&
+            !Matches(ShortcutInput.PlaceDefault, KeyCode.Q, KeyCode.LeftAlt, KeyCode.LeftShift),
+            "Placement defaults to either Alt+Q and excludes middle mouse and extra modifiers");
+        Expect(Matches(ShortcutInput.PanelDefault, KeyCode.Q, KeyCode.LeftControl) && Matches(ShortcutInput.PanelDefault, KeyCode.Q, KeyCode.RightControl),
+            "Ctrl+Q opens the mining panel with either control key");
+        Expect(!Matches(ShortcutInput.PanelDefault, KeyCode.Q) && !Matches(ShortcutInput.PanelDefault, KeyCode.S, KeyCode.LeftControl) &&
+            !Matches(ShortcutInput.PanelDefault, KeyCode.Q, KeyCode.LeftControl, KeyCode.LeftShift) &&
+            !Matches(ShortcutInput.PanelDefault, KeyCode.Q, KeyCode.LeftAlt) &&
+            !Matches(ShortcutInput.PlaceDefault, KeyCode.Q, KeyCode.RightControl), "Ctrl+Q and Alt+Q cannot trigger each other's action");
+        var oldPanel = new KeyboardShortcut(KeyCode.S, KeyCode.RightControl);
+        Expect(ShortcutInput.SameChord(ShortcutInput.MigratePanelDefault(oldPanel, ShortcutInput.PlaceDefault, ShortcutInput.RotateDefault), ShortcutInput.PanelDefault) &&
+            ShortcutInput.SameChord(ShortcutInput.MigratePanelDefault(oldPanel, ShortcutInput.PanelDefault, ShortcutInput.RotateDefault), oldPanel) &&
+            ShortcutInput.MigratePanelDefault(KeyboardShortcut.Empty, ShortcutInput.PlaceDefault, ShortcutInput.RotateDefault).MainKey == KeyCode.None,
+            "Migration updates the old default but preserves a disabled panel or Ctrl+Q collision");
         Expect(!Matches(ShortcutInput.PlaceDefault, KeyCode.Q), "The old Q no longer invokes placement");
         Expect(!Matches(ShortcutInput.RotateDefault, KeyCode.R), "Plain R does not rotate an existing extractor");
         Expect(Matches(ShortcutInput.RotateDefault, KeyCode.R, KeyCode.LeftAlt) && Matches(ShortcutInput.RotateDefault, KeyCode.R, KeyCode.RightAlt),
@@ -128,24 +139,79 @@ internal static partial class Program
             !ShortcutInput.IsRecordable(KeyCode.Mouse0) && !ShortcutInput.IsRecordable(KeyCode.Mouse1) &&
             !ShortcutInput.IsRecordable(KeyCode.Escape) && !ShortcutInput.IsRecordable(KeyCode.RightControl) &&
             !ShortcutInput.IsRecordable(KeyCode.JoystickButton0), "Recording accepts keyboard and middle mouse but reserves clicks, escape and lone modifiers");
+        for (var key = KeyCode.Mouse2; key <= KeyCode.Mouse6; ++key)
+        {
+            var chord = ShortcutInput.FromPress(key, k => k == KeyCode.RightAlt);
+            Expect(ShortcutInput.IsBindableMouse(key) && ShortcutInput.CaptureKey(false, k => k == key) == key &&
+                Matches(chord, key, KeyCode.LeftAlt) && !Matches(chord, key) &&
+                ShortcutInput.SameChord(KeyboardShortcut.Deserialize(chord.Serialize()), chord),
+                "Every supported mouse button records without the aggregate key flag, matches with modifiers, and round-trips through config");
+        }
+        Expect(ShortcutInput.CaptureKey(true, key => key is KeyCode.Mouse0 or KeyCode.Mouse1) == KeyCode.None &&
+            ShortcutInput.CaptureKey(true, key => key == KeyCode.F8) == KeyCode.F8, "Capture reserves primary clicks and still records keyboard keys");
         var custom = KeyboardShortcut.Deserialize("K + LeftControl");
         Expect(Matches(custom, KeyCode.K, KeyCode.RightControl) && !Matches(custom, KeyCode.R, KeyCode.RightControl), "A custom control shortcut uses its configured primary key");
-        Expect(ShortcutInput.MigrateDefault(KeyboardShortcut.Deserialize("Q"), KeyCode.Q, ShortcutInput.PlaceDefault).MainKey == KeyCode.Mouse2 &&
+        Expect(ShortcutInput.SameChord(ShortcutInput.MigrateDefault(KeyboardShortcut.Deserialize("Q"), KeyCode.Q, ShortcutInput.PlaceDefault), ShortcutInput.PlaceDefault) &&
+            ShortcutInput.SameChord(ShortcutInput.MigrateDefault(KeyboardShortcut.Deserialize("Mouse2"), KeyCode.Mouse2, ShortcutInput.PlaceDefault), ShortcutInput.PlaceDefault) &&
             ShortcutInput.MigrateDefault(KeyboardShortcut.Deserialize("R"), KeyCode.R, ShortcutInput.RotateDefault).Modifiers.Contains(KeyCode.LeftAlt),
             "The previous plain default values migrate");
         Expect(ShortcutInput.MigrateDefault(custom, KeyCode.Q, ShortcutInput.PlaceDefault).Serialize() == custom.Serialize() &&
-            !Matches(KeyboardShortcut.Empty, KeyCode.None), "Migration preserves custom keys and a disabled binding remains inert");
+            !Matches(KeyboardShortcut.Empty, KeyCode.None) &&
+            ShortcutInput.MigrateDefault(KeyboardShortcut.Empty, KeyCode.Mouse2, ShortcutInput.PlaceDefault).MainKey == KeyCode.None,
+            "Migration preserves custom keys and a disabled binding remains inert");
+    }
+
+    private static void CheckPanelIntentAndRepeatPlacement()
+    {
+        var intent = new PanelIntent();
+        intent.OpenSettings();
+        Expect(!intent.Main && !intent.Settings && intent.Escape() == PanelIntent.Closed.None,
+            "A closed main window cannot acquire settings or consume Escape");
+        Expect(intent.ToggleMainShortcut() && intent.Main, "The panel shortcut opens the main window");
+        intent.TogglePin();
+        intent.OpenSettings();
+        Expect(!intent.ToggleMainShortcut(), "The panel shortcut cannot close a pinned main window");
+        intent.OpenSettings();
+        Expect(intent.Main && intent.Settings && intent.Pinned && intent.Escape() == PanelIntent.Closed.Settings,
+            "Repeated settings requests do not dismiss the window, and Escape closes settings first");
+        Expect(intent.Main && intent.Pinned && !intent.Settings && intent.Escape() == PanelIntent.Closed.None,
+            "Pinned main survives Escape without consuming Escape for another UI");
+        intent.TogglePin();
+        Expect(intent.Main && !intent.Pinned && intent.Escape() == PanelIntent.Closed.Main && !intent.Main,
+            "Unpinning leaves the main open until Escape");
+        intent.ToggleMainShortcut();
+        intent.OpenSettings();
+        Expect(intent.ToggleMainShortcut() && !intent.Main && !intent.Settings, "The unpinned shortcut closes the main window and its settings");
+        intent.ToggleMainShortcut();
+        intent.TogglePin();
+        intent.OpenSettings();
+        intent.CloseSettings();
+        Expect(intent.Main && intent.Pinned && !intent.Settings, "The settings X keeps the main window and pin unchanged");
+        intent.OpenSettings();
+        Expect(intent.Settings, "The settings can reopen after clicking its X");
+        intent.CloseMain();
+        Expect(!intent.Main && !intent.Settings && !intent.Pinned, "The X can close a pinned main window and clears its pin on reopen");
+        var targets = new HashSet<int> { 1, 2, 3 };
+        var sameGroup = new VeinData { id = 2, groupIndex = 23, type = EVeinType.Coal };
+        var adjoining = new VeinData { id = 3, groupIndex = 24, type = EVeinType.Coal };
+        var distant = new VeinData { id = 4, groupIndex = 25, type = EVeinType.Coal };
+        Expect(!OreWork.IsAnotherDeposit(false, EVeinType.Coal, 23, targets, sameGroup) &&
+            !OreWork.IsAnotherDeposit(false, EVeinType.Coal, 23, targets, default) &&
+            OreWork.IsAnotherDeposit(false, EVeinType.Coal, 23, targets, adjoining), "Small miners deduplicate by deposit and preserve a search on an unresolved ray");
+        Expect(!OreWork.IsAnotherDeposit(true, EVeinType.Coal, -1, targets, adjoining) &&
+            OreWork.IsAnotherDeposit(true, EVeinType.Coal, -1, targets, distant), "A captured large-miner cluster can include multiple vein groups");
     }
 
     private static void CheckPlanetPlanning()
     {
-        Expect(AutoMinerPlugin.BatchViewReady(EViewMode.Normal, false, false) &&
-            AutoMinerPlugin.BatchViewReady(EViewMode.Globe, true, false) &&
-            !AutoMinerPlugin.BatchViewReady(EViewMode.Globe, false, false), "Miner batches accept normal ground view or a ready local globe");
-        Expect(!AutoMinerPlugin.BatchViewReady(EViewMode.Normal, false, true) &&
-            AutoMinerPlugin.BatchViewReady(EViewMode.Globe, true, true) &&
-            !AutoMinerPlugin.BatchViewReady(EViewMode.Starmap, true, false) &&
-            !AutoMinerPlugin.BatchViewReady(EViewMode.Sail, false, false), "Collectors still require globe view; remote maps and flight are not authorized");
+        var screen = new BatchScreenSample();
+        Expect(screen.Due(10f, false), "The first open samples the current fullscreen overlay");
+        screen.Set(10f, true);
+        Expect(screen.Blocked && !screen.Due(10.05f, false) && screen.Due(10.05f, true),
+            "Keep the last fullscreen state between samples; opening or switching planets can invalidate it");
+        Expect(screen.Due(10.21f, false), "An idle window cannot hold a stale overlay state indefinitely");
+        screen.Set(10.21f, false);
+        Expect(!screen.Blocked && !screen.Due(10.22f, false), "Closing a fullscreen overlay restores the next sampled button state");
         var status = new PanelMessage("已完成", "Finished");
         Expect(status.At(2052) == "已完成" && status.At(1028) == "已完成" && status.At(1033) == "Finished" &&
             status.At(1041) == "Finished" && status.At(1036) == "Finished" && status.At(0) == "Finished",
@@ -155,15 +221,84 @@ internal static partial class Program
         Expect(MathF.Abs(BatchPanelLayout.AllWidth - 44.8f) < 0.001f && BatchPanelLayout.IconStart > BatchPanelLayout.AllWidth,
             "ALL is 20 percent narrower and still separated from the first icon");
         Expect(MathF.Abs(BatchPanelLayout.SettingsSliderWidth / BatchPanelLayout.SettingsColumnWidth - 0.8f) < 0.0001f,
-            "Both native sliders use 80 percent of the original track and hit width");
+            "The native minimum-coverage slider retains 80 percent of the original width");
+        var gapAfterHeading = BatchPanelLayout.ShortcutButtonTop - BatchPanelLayout.ShortcutHeadingHeight;
+        var gapAfterButton = BatchPanelLayout.ShortcutRowPitch - BatchPanelLayout.ShortcutButtonTop - BatchPanelLayout.ShortcutButtonHeight;
         Expect(BatchPanelLayout.Header + BatchPanelLayout.ShortcutHintTop + BatchPanelLayout.ShortcutHintHeight +
-            BatchPanelLayout.SettingsBottomPadding <= BatchPanelLayout.SettingsHeight && BatchPanelLayout.ShortcutRowPitch > 47 + 26,
-            "All shortcut controls and their hint leave bottom padding without overlapping rows");
+            BatchPanelLayout.SettingsBottomPadding <= BatchPanelLayout.SettingsHeight &&
+            BatchPanelLayout.Header + BatchPanelLayout.FoundationHintTop + BatchPanelLayout.FoundationHintHeight +
+            BatchPanelLayout.SettingsBottomPadding <= BatchPanelLayout.SettingsHeight &&
+            gapAfterHeading is >= 2 and <= 6 && gapAfterButton is >= 4 and <= 10 &&
+            BatchPanelLayout.ShortcutInputLeft + BatchPanelLayout.ShortcutInputWidth < BatchPanelLayout.ShortcutResetLeft &&
+            BatchPanelLayout.ShortcutResetLeft + BatchPanelLayout.ShortcutResetWidth <= BatchPanelLayout.SettingsColumnWidth,
+            "Native capture and reset stay in the shortcut column without overlapping or clipping the hint");
         const float titleLeft = BatchPanelLayout.Side + 10f;
         var titleLimit = BatchPanelLayout.MaxTitleWidth(BatchPanelLayout.StandardWidth, titleLeft, true);
-        Expect(BatchPanelLayout.PinArtSize < BatchPanelLayout.PinHitSize &&
-            titleLeft + titleLimit + 8 + 83 + BatchPanelLayout.PinHitSize <= BatchPanelLayout.StandardWidth - BatchPanelLayout.CloseReserve,
-            "Even the text fallback for the gear leaves room for the pin before the native close button");
+        Expect(BatchPanelLayout.PinArtSize < BatchPanelLayout.PinHitSize && BatchPanelLayout.PinArtSize > 16 &&
+            BatchPanelLayout.GearToPin - BatchPanelLayout.GearSize == 1 &&
+            titleLeft + titleLimit + 8 + BatchPanelLayout.TextGearToPin + BatchPanelLayout.PinHitSize <=
+                BatchPanelLayout.StandardWidth - BatchPanelLayout.CloseReserve,
+            "The larger pin sits beside the gear and still clears the native close button");
+        Expect(BatchPanelLayout.PlacementCheckPitch >= BatchPanelLayout.PlacementCheckSize &&
+            BatchPanelLayout.MinimumMinerTop >= BatchPanelLayout.PlacementCheckTop +
+                (BatchPanelLayout.PlacementCheckRows - 1) * BatchPanelLayout.PlacementCheckPitch + BatchPanelLayout.PlacementCheckSize &&
+            BatchPanelLayout.MinimumMinerTop + 43 <= BatchPanelLayout.FoundationHintTop,
+            "Full-size native checkbox hit regions do not overlap other options or the slider");
+        CheckPanelIntentAndRepeatPlacement();
+        var ordinary = new PlacementRules(3, true);
+        Expect(!ordinary.DenseSmallMiners && ordinary.RestoreBuried && !PlacementRules.ForPlanet(false).RestoreBuried,
+            "Dense search is opt-in, restoration defaults on only for explicitly targeted solid deposits");
+        Expect(BuriedVeins.IsBuried(EVeinType.Coal, 200, 150) && BuriedVeins.IsBuried(EVeinType.Iron, 200, 140) &&
+            !BuriedVeins.IsBuried(EVeinType.Coal, 200, 200) && !BuriedVeins.IsBuried(EVeinType.Oil, 200, 150) &&
+            !BuriedVeins.IsBuried(EVeinType.Coal, 200, float.NaN), "Only real buried solid veins are eligible for a restore plan");
+        var helpLeft = BatchPanelLayout.PlacementCheckSize + BatchPanelLayout.CheckHelpGap;
+        Expect(helpLeft + BatchPanelLayout.CheckHelpMaxWidth < BatchPanelLayout.SettingsColumnWidth,
+            "Native help and the checkbox have space inside the settings column");
+        var external = true;
+        var removalReads = 0;
+        bool RemovalMatches() { ++removalReads; return external; }
+        Expect(OreWork.CommitAuthorized(true, true, RemovalMatches), "The planned small-miner cluster begins with a verified removal snapshot");
+        external = false;
+        for (var placed = 1; placed < 9; ++placed)
+            Expect(OreWork.CommitAuthorized(true, false, RemovalMatches), "Fresh small-miner submissions do not authorize demolition of their own additions");
+        Expect(removalReads == 1 && !OreWork.CommitAuthorized(false, false, RemovalMatches) &&
+            !OreWork.CommitAuthorized(true, true, RemovalMatches), "Invalid veins still stop a sequence and a real removal plan must be checked");
+        var brush = Record<BuildTool_Reform>();
+        brush.brushType = 4;
+        brush.brushColor = 19;
+        brush.buryVeins = true;
+        Expect(FoundationStyle.ReadTool(brush) == (4, 19) && brush.buryVeins,
+            "Read the current vanilla style and color without modifying terrain-tool state");
+        brush.brushType = 7;
+        brush.brushColor = 31;
+        Expect(FoundationStyle.ReadTool(brush) == (7, 31), "The vanilla no-decal style is retained");
+        brush.brushType = 0;
+        brush.brushColor = 99;
+        Expect(FoundationStyle.ReadTool(brush) == (7, 0) && FoundationStyle.Read(null) == (7, 0),
+            "Missing or invalid input cannot select the unpaved type or wrap the palette index");
+        var available = new HashSet<EVeinType>();
+        var chosen = new HashSet<EVeinType>();
+        var living = new HashSet<EVeinType> { EVeinType.Iron, EVeinType.Oil };
+        var extra = Record<VeinProto>();
+        extra.ID = 99;
+        var catalog = MineralFilter.Catalog(new[] { extra }, living);
+        Expect(catalog.Contains(EVeinType.Copper) && catalog.Contains((EVeinType)99) && !catalog.Contains(EVeinType.Max) &&
+            !catalog.Contains(EVeinType.None), "Show unavailable vanilla minerals and additional registered types, not sentinels");
+        MineralFilter.Reconcile(available, chosen, living, true);
+        MineralFilter.Toggle(available, chosen, EVeinType.Copper);
+        Expect(chosen.SetEquals(living), "An absent mineral cannot be selected");
+        MineralFilter.Toggle(available, chosen, EVeinType.None);
+        MineralFilter.Reconcile(available, chosen, living, false);
+        Expect(chosen.Count == 0, "An unchanged census does not undo manual deselection");
+        MineralFilter.Toggle(available, chosen, EVeinType.None);
+        Expect(chosen.SetEquals(living), "ALL selects only minerals on the planet");
+        living.Remove(EVeinType.Oil);
+        MineralFilter.Reconcile(available, chosen, living, false);
+        Expect(!chosen.Contains(EVeinType.Oil) && chosen.SetEquals(living), "Depleted minerals are removed from the selection");
+        living.Clear();
+        living.Add(EVeinType.Copper);
+        MineralFilter.Reconcile(available, chosen, living, true);
+        Expect(chosen.SetEquals(living), "The switched planet starts with its own selection");
         Expect(FoundationWork.FlattenAvailable, "The installed game's flatten method must bind without changing vein burial");
         var empty = new HashSet<EVeinType>();
         var filtered = new BatchTargets();
@@ -184,17 +319,27 @@ internal static partial class Program
         Expect(filtered.Solid.Count == 1 && filtered.Wells.Count == 1 && BatchTargets.HasSelection(onlyIron, true) &&
             !BatchTargets.HasSelection(onlyIron, false), "Solid-only selection does not add oil wells");
         for (var typeCount = 0; typeCount <= 40; ++typeCount)
-        for (var rows = 0; rows <= 3; ++rows)
         {
-            var layout = new BatchPanelLayout(BatchPanelLayout.StandardWidth, typeCount, rows);
+            var layout = new BatchPanelLayout(BatchPanelLayout.StandardWidth, typeCount);
             var fits = true;
             for (var i = 0; i < typeCount; ++i)
                 fits &= layout.IconX(i) >= BatchPanelLayout.IconStart && layout.IconX(i) + BatchPanelLayout.IconSize <= layout.InnerWidth &&
                     layout.IconY(i) + BatchPanelLayout.IconSize <= layout.FilterHeight - 20;
-            Expect(fits && layout.ListTop >= BatchPanelLayout.ToolbarTop + layout.FilterHeight &&
-                layout.SummaryTop >= layout.ListTop + layout.ListHeight && layout.WindowHeight >= BatchPanelLayout.Header + layout.SummaryTop + 68,
-                "Icons, list and footer stay in separate sections even when the toolbar wraps");
+            Expect(fits && BatchPanelLayout.EquipmentTop >= 24 &&
+                BatchPanelLayout.ToolbarTop > BatchPanelLayout.EquipmentTop + BatchPanelLayout.EquipmentHeight &&
+                BatchPanelLayout.EquipmentX(2) + BatchPanelLayout.IconSize < BatchPanelLayout.BatchButtonLeft &&
+                BatchPanelLayout.BatchButtonLeft + BatchPanelLayout.BatchButtonWidth <= layout.InnerWidth &&
+                layout.SummaryTop >= BatchPanelLayout.ToolbarTop + layout.FilterHeight &&
+                layout.WindowHeight >= BatchPanelLayout.Header + layout.SummaryTop + 68,
+                "Planet header, single equipment row, wrapping minerals and footer occupy separate space");
         }
+        Expect(BatchPanelLayout.KeepOrChooseEquipment(-1, 3) == 0 &&
+            BatchPanelLayout.KeepOrChooseEquipment(1, 3) == 1 && BatchPanelLayout.KeepOrChooseEquipment(1, 4) == 2 &&
+            BatchPanelLayout.KeepOrChooseEquipment(2, 0) == -1 && !BatchPanelLayout.EquipmentAvailable(3, 2),
+            "Choose a usable default, retain a valid user choice, and never target a disabled equipment tile");
+        Expect(BatchPanelLayout.EquipmentHasTargets(0, true, false) && !BatchPanelLayout.EquipmentHasTargets(0, false, true) &&
+            BatchPanelLayout.EquipmentHasTargets(1, false, true) && !BatchPanelLayout.EquipmentHasTargets(1, true, false) &&
+            BatchPanelLayout.EquipmentHasTargets(2, false, false), "The shared action button respects ore filters except for orbital collectors");
         var plan = new BatchTargets();
         plan.Add(new VeinData { id = 1, type = EVeinType.Iron, groupIndex = 3, pos = new Vector3(0, 200, 0) });
         plan.Add(new VeinData { id = 2, type = EVeinType.Iron, groupIndex = 3, pos = new Vector3(1, 200, 0) });
@@ -248,7 +393,23 @@ internal static partial class Program
         f.factorySystem.minerPool[1].insertTarget = 2;
         Expect(WorldOps.PreviewRemoval(null, f, new() { original }, true) == null, "Miner output targets are never dismantled by the bulk job");
         f.factorySystem.minerPool[1].insertTarget = 0;
+        Expect(AutoMinerPlugin.TurnViewAllowed(EViewMode.Normal, EBlueprintMode.None) &&
+            !AutoMinerPlugin.TurnViewAllowed(EViewMode.Starmap, EBlueprintMode.None), "Oil rotation accepts ordinary inspection, not the remote map");
+        Expect(OilWork.HoveredObject(1, WorldOps.Oil, 0, 0) == 1 && OilWork.HoveredObject(0, 0, 2, WorldOps.Oil) == -2 &&
+            OilWork.HoveredObject(1, WorldOps.Small, 2, WorldOps.Oil) == 0, "Oil rotation selects only the hovered native object and preserves signed prebuild IDs");
         var ghost = new PrebuildData { id = 2, protoId = WorldOps.Oil, paramCount = 1, parameters = new[] { 9 }, pos = anchor };
+        var turned = new Quaternion(0, 0.70710678f, 0, 0.70710678f);
+        for (var required = 0; required <= 1; ++required)
+        {
+            var rotated = ghost;
+            rotated.itemRequired = (short)required;
+            OilWork.SetPendingRotation(ref rotated, turned, 42);
+            Expect(rotated.id == ghost.id && rotated.protoId == ghost.protoId && rotated.pos.Equals(anchor) &&
+                rotated.itemRequired == required && OilWork.PendingWell(rotated) == 9 && rotated.rot.Equals(turned) &&
+                rotated.rot2.Equals(turned) && rotated.colliderId == 42,
+                "Turning either green or white extractor keeps its original ID, site, funding and well");
+        }
+        Expect(OilWork.PendingWell(default) == 0, "Malformed prebuild parameters do not select a well");
         f.prebuildPool[2] = ghost;
         Expect(BulkOil.ReadOccupancy(f, 9, anchor, out _) == BulkOil.Occupancy.Pending && WorldOps.OilOccupied(f, well, 1),
             "A pending oil prebuild is preserved even if the only live extractor could otherwise be replaced");
@@ -264,7 +425,7 @@ internal static partial class Program
             buildColliders = new[] { new ColliderData { pos = UnityEngine.Vector3.zero, ext = new UnityEngine.Vector3(5f, 1f, 5f) } }
         });
         Expect(smallBrush is >= 3 and <= 10 && largeBrush > smallBrush, "Foundation brush grows with the machine footprint");
-        Expect(!FoundationWork.CanLay(null, null, UnityEngine.Vector3.zero, 4, 7, 0, out _, out _),
+        Expect(!FoundationWork.CanLay(null, null, UnityEngine.Vector3.zero, 4, out _, out _),
             "Foundation preflight refuses a missing world instead of writing terrain");
         Expect(!CheatEnablerCompat.InstantBuild && !CheatEnablerCompat.ArchitectMode,
             "CheatEnabler compatibility stays inert when CheatEnabler is not loaded");
