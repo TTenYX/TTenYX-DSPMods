@@ -1,0 +1,60 @@
+request=bbd3bafe870d4237a445370ba622f94b
+utc=2026-12-05T05:27:06.9078266Z
+build=0.10.35.29642
+pid=38108
+main_sha256=fba043ed80deb8c82f6be30e210727afb1c3445881427862ea8213e90d54345a
+self_sha256=85d2f3f0325ad1c837e2f066ee0b617548bfc662e1e2ed81d8e4cfddca0b365c
+Assembly-CSharp SHA256=4b7be590d837495f24e1fb15cc4be5363ba9d23bd2b2b396187cf42a47b2c099
+data_path=D:\Program Files (x86)\Steam\steamapps\common\Dyson Sphere Program\DSPGAME_Data
+save_folder=D:\Game\DSP\Dyson Sphere Program\Save
+mode=test-profile
+real_exit_save_suppressed=PASS
+PASS T03/T04 box/belt native control, two reversals, exact cargo and neighbors
+PASS T03 box/box native bulk transport in both directions
+PASS T03 belt/belt native transport with different signed offsets
+PASS T03/T09 assembler emits products and receives designated ingredients only
+PASS T06 empty finished tick after continuous bidirectional transfers
+PASS T06 known counterexample: residual cargo stays at two with uninterrupted transfers
+PASS T07 reject partial stacks and wait for native return
+PASS T10 reject stale path, mismatched owner, and attached factory with zero writes
+PASS T11 restore native target and pose after injected stages
+PASS T12 native InserterComponent and InserterPose binary round-trip
+PASS T19 real BepInEx configuration defaults off, persists and opts in
+PASS T19 ordinary/stacking sorters discard only held cargo, keep filter and keep shipping
+PASS T19 recurring two-cargo backlog reverses without waiting for a naturally empty tick
+PASS T19 invalid/stale plans and a disabled option never discard cargo
+PASS T19/T11 failures after discard restore cargo, proliferation, animation and old flow
+PASS T02 production selection allows cargo progress but rejects changed endpoints and replaced pools
+PASS T14 power follows first covering network and restores exact membership
+PASS T14 cross-bucket index growth preserves neighboring encoded addresses and rolls back
+DETACHED SUMMARY PASS=18 FAIL=0
+LIVE START request=bbd3bafe870d4237a445370ba622f94b new sandbox seed=62931853 stars=32; no save loaded or requested
+LIVE WORKERS enabled=31
+LIVE ASSEMBLER recipe=5 in=1101 out=1201 entity=6 sorter=8/2 dist=1.70
+LIVE BUILT planet=102 tick=15 wind=1 pole=2 A=3:0 S=5:1 B=4:8 gridSpan=2.410 arm=3.031 windRatio=1.000
+PASS NATIVE_BUILD :: A=3:0 sorter=5/1 B=4:8 power=1.000
+PASS NATIVE_FORWARD_FLOW :: A→B count=2 inc=4 tick=142
+PASS UI_CANCEL_UNCHANGED :: original ports and poses held for 12 ticks
+PASS UI_REVERSED :: B:8→A:0 same sorter/filter; tick=181
+PASS REVERSE_BATCH_1 :: B→A count=2 inc=4 tick=302
+PASS REVERSE_BATCH_2_FILTER :: B→A additional count=3 inc=9; copper 1 remains at B; tick=542
+PASS UI_TWO_REVERSALS_RESTORE :: all three connection rows/poses return to A:0→B:8; tick=581
+PASS RESTORED_FORWARD_FLOW :: A→B count=5 inc=13; tick=942
+PASS DEFAULT_WAIT_CANCEL :: blocked held item and proliferation retained above and after cancellation
+PASS LIVE_ROLLBACK_AFTER_DISCARD :: injected after production cargo/render writes; cargo, connections, pose and power restored
+PASS LIVE_DISCARD_COMMIT :: blocked one-item hand (inc=3) cleared with filter and endpoints intact
+PASS LIVE_DISCARD_REVERSED_FLOW :: new cargo followed reversed direction after discard
+BELT built arm=2.702 m span=2.190 skew=0.652 sample=24 pathLength=52 center-to-neighbor=1.234 m
+PASS BELT_NATIVE_FIXTURE :: A=11:4 S=18 B=13:4 path=1 center=24 offset=-1 neighborPath=2; tick=1170
+PASS BELT_BOX_TO_BELT_1 :: box→original belt, count=1 inc=1; tick=1232
+PASS BELT_BOX_TO_BELT_2 :: box→original belt, count=1 inc=2; neighbor same-item untouched; tick=1312
+PASS BELT_BELT_TO_BOX_1 :: native head→sorter center→box, count=2 inc=4; tick=1423
+PASS BELT_BELT_TO_BOX_2 :: original belt→box, additional count=3 inc=9; neighbor same-item untouched; tick=1516
+PASS BELT_TWO_REVERSALS :: original connected belt segment, slot, center, directed topology, and both poses restored; tick=1519
+PASS ASSEMBLER_OUTPUT_FLOW :: assembler→box product=1201
+PASS ASSEMBLER_REVERSED :: assembler endpoint swapped, slot and pose preserved
+PASS ASSEMBLER_INPUT_FLOW :: box→assembler served=1 recipe=5
+NOT RUN named save/reload; explicit fixture-save mode was not requested
+live_pass=21
+SUMMARY PASS=39 FAIL=0
+outcome=PASS

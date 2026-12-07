@@ -1,0 +1,45 @@
+# 2026-12-03｜首次实机加载失败与修复：Assembly.Location 为空
+
+## 现象
+
+玩家在 `TEST` 打开已建成分拣器，面板没有「反转方向」按钮。
+
+## 证据
+
+`TEST\BepInEx\LogOutput.log`：
+
+```text
+[Info   :   BepInEx] Loading [SorterReverser 0.1.0]
+[Error  :SorterReverser] System.ArgumentException: Path is empty
+  at System.IO.File.OpenRead (System.String path)
+  at SorterReverser.Plugin.Awake ()
+```
+
+`Awake` 第一件事是用 `typeof(PlanetFactory).Assembly.Location` 定位 `Assembly-CSharp.dll` 做哈希校验。本机 BepInEx 预加载把游戏程序集从字节数组交给运行时，`Location` 返回空串，`File.OpenRead` 抛异常，`Awake` 的后续 `Patch(...)` 全部没有执行，所以既无按钮也无换向逻辑。
+
+## 修复
+
+- 新增 `src/Core/AssemblyPaths.cs`：优先使用非空且存在的 `Assembly.Location`；否则回退到 BepInEx 的 `Paths.ManagedPath` 下的 `Assembly-CSharp.dll`。
+- 两条路径都不可用或哈希不符时仍然拒绝安装钩子（fail closed，未放宽校验）。
+- 面板按钮创建失败时打印明确 Warning；创建成功时打印窗口与过滤器尺寸，便于下一步核对布局。
+
+## 验证
+
+- 新增离线断言 `T00 empty Assembly.Location falls back to the managed folder and fails closed`：空路径、缺失文件、仅有 Managed 目录三种组合。
+- 全量重建：0 警告、0 错误；纯逻辑 40 项、实装程序集夹具 18 项，全部通过。
+- 未取得修复后的实机加载与按钮显示证据；需玩家重启 `TEST` 复测。
+
+## 部署（21:08）
+
+```text
+mode=UNVERIFIED  live_regression=NOT RUN
+installed_sha256=daa2a3f3806748b2bb36ffd3d9d495de40748a4639b01086990a93fa68625789
+previous=28b1850f…（备份 SorterReverser.dll.bak-20261203-210814）
+配置 DiscardHeldCargoOnReverse = false（未变）
+```
+
+已用 UTF-16 检索确认安装件包含 `Assembly-CSharp.dll` 回退与 `Reverse button placed` 布局日志字符串。
+
+## 回退
+
+同[候选部署记录](<2026-12-03-test-deploy-unverified.log#回退>)：把时间戳备份复制回 `SorterReverser.dll`。

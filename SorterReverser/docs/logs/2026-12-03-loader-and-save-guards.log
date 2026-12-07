@@ -1,0 +1,37 @@
+# Scoped debugging of self-created non-game samples; no attach to a game or Steam.
+game_started=false
+restricted_CS_probe_exit=0xC06D007E
+restricted_CS_managed_messages=none
+restricted_CS_first_chance_delay_exception=0xC06D007E
+restricted_CS_delay_import_module=ADVAPI32.dll
+restricted_CS_delay_import_function=RegOpenKeyExW
+restricted_CS_delay_last_error=1114 (ERROR_DLL_INIT_FAILED)
+restricted_CS_unhandled_delay_exception=0xC06D007E
+same_CS_probe_normal_token_exit=0x00000000
+same_CS_probe_normal_token_markers=managed Main; USER32 loaded; hidden window succeeded
+restricted_cmd_without_autorun_exit=0x00000000
+restricted_python_no_op_exit=0xC0000142
+restricted_python_no_op_USER32_reported_loaded=false
+
+The DLL name and inner error are taken from the C# probe's delay-load exception.
+They do not identify the failing initialization routine in the game or prove a
+specific third-party overlay was responsible. Python also fails with no window
+code executed. The current restricted token and Steam settings were not changed.
+
+# Expanded current read-only write-denial check (original production token).
+preflight=PREFLIGHT_PASS_NO_GAME
+checked_directories=62
+checked_files=1545
+paths_sha256=85dbd8c3ecdfc22695af7790d4b251f20366ab940eb963e7f29fe2884506ac50
+checked_directory_and_file_labels=implicit medium
+preflight_action=OPEN_EXISTING, requested each write/delete right separately, did not change files
+read_only_save_stamp_count=1495
+root_automatic_content_hash_count=13
+save_inventory_sha256_new_schema=938af2a3ff48c1cea122ba0150801ae643e91a908d74ad7c90877cb71a1ee0f3
+historical_launch_evidence_unchanged=true
+
+# Compile audit; audit outputs were kept separate from deployable Release files.
+self_test_compile_normal_refs=PASS warnings=0 errors=0
+self_test_compile_unpublicized_installed_refs=PASS warnings=0 errors=0
+new_live_DSP_assertions=NOT RUN
+player_TEST_deployed=false

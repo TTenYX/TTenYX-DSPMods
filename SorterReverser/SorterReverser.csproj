@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../.work/offline-feed;https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <PackageReference Include="BepInEx.Core" Version="5.4.17" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="DysonSphereProgram.GameLibs" Version="0.10.35.29642-r.0" IncludeAssets="compile" PrivateAssets="all" Condition="'$(DspActualManaged)' == ''" />
+    <!-- Optional compile-only audit: rejects direct references that would only compile against publicized GameLibs. -->
+    <Reference Include="Assembly-CSharp" HintPath="$(DspActualManaged)/Assembly-CSharp.dll" Private="false" Condition="'$(DspActualManaged)' != ''" />
+    <Reference Include="UnityEngine.UI" HintPath="$(DspActualManaged)/UnityEngine.UI.dll" Private="false" Condition="'$(DspActualManaged)' != ''" />
+    <PackageReference Include="UnityEngine.Modules" Version="2022.3.62" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,48 @@
+# First isolated live attempt. Asia/Shanghai (UTC+08:00).
+request=08e98ae4982d4c7fad270098703ddb22
+pid=3260
+private_image=X:/SorterReverser-Isolated/08e98ae4982d4c7fad270098703ddb22/game/DSPGAME.exe
+attempt_utc=2026-12-02T16:21:18.894+00:00
+started_utc=2026-12-02T16:21:19.318978+00:00
+finished_utc=2026-12-02T16:21:20.006+00:00
+exit_dec=3221225794
+exit_hex=0xC0000142 (STATUS_DLL_INIT_FAILED; specific DLL not identified)
+result=BLOCKED
+private_player_log=NOT FOUND
+private_bepinex_log=NOT FOUND
+current_request_selftest_report=NOT FOUND
+startup_events.NoMatchingApplicationPopupOrApplicationError=observed
+startup_events.event_query_exit=0
+native_dump=NOT FOUND
+fixture_assertions=NOT RUN
+
+# Provenance and local save checks from the final status.json.
+prelaunch_steam_cloud=[2026-12-03 00:16:51] [AppID 1366540] Starting sync (AC Exit,Sync Disabled,)
+restricted_checked_directories=12
+restricted_checked_files=1545
+automatic_save_content_and_full_save_inventory_before_sha256=107c94b92affef241374718e2ae682fee01303b9983ef60a8172c537422a93bc
+automatic_save_content_and_full_save_inventory_after_sha256=107c94b92affef241374718e2ae682fee01303b9983ef60a8172c537422a93bc
+save_count_before=1495
+save_count_after=1495
+changed_files=[]
+player_TEST_unchanged=true
+
+# Independent follow-up. The GUI probe is a new minimal sample, not DSP or Steam.
+restricted_gui_probe_exit=0xC06D007E
+restricted_gui_probe_managed_entry=NOT REACHED
+same_exe_normal_token_gui_probe_exit=0
+same_exe_normal_token_gui_probe_hidden_window_created=true
+restricted_WinSta0_read_attributes=allowed
+restricted_WinSta0_write_attributes=Win32 5 (access denied)
+restricted_WinSta0_create_desktop=Win32 5 (access denied)
+restricted_Default_read_objects=Win32 5 (access denied)
+restricted_Default_create_window=Win32 5 (access denied)
+restricted_Default_write_objects=Win32 5 (access denied)
+normal_Default_create_window=allowed
+followup_game_started=false
+no_automatic_game_retry=true
+
+The GUI/desktop tests identify a compatibility problem in the current restricted
+startup configuration, but don't identify DSP's specific failing DLL. No Steam
+settings, common desktop ACLs, game install, or player save was modified to run
+the non-game controls.

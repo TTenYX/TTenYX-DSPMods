@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SorterReverser.NativeChecks</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../../../.work/offline-feed;https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
+    <DspManaged Condition="'$(DspManaged)' == ''">D:/Program Files (x86)/Steam/steamapps/common/Dyson Sphere Program/DSPGAME_Data/Managed</DspManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Fixture/*.cs" Link="Fixture/%(Filename)%(Extension)" />
+    <ProjectReference Include="../../SorterReverser.csproj" />
+    <!-- Core's build target strips runtime copies for shipping plugins; this runner needs the config DLL. -->
+    <PackageReference Include="BepInEx.BaseLib" Version="5.4.17" />
+    <Reference Include="Assembly-CSharp" HintPath="$(DspManaged)/Assembly-CSharp.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(DspManaged)/UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>

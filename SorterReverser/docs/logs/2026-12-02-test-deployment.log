@@ -1,0 +1,42 @@
+profile=TEST
+plugin_version=0.1.0
+request=stage-a-20261202-211159-5ba3c361
+pid=10384
+start=2026-12-02T13:11:59.2485144Z
+config_existed=False
+
+# TEST BepInEx LogOutput.log:68-70
+[Info   :   BepInEx] Loading [SorterReverser 0.1.0]
+[Info   :SorterReverser] Development build: detached fixtures only. Live reversal is disabled.
+[Info   :   BepInEx] Loading [SorterReverser.SelfTest 0.1.0]
+
+# Generated TEST config
+# Default value: false
+DiscardHeldCargoOnReverse = false
+
+# Unity Player.log:467-472
+Auto saving to <last exit>
+Game save file wrote, time cost: 0.0756143s
+GameMain.End()
+UIRoot.OnGameEnd()
+UIGame OnClose
+UIRunner.HandleApplicationQuit()
+
+# Smoke runner output (did not retry)
+No complete green self-test report for this request.
+STOP pid=10384 exit=0
+SAVE_METADATA unchanged=False before=1521 after=1521
+RUN_TESTS removed.
+
+# Current timestamps and hashes of the two files written at exit, no restore performed
+2026-12-02T21:13:29.5837238+08:00 bytes=8891507 sha256=095CF599C43E312A03F299C33043472E33F1BD857175469A3203F717AA46F095 _lastexit_.dsv
+2026-12-02T21:13:29.5887239+08:00 bytes=230 sha256=C2061B3C0E82B388AA3DE46FCC8691C15E72AC8F4E8AED36F883EA19812E046B _lastexit_.moddsv
+
+# Offline rebuild after correcting the self-test's build detection
+SUMMARY PASS=38 FAIL=0
+SUMMARY PASS=15 FAIL=0
+ALL OFFLINE CHECKS PASSED (live TEST not run by this script)
+6986a8b23224912d90144b21be28e270d37c99f2cc1db95b0dc6d18540737c77 SorterReverser.dll
+0b2a290d9bac8c8cb226b9573e3edae88f0d8156ba96de206b5b012f8df64ffb SorterReverser.SelfTest.dll
+DEPLOYMENT PASS profile=TEST
+relaunch=NOT RUN

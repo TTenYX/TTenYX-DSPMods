@@ -1,0 +1,57 @@
+# Non-game startup controls after the first isolated DSP exit.
+request_for_builtin_diagnostic=08e98ae4982d4c7fad270098703ddb22
+first_run_receipt_reused_for_observation_only=true
+game_started=false
+player_TEST_deployed=false
+
+# Windows console sample (cmd.exe /d /q /c exit 0) passed in all four token variants.
+# Only the launcher, token settings and newly created diagnostic files were exercised.
+privileges_only_python_gui_exit=0x00000000
+privileges_only_gui_created=true
+privileges_only_protected_access=directory add_file allowed (read-only handle probe; no bytes written)
+low_only_python_gui_exit=0x00000000
+low_only_gui_created=true
+low_only_checked_directories=12
+low_only_checked_files=1545
+low_only_protected_direct_access=denied (OPEN_EXISTING, no bytes changed; not a substitute for the game write gate)
+write_restricted_only_python_gui_exit=0xc0000142
+write_restricted_only_marker=absent
+write_restricted_only_protected_access=directory delete_child allowed (read-only handle probe; nothing deleted)
+combined_python_gui_exit=0xc0000142
+combined_marker=absent
+combined_checked_directories=12
+combined_checked_files=1545
+combined_protected_direct_access=denied (OPEN_EXISTING, no bytes changed)
+
+# Low-integrity private desktop control; no edits to shared desktop or station ACLs.
+private_Low_desktop_requested_access=granted
+python_explicit_default_exit=0xc0000142
+python_explicit_private_exit=0xc0000142
+python_inherited_desktop_exit=0xc0000142
+CS_GUI_explicit_default_exit=0xc06d007e
+CS_GUI_explicit_private_exit=0xc06d007e
+new_private_window_station=Win32 5, including default security descriptor with limited requested access
+
+# Built-in diagnostic using the same profile/working directory/launcher, but no game start.
+built_in_restricted_gui=BLOCKED exit=0xc0000142 entry_recorded=false
+builtin_cli_exit=2
+fresh_request_protected_from_failed_probe=true (offline synthetic test)
+
+# Additional non-game controls; leave all existing ACLs intact.
+extra_session_sid_acl_count=1604
+extra_session_sid_found_in_checked_file_acl=false
+extra_session_sid_gui_exit=0xc0000142
+extra_session_sid_checked_protected_dirs=12
+extra_session_sid_checked_protected_files=1545
+only_temporary_token_default_dacl_changed_gui_exit=0xc0000142
+only_temporary_token_default_dacl_checked_protected_dirs=12
+only_temporary_token_default_dacl_checked_protected_files=1545
+
+Adding a session SID is not equivalent to the original unique-SID write gate;
+the access observations are only a snapshot. Neither variation is a game mode.
+
+In these controls the failure follows the combined unique restricting SID and
+WRITE_RESTRICTED setup, not the Low integrity label alone. These results do not
+identify the game's failing DLL, nor do they justify running the game with a
+weaker token. No DSP rerun or change to Steam, the shared desktop ACLs, player
+TEST, or common saves occurred during the diagnostic controls.

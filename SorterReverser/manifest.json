@@ -1,0 +1,9 @@
+{
+  "name": "SorterReverser",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/SorterReverser",
+  "description": "Reverse a built sorter in place, keeping its ports, belt position and filter. / 已建成分拣器原地换向，保留原槽口、传送带落点与筛选。",
+  "dependencies": [
+    "xiaoye97-BepInEx-5.4.17"
+  ]
+}

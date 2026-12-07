@@ -1,0 +1,44 @@
+# Windows non-game comparison. No receipt for DSP or deployment was issued.
+production_launcher_or_token_changed=false
+game_started=false
+player_TEST_deployed=false
+
+# Explicitly synthetic files and a same-file NTFS hard link in the scratch tree.
+# 32 = ERROR_SHARING_VIOLATION; 0 = access handle obtained and closed without mutation.
+read_share_fence_original_open_write_data=32
+read_share_fence_original_open_append_data=32
+read_share_fence_original_open_delete=32
+read_share_fence_alias_open_write_data=32
+read_share_fence_alias_open_append_data=32
+read_share_fence_alias_open_delete=0
+read_share_fence_released=true
+read_share_fence_valid_as_primary_isolation=false
+
+# The diagnostic Low token disables normal privileged operations and has
+# TokenMandatoryPolicy NO_WRITE_UP. This is not the production game token.
+actual_suspended_python_token_low_no_write_up=true
+actual_suspended_python_token_elevation_ui_access_virtualization=false
+low_diagnostic_hidden_window_created_and_destroyed=true
+low_diagnostic_synthetic_create_in_protected_folder=denied
+low_diagnostic_synthetic_replace_existing_file=denied
+low_diagnostic_synthetic_unlink_existing_file=denied
+low_diagnostic_synthetic_open_same_file_via_hardlink_for_append=denied
+synthetic_original_data_unchanged=true
+label_check_rejects_a_low_labeled_protected_directory=true
+
+# Independent host check used only OPEN_EXISTING access probes + label and inventory reads.
+host_protected_directories=62
+host_protected_files=1545
+host_objects_implicit_medium=1607
+host_protected_paths_sha256=85dbd8c3ecdfc22695af7790d4b251f20366ab940eb963e7f29fe2884506ac50
+host_selected_access_masks=denied
+host_save_inventory_sha256_before=938af2a3ff48c1cea122ba0150801ae643e91a908d74ad7c90877cb71a1ee0f3
+host_save_inventory_sha256_after=938af2a3ff48c1cea122ba0150801ae643e91a908d74ad7c90877cb71a1ee0f3
+host_save_count_before=1495
+host_save_count_after=1495
+host_inventory_changed_files=[]
+
+The local Low integrity check establishes the state of these existing objects
+at the time of the diagnostic only. It does not supply a second discretionary
+write boundary for unknown low-labeled paths or for a separate broker. It is not
+an authorization to start DSP or use the diagnostic token for deployment.

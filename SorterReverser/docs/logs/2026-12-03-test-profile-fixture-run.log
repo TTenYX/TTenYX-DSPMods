@@ -1,0 +1,13 @@
+{
+  "state": "PASS",
+  "mode": "test-profile",
+  "request": "4c0491990b0e448996df7c75595fae22",
+  "pid": 57860,
+  "main_sha256": "daa2a3f3806748b2bb36ffd3d9d495de40748a4639b01086990a93fa68625789",
+  "self_sha256": "98b36c6675cfd1fb49a2d1bf655c1e285857993879c417310cfd2024f1eae914",
+  "live_pass": "19",
+  "player_log": "X:\\\u6234\u68ee\u7403\u8ba1\u5212\\\u3010MOD\u3011\u4fee\u6539\u4ed3\u5e93\\1.\u6211\u7684MOD\\SorterReverser\\artifacts\\test-profile-4c0491990b0e448996df7c75595fae22.log",
+  "self_test_backup": "C:\\Users\\Administrator\\AppData\\Roaming\\r2modmanPlus-local\\DysonSphereProgram\\profiles\\TEST\\BepInEx\\plugins\\SorterReverser.SelfTest\\SorterReverser.SelfTest.dll.bak-20261203-214942",
+  "save_inventory_unchanged": true,
+  "save_inventory_changed_files": []
+}

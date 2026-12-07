@@ -1,0 +1,38 @@
+{"state": "PREPARING", "request": "08e98ae4982d4c7fad270098703ddb22", "evidence": "X:\\SorterReverser-Isolated\\08e98ae4982d4c7fad270098703ddb22", "bytes_to_copy": 4964254106}
+{
+  "state": "PREPARED",
+  "request": "08e98ae4982d4c7fad270098703ddb22",
+  "run_root": "X:\\SorterReverser-Isolated\\08e98ae4982d4c7fad270098703ddb22",
+  "source_hashes": {
+    "DSPGAME.exe": "a4b0ab1ec431f1b3c48334784a7a461f3b0dc58693fc5e5577345aa413416065",
+    "UnityPlayer.dll": "b07814a510eea3f8b66a25117ab602237037d74668e6ce1f8de92f60c0ef28c4",
+    "winhttp.dll": "cf9dd372ca0ddbe01153502c49f8f756197bb260001792fe766f6c0242dc7fc0",
+    "steam_appid.txt": "4e06bec4fa1f0f8812138a50cb2384d27b0cf86b5c5c570cab05c915ef07c937",
+    "DSPGAME_Data/Managed/Assembly-CSharp.dll": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+    "DSPGAME_Data/Plugins/x86_64/steam_api64.dll": "473f5a312b56519f347741b63f3dea590946b96ea40ef3803d5f452c39af2f1e"
+  },
+  "main_sha256": "0ffff46cf9870fac8cd9bac57dee2bd05cbb20d00587f0c0387f4365a1b146cc",
+  "self_sha256": "855a3a11aa5ace5c05c101417e40f20202472265c8c32b54e3ae222d1d74ddc6",
+  "protection": {
+    "checked_directories": 12,
+    "checked_files": 1545,
+    "windows_documents": "C:\\Users\\Administrator\\Documents",
+    "configured_documents": "D:\\Game\\DSP",
+    "directories": [
+      "C:\\Users\\Administrator\\Documents",
+      "D:\\Game\\DSP",
+      "D:\\Program Files (x86)\\Steam\\steamapps\\common\\Dyson Sphere Program",
+      "D:\\Program Files (x86)\\Steam\\steamapps\\common\\Dyson Sphere Program\\Configs",
+      "C:\\Users\\Administrator\\AppData\\Roaming\\r2modmanPlus-local\\DysonSphereProgram\\profiles\\TEST",
+      "C:\\Users\\Administrator\\AppData\\Roaming\\r2modmanPlus-local\\DysonSphereProgram\\profiles\\TEST\\BepInEx",
+      "C:\\Users\\Administrator\\AppData\\Roaming\\r2modmanPlus-local\\DysonSphereProgram\\profiles\\TEST\\BepInEx\\plugins",
+      "C:\\Users\\Administrator\\AppData\\Roaming\\r2modmanPlus-local\\DysonSphereProgram\\profiles\\TEST\\BepInEx\\core",
+      "C:\\Users\\Administrator\\Documents\\Dyson Sphere Program",
+      "C:\\Users\\Administrator\\Documents\\Dyson Sphere Program\\Save",
+      "D:\\Game\\DSP\\Dyson Sphere Program",
+      "D:\\Game\\DSP\\Dyson Sphere Program\\Save"
+    ],
+    "result": "direct writes denied (OPEN_EXISTING, no bytes changed)"
+  },
+  "spawned": false
+}

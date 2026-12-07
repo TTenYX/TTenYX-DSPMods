@@ -1,0 +1,91 @@
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  SorterReverser -> X:\戴森球计划\【MOD】修改仓库\1.我的MOD\SorterReverser\bin\Release\netstandard2.1\SorterReverser.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:15.76
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  Checks -> X:\戴森球计划\【MOD】修改仓库\1.我的MOD\SorterReverser\tests\Checks\bin\Release\net8.0\Checks.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:00.49
+PASS T04 exact non-default slots; neighboring edges unchanged; reversal is an involution
+PASS T10 rejects missing, virtual, corrupt, reversed and out-of-bounds edges
+PASS T10 rejects same entity with two slots
+PASS T10 refuses either reciprocal slot occupied by another sorter
+PASS T04/T10 keeps signed offsets and segment boundaries, rejects a changed sample
+PASS T06/T07 four zero cargo fields, correct normal and bidirectional safety phases
+PASS T10 stale graph or model before commit has no writes
+PASS T11 throw-before write 1/8
+PASS T11 throw-before write 2/8
+PASS T11 throw-before write 3/8
+PASS T11 throw-before write 4/8
+PASS T11 throw-before write 5/8
+PASS T11 throw-before write 6/8
+PASS T11 throw-before write 7/8
+PASS T11 throw-before write 8/8
+PASS T11 throw-after write 1/8
+PASS T11 throw-after write 2/8
+PASS T11 throw-after write 3/8
+PASS T11 throw-after write 4/8
+PASS T11 throw-after write 5/8
+PASS T11 throw-after write 6/8
+PASS T11 throw-after write 7/8
+PASS T11 throw-after write 8/8
+PASS T11 silent write 1/8
+PASS T11 silent write 2/8
+PASS T11 silent write 3/8
+PASS T11 silent write 4/8
+PASS T11 silent write 5/8
+PASS T11 silent write 6/8
+PASS T11 silent write 7/8
+PASS T11 silent write 8/8
+PASS T11 target, pose or final validation fault 1/4
+PASS T11 target, pose or final validation fault 2/4
+PASS T11 target, pose or final validation fault 3/4
+PASS T11 target, pose or final validation fault 4/4
+PASS T11 refuses to restore over a later third-party slot change
+PASS T11 distinguishes failure to restore derived state
+SUMMARY PASS=37 FAIL=0
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  SorterReverser -> X:\戴森球计划\【MOD】修改仓库\1.我的MOD\SorterReverser\bin\Release\netstandard2.1\SorterReverser.dll
+  NativeChecks -> X:\戴森球计划\【MOD】修改仓库\1.我的MOD\SorterReverser\tests\NativeChecks\bin\Release\net8.0\SorterReverser.NativeChecks.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:00.70
+native Assembly-CSharp SHA256=ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c
+PASS T03/T04 box/belt native control, two reversals, exact cargo and neighbors
+PASS T03 box/box native bulk transport in both directions
+PASS T03 belt/belt native transport with different signed offsets
+PASS T03/T09 assembler emits products and receives designated ingredients only
+PASS T06 empty finished tick after continuous bidirectional transfers
+PASS T06 known counterexample: residual cargo stays at two with uninterrupted transfers
+PASS T07 reject partial stacks and wait for native return
+PASS T10 reject stale path, mismatched owner, and attached factory with zero writes
+PASS T11 restore native target and pose after injected stages
+PASS T12 native InserterComponent and InserterPose binary round-trip
+SUMMARY PASS=10 FAIL=0
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  SorterReverser -> X:\戴森球计划\【MOD】修改仓库\1.我的MOD\SorterReverser\bin\Release\netstandard2.1\SorterReverser.dll
+  SorterReverser.SelfTest -> X:\戴森球计划\【MOD】修改仓库\1.我的MOD\SorterReverser\tests\SelfTest\bin\Release\netstandard2.1\SorterReverser.SelfTest.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:00.58
+de129cab9e64e4319b957de6bda2fb89b01b20eb4dedace174c90b84df0b6398 *bin/Release/netstandard2.1/SorterReverser.dll
+ce5d1b819ea1e08c641350279c7b15c875ee1dc126722101a9af5e9b09d331af *tests/SelfTest/bin/Release/netstandard2.1/SorterReverser.SelfTest.dll
+ALL OFFLINE CHECKS PASSED (live TEST not run by this script)

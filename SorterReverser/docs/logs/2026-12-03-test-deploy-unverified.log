@@ -1,0 +1,33 @@
+# 2026-12-03｜候选版部署到玩家 TEST（未经过真机回归）
+
+**结论：** 主插件已按哈希部署到 r2modman `TEST` 档；本轮**没有**通过游戏内回归，`live_regression=NOT RUN`。这次部署是用户明确要求下的候选交付，不是验收通过。
+
+```text
+mode=UNVERIFIED
+profile=TEST
+installed=C:\Users\Administrator\AppData\Roaming\r2modmanPlus-local\DysonSphereProgram\profiles\TEST\BepInEx\plugins\TTenYX-SorterReverser\SorterReverser.dll
+sha256=28b1850fa27c5d0c4a2b46146c88e515e10ba2ae26d47ff355de5266e56e79d6
+assembly=SorterReverser, Version=0.1.0.0
+marker=LiveReversal
+backup=C:\...\TTenYX-SorterReverser\SorterReverser.dll.bak-20261203-192841
+previous_sha256=6986a8b23224912d90144b21be28e270d37c99f2cc1db95b0dc6d18540737c77
+```
+
+## 部署前状态
+
+- 离线全量重建通过：0 警告、0 错误；纯逻辑与实装程序集夹具共 57 项通过，0 失败。日志见[部署前完整检查](<2026-12-03-deploy-final-check.log>)。
+- 已确认 `DSPGAME` 未运行；部署脚本取得独占锁后才写文件。
+- 旧原型的独立自测插件（`0b2a290d…`）已备份并移出插件目录，避免在玩家档留下自测入口。
+- `TEST` 已有配置保留：`[General] DiscardHeldCargoOnReverse = false`。
+
+## 未完成部分（必须如实告知玩家）
+
+- 真实货流、取消、方向复原、可丢弃模式、注入失败回滚、具名存档重载、A/B 与真实光标点击：**NOT RUN**。
+- 该构建没有隔离真机通过记录，`deploy-test.ps1` 因此打印 `UNVERIFIED`，且不会生成 `VERIFIED_FOR_PLAYER_TEST` 回执。
+- 首次加载是否成功、面板按钮是否出现在正确位置、换向后两端是否真实运货，均需玩家在专用测试档首次验证。
+
+## 回退
+
+1. 退出游戏。
+2. 把 `SorterReverser.dll.bak-20261203-192841` 复制回同目录并改名为 `SorterReverser.dll`（哈希 `6986a8b2…` 即旧原型）；或删除 `TTenYX-SorterReverser\SorterReverser.dll` 彻底停用。
+3. `SorterReverser.SelfTest` 目录内的 `*.bak-*` 不要改名回 `.dll`，否则自测插件会重新被加载。

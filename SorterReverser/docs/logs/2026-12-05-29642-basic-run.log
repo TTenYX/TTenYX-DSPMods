@@ -1,0 +1,13 @@
+{
+  "state": "PASS",
+  "mode": "test-profile",
+  "request": "2a734572e12647829b94a682af64c4df",
+  "pid": 60996,
+  "main_sha256": "b9031761e6e8fec586c0999de831618ee0efbf39c68a7b1782b07d9b77d17ab6",
+  "self_sha256": "0a7dbd1bb9f565890b682b93be6ff7019d9adb3451924bd5a02a85601ce0b7e1",
+  "live_pass": "18",
+  "player_log": "X:\\\u6234\u68ee\u7403\u8ba1\u5212\\\u3010MOD\u3011\u4fee\u6539\u4ed3\u5e93\\1.\u6211\u7684MOD\\SorterReverser\\artifacts\\test-profile-2a734572e12647829b94a682af64c4df.log",
+  "self_test_backup": null,
+  "save_inventory_unchanged": true,
+  "save_inventory_changed_files": []
+}

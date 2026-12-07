@@ -1,0 +1,14 @@
+test_case_totals_must_reconcile (__main__.HandoffChecks.test_case_totals_must_reconcile) ... ok
+test_changed_build_is_not_pass (__main__.HandoffChecks.test_changed_build_is_not_pass) ... ok
+test_changed_protected_save_refuses_deployment (__main__.HandoffChecks.test_changed_protected_save_refuses_deployment) ... ok
+test_exact_closed_run_can_unlock_deployment (__main__.HandoffChecks.test_exact_closed_run_can_unlock_deployment) ... ok
+test_native_fixture_file_must_match (__main__.HandoffChecks.test_native_fixture_file_must_match) ... ok
+test_native_fixture_must_be_unchanged_after_exit (__main__.HandoffChecks.test_native_fixture_must_be_unchanged_after_exit) ... ok
+test_prepared_is_not_pass (__main__.HandoffChecks.test_prepared_is_not_pass) ... ok
+test_root_auto_hash_detects_same_size_same_timestamp_replacement (__main__.HandoffChecks.test_root_auto_hash_detects_same_size_same_timestamp_replacement) ... ok
+test_summary_without_required_live_label_is_not_pass (__main__.HandoffChecks.test_summary_without_required_live_label_is_not_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.104s
+
+OK
