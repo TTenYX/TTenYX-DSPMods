@@ -12,6 +12,7 @@ namespace ControlPanelPlus
     {
         public const string CheatEnablerGuid = "org.soardev.cheatenabler";
         public const string UiTweaksGuid = "starfi5h.plugin.UITweaks";
+        public const string StationSlotSwapGuid = "com.github.jiesiluo.stationslotswap";
 
         private static bool? _cheatEnabler;
         private static bool? _uiTweaks;
@@ -21,6 +22,9 @@ namespace ControlPanelPlus
 
         /// <summary>Self test hook: forces the UITweaks presence result when not null.</summary>
         public static bool? UiTweaksPresenceOverride = null;
+
+        /// <summary>Self test hook: forces the Station Slot Swap presence result when not null.</summary>
+        public static bool? StationSlotSwapPresenceOverride = null;
 
         public static bool CheatEnablerInstalled
         {
@@ -39,6 +43,17 @@ namespace ControlPanelPlus
                 if (UiTweaksPresenceOverride.HasValue) return UiTweaksPresenceOverride.Value;
                 if (!_uiTweaks.HasValue) _uiTweaks = Has(UiTweaksGuid);
                 return _uiTweaks.Value;
+            }
+        }
+
+        public static bool StationSlotSwapInstalled
+        {
+            get
+            {
+                if (StationSlotSwapPresenceOverride.HasValue) return StationSlotSwapPresenceOverride.Value;
+                // not cached: BepInEx fills PluginInfos while plugins initialize, so an early
+                // negative answer could stick even though the plugin loads later
+                return Has(StationSlotSwapGuid);
             }
         }
 

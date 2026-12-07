@@ -100,6 +100,17 @@
 
 **优先级低于 CheatEnabler**：检测到 CheatEnabler 时本功能不生效。
 
+### F9 槽位拖放互换（空手左键）
+
+手上不拿东西时，用左键把一个槽位的物品图标**拖到另一个槽位**：两格互换；拖到空格子上就是移过去。物流塔窗口和总控面板都能拖。
+
+- 整格跟着走：物品、数量、增产点数、上限、本地/远程供需、保持数量。
+- 传送带出口记的是槽位编号，会改指向新编号，出来的还是原来那种物品；入口不用改。
+- 站内与跨站无人机/运输船订单的槽位引用会一起换，交换后不会送错格。
+- 只管行星物流塔和星际物流塔；轨道采集器、大型采矿机不生效。
+- 手上拿着物品时，左键点图标仍是原版「放进去」，不会误触发拖动。
+- **若已安装 Station Slot Swap，本功能自动停用**（两者行为相同，避免重复接管）。
+
 ## 配置
 
 配置文件：`BepInEx/config/com.dsp.controlpanelplus.cfg`，修改后重启游戏生效
@@ -113,6 +124,7 @@
 | `Expand/ExpandDefaultSingle` | true | 单星球结果默认展开 |
 | `Locate/EnableStarmapButton` | true | 星球条目「定位」按钮 |
 | `Station/AllowRemoteItemTransfer` | false | 允许从非本地星球取放物品（CheatEnabler 优先） |
+| `SlotDrag/Enable` | true | 空手左键拖动槽位图标互换位置（Station Slot Swap 优先） |
 | `StationCopy/ForcePaste` | false | 强制粘贴：覆盖已有其他物品的槽位（原槽位绑定保持） |
 | `StationCopy/DestroyReplacedItems` | false | 强制粘贴/远程清空时直接销毁被替换物品 |
 | `StationCopy/AllowMinerOverflow` | false | 大型采矿机/轨道采集器保留原上限并允许溢出 |
@@ -156,6 +168,7 @@ Requirements: BepInEx 5.4.17+. Drop `ControlPanelPlus.dll` into `BepInEx/plugins
 - **F6 Filter shortcuts** — Auto-filters by the item under the mouse when the panel opens; right-click a station item icon to replace the filter, `Shift`+right-click to append (max 5).
 - **F7 Storage mode mouse shortcuts** — On station storage rows: right-click toggles Supply ↔ Demand, middle-click toggles None ↔ Demand. UITweaks takes precedence when installed.
 - **F8 Remote item transfer** — Off by default (`Station/AllowRemoteItemTransfer`); when enabled, items can be taken from / placed into stations on other planets. CheatEnabler takes precedence when installed.
+- **F9 Slot drag swap** — With nothing in hand, drag one slot's item icon onto another slot with the left mouse button: the two slots swap, dropping on an empty slot moves it there. Works in the station window and in the control panel. Items, counts, proliferator points, max, local/remote supply-demand, keep mode, belt outlets, and the drone/ship orders of this and every station that targets it follow the slot. Planetary and interstellar logistics stations only. With an item in hand the left click keeps the vanilla "put the item in" meaning. Inactive when Station Slot Swap is installed.
 
 ### Configuration
 
@@ -166,6 +179,7 @@ Requirements: BepInEx 5.4.17+. Drop `ControlPanelPlus.dll` into `BepInEx/plugins
 | `Expand/ExpandDefaultSingle` | true | Expand by default for a single planet |
 | `Locate/EnableStarmapButton` | true | Show the locate button on planet rows |
 | `Station/AllowRemoteItemTransfer` | false | Allow remote item transfer (CheatEnabler wins) |
+| `SlotDrag/Enable` | true | Left-drag slot swap with an empty hand (Station Slot Swap wins) |
 | `StationCopy/CopyKey` / `PasteKey` | Comma / Period | Copy / paste keys |
 | `StationCopy/EnableSlots` | true | Block 1: slot settings |
 | `StationCopy/Slot1` … `Slot5` | true | Paste gate for slot 1–5 |

@@ -19,6 +19,7 @@ namespace ControlPanelPlus
 
         public static ConfigEntry<bool> EnableSlots;
         public static ConfigEntry<bool>[] SlotSwitches = new ConfigEntry<bool>[5];
+        public static ConfigEntry<bool> SlotDragEnabled;
         public static ConfigEntry<bool> ForcePaste;
         public static ConfigEntry<bool> DestroyReplacedItems;
         public static ConfigEntry<bool> AllowMinerOverflow;
@@ -70,6 +71,9 @@ namespace ControlPanelPlus
                 "在每个星球条目的导航按钮左侧显示“星图定位”按钮（左键：保留面板；右键：关闭面板；Shift+右键：关闭面板并点亮导航线）。 / Show the locate button left of the navigation button (left click keeps the panel, right click closes it, Shift+right click also points the navigation line).", 30));
             AllowRemoteItemTransfer = config.Bind("Station", "AllowRemoteItemTransfer", false,
                 "允许在总控面板上从非本地星球取放物品（右键拿取 / 手持物品左键放入 / 清空按钮取回）。若安装了 CheatEnabler，则由其 Architect 模式决定，本项不生效。 / Allow taking/placing items on stations of non-local planets (right click takes, left click places, the clear button retrieves). Inactive when CheatEnabler is installed (its Architect mode wins).");
+
+            SlotDragEnabled = config.Bind("SlotDrag", "Enable", true, Ordered(
+                "空手时用左键把一个槽位的物品图标拖到另一个槽位，两个槽位互换（拖到空格即移过去）；物流塔窗口和总控面板都生效。槽位里的物品、数量、增产点数、上限、供需、保持数量，以及传送带出口和无人机/运输船订单都会跟着走。安装 Station Slot Swap 时本功能自动停用。 / Drag one slot's item icon onto another slot with the left mouse button while holding nothing to swap the two slots (drop on an empty slot to move it); works in the station window and the control panel. Items, counts, proliferator points, max, supply/demand, keep mode, belt outlets and drone/ship orders all follow the slot. Inactive when Station Slot Swap is installed.", 265));
 
             CopyKey = config.Bind("StationCopy", "CopyKey", KeyCode.Comma, Ordered(
                 "复制物流塔设置的按键（默认 < ，即逗号键）。仅当总控面板选中物流塔时生效。 / Key that copies the selected station settings (default <, comma). Only works while a station is selected in the control panel.", 240));

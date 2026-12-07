@@ -29,6 +29,8 @@ namespace ControlPanelPlus
             _driver = gameObject.AddComponent<HotkeyDriver>();
 
             CppLog.Info($"{PluginInfo.PLUGIN_NAME} {PluginInfo.PLUGIN_VERSION} loaded.");
+            CppLog.Info("F9 slot drag: " + (SlotDragSwap.FeatureEnabled ? "active" : "inactive")
+                        + (PluginPresence.StationSlotSwapInstalled ? " (Station Slot Swap installed, F9 defers to it)" : ""));
         }
 
         private void OnDestroy()

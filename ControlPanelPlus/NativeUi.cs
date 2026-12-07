@@ -8,7 +8,7 @@ namespace ControlPanelPlus
 {
     /// <summary>
     /// Small helpers that build UI out of native prefabs, following the rules in
-    /// MOD-UI克隆残留问题.md (strip Localizer, set layout explicitly, clear text/tips).
+    /// 9.准则与参考/MOD-UI克隆残留问题.md (strip Localizer, set layout explicitly, clear text/tips).
     /// </summary>
     internal static class NativeUi
     {

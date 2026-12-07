@@ -1,8 +1,8 @@
 {
   "name": "ControlPanelPlus",
-  "version_number": "1.0.1",
+  "version_number": "1.1.0",
   "website_url": "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/ControlPanelPlus",
-  "description": "Quality-of-life upgrades for the logistics control panel: expand/collapse, starmap locate, station copy/paste with per-slot gates, filter intersection, remote item transfer, storage shortcuts and astro list sorting.",
+  "description": "Quality-of-life upgrades for the logistics control panel: expand/collapse, starmap locate, station copy/paste with per-slot gates, filter intersection, remote item transfer, storage shortcuts, astro list sorting and drag-to-swap slot order.",
   "dependencies": [
     "xiaoye97-BepInEx-5.4.17"
   ]

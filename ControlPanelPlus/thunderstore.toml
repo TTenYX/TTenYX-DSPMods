@@ -4,7 +4,7 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "ControlPanelPlus"
-versionNumber = "1.0.1"
+versionNumber = "1.1.0"
 description = "Quality-of-life upgrades for the logistics control panel: expand/collapse, starmap locate, station copy/paste with per-slot gates, filter intersection, remote item transfer, storage shortcuts and astro list sorting."
 websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods"
 containsNsfwContent = false
