@@ -88,7 +88,7 @@ internal static class Layout
     internal static int[] Select(IReadOnlyList<int[]> choices, IReadOnlyList<int> targets,
         IReadOnlyCollection<int> mustKeep, int stock, int minimumPerSite, Func<int, int, bool> overlap,
         Func<int, double> cost, CancellationToken cancellation = default, IReadOnlyCollection<int> retained = null,
-        bool exploreSmall = false, IReadOnlyList<int> incumbent = null)
+        bool exploreSmall = false, IReadOnlyList<int> incumbent = null, bool highDensity = false)
     {
         cancellation.ThrowIfCancellationRequested();
         if (stock <= 0 || targets.Count == 0 || choices.Count == 0) return Array.Empty<int>();
@@ -139,7 +139,7 @@ internal static class Layout
         }
         var empty = new State(Array.Empty<int>(), seed, 0, baseDistinct, baseRequired, 0);
         var beam = new List<State> { empty };
-        State best = null;
+        State best = null, bestPartial = null;
         for (var depth = 0; depth < Math.Min(stock, options.Count); ++depth)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -182,6 +182,12 @@ internal static class Layout
             }
             if (next.Count == 0) break;
             beam = next;
+            if (highDensity && best == null)
+            {
+                var leader = next[0];
+                if (bestPartial == null || Better(leader.Required, leader.Bindings, leader.Distinct,
+                    leader.Chosen.Length, leader.Preference, bestPartial)) bestPartial = leader;
+            }
         }
         var order = new int[options.Count];
         for (var i = 0; i < order.Length; ++i) order[i] = i;
@@ -204,6 +210,7 @@ internal static class Layout
             }
             if (previous != null) Consider(Fill(previous, order));
         }
+        var opportunity = order;
         if (exploreSmall && stock >= 3 && options.Count >= 3)
         {
             // A beam full of good pairs can erase an open but lower-scoring
@@ -228,8 +235,124 @@ internal static class Layout
                 });
                 Consider(Fill(empty, byOpportunity));
             }
+            opportunity = byOpportunity;
         }
+        if (highDensity && stock > 1 && options.Count > 2)
+            ImproveDense(best ?? bestPartial, opportunity);
         return best == null ? Array.Empty<int>() : Array.ConvertAll(best.Chosen, i => options[i].Id);
+
+        // Only the dense solver walks these neighborhoods. Each trial is a full
+        // constructive packing; never mutate the incumbent or accept a worse score.
+        void ImproveDense(State start, int[] alternate)
+        {
+            if (start == null) return;
+            const int Passes = 3, DropBudget = 64, ForceBudget = 96, PerNeighborhood = 16;
+            var scratch = new int[Math.Min(stock, options.Count)];
+            var covered = new ulong[words];
+            var distinctForces = new HashSet<int>();
+            var perNeighborhood = new Dictionary<(int, int), int>();
+            for (var pass = 0; pass < Passes; ++pass)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                var anchor = start.Chosen;
+                var winner = start;
+                var drops = 0;
+                for (var i = 0; i < anchor.Length && drops < DropBudget; ++i)
+                {
+                    Refill(i, -1, -1, order);
+                    if (alternate != order) Refill(i, -1, -1, alternate);
+                    ++drops;
+                }
+                for (var i = 0; i < anchor.Length && drops < DropBudget; ++i)
+                for (var j = i + 1; j < anchor.Length && drops < DropBudget; ++j)
+                {
+                    Refill(i, j, -1, order);
+                    if (alternate != order) Refill(i, j, -1, alternate);
+                    ++drops;
+                }
+
+                // A candidate that blocks at most two members can seed a new
+                // packing. Alternate the two rankings and cap attempts for each
+                // set of displaced sites, so variants of one pose cannot eat the budget.
+                distinctForces.Clear();
+                perNeighborhood.Clear();
+                var forces = 0;
+                for (var k = 0; k < order.Length && forces < ForceBudget; ++k)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    Force(order[k]);
+                    if (forces < ForceBudget && alternate != order) Force(alternate[k]);
+                }
+                if (winner == start) break;
+                start = winner;
+                Consider(winner);
+
+                void Force(int choice)
+                {
+                    if (!distinctForces.Add(choice)) return;
+                    var first = -1;
+                    var second = -1;
+                    var weakest = 0;
+                    for (var i = 0; i < anchor.Length; ++i)
+                    {
+                        if (choice == anchor[i]) return;
+                        if (anchor[i] > anchor[weakest]) weakest = i; // binding/cost order
+                        if (!Conflicts(choice, anchor[i])) continue;
+                        if (first < 0) first = i;
+                        else if (second < 0) second = i;
+                        else return;
+                    }
+                    if (first < 0 && anchor.Length == stock) first = weakest;
+                    var key = (first, second);
+                    perNeighborhood.TryGetValue(key, out var used);
+                    if (used >= PerNeighborhood) return;
+                    perNeighborhood[key] = used + 1;
+                    ++forces;
+                    Refill(first, second, choice, order);
+                    if (alternate != order) Refill(first, second, choice, alternate);
+                }
+
+                void Refill(int first, int second, int forced, int[] ranking)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    var count = 0;
+                    for (var i = 0; i < anchor.Length; ++i)
+                        if (i != first && i != second) scratch[count++] = anchor[i];
+                    if (forced >= 0) scratch[count++] = forced;
+                    foreach (var choice in ranking)
+                    {
+                        if (count == stock) break;
+                        if ((first >= 0 && choice == anchor[first]) ||
+                            (second >= 0 && choice == anchor[second])) continue;
+                        var fits = true;
+                        for (var i = 0; i < count; ++i)
+                            if (Conflicts(choice, scratch[i])) { fits = false; break; }
+                        if (fits) scratch[count++] = choice;
+                    }
+                    var bindings = 0;
+                    double preference = 0;
+                    seed.CopyTo(covered, 0);
+                    for (var i = 0; i < count; ++i)
+                    {
+                        var option = options[scratch[i]];
+                        bindings += option.Nodes;
+                        preference += option.Cost;
+                        for (var w = 0; w < words; ++w) covered[w] |= option.Mask[w];
+                    }
+                    var distinct = 0;
+                    var required = 0;
+                    for (var w = 0; w < words; ++w)
+                    {
+                        distinct += Pop(covered[w]);
+                        required += Pop(covered[w] & mandatory[w]);
+                    }
+                    if (!Better(required, bindings, distinct, count, preference, winner)) return;
+                    var chosen = new int[count];
+                    Array.Copy(scratch, chosen, count);
+                    winner = new State(chosen, (ulong[])covered.Clone(), bindings, distinct, required, preference);
+                }
+            }
+        }
 
         void Consider(State state)
         {

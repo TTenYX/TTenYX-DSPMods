@@ -35,6 +35,8 @@ internal static partial class Program
             CheckCursorAtDistance();
             CheckShortcuts();
             CheckPlanetPlanning();
+            CheckDepositList();
+            CheckCollectorResources();
             CheckBatch();
             CheckCoverage();
             CheckSearch();
@@ -71,10 +73,127 @@ internal static partial class Program
         Expect(typeof(PlayerAction_Build).GetMethod(nameof(PlayerAction_Build.DoDismantleObject), new[] { typeof(int) })?.ReturnType == typeof(bool), "Native removal changed");
         Expect(ItemProto.kVeinMinerId == 2301 && ItemProto.kAdvancedVeinMinerId == 2316 && ItemProto.kOilMinerId == 2307, "Item IDs changed");
         Expect(VFInput.simple_buttons[10] == UnityEngine.KeyCode.R && VFInput.simple_buttons[20] == UnityEngine.KeyCode.Q, "Native Q/R changed");
+        CheckShortcutRowWiring();
+        CheckTurnAndDeferredFinishWiring();
+        CheckBatchGateWiring();
+        CheckDensePanelWiring();
         var p = new PrebuildData();
         p.InitParametersArray(2051);
         Expect(p.paramCount == 2051 && p.parameters.Length >= 2051 && p.parameters[2047] == 0 && p.parameters[2048] == 0,
             "Advanced-miner prefix must fit in the real parameter array");
+    }
+
+    private static void CheckBatchGateWiring()
+    {
+        using var module = ModuleDefinition.ReadModule(typeof(AutoMinerPlugin).Assembly.Location);
+        var methods = module.GetType("AutoMiner.AutoMinerPlugin").Methods;
+        string[] Refs(string name, int parameters = -1) => methods.Single(m => m.Name == name &&
+            (parameters < 0 || m.Parameters.Count == parameters)).Body.Instructions.Select(i => i.Operand)
+            .OfType<MemberReference>().Select(r => r.Name).ToArray();
+        var click = Refs("BatchContext");
+        var overlay = Refs("BatchOverlayOpen");
+        Expect(click.Contains("BatchWorld") && click.Contains("BatchCanOperate") &&
+            !click.Any(n => n is "GlobeReady" or "LocalGround" or "viewMode" or "readyToBuild"),
+            "Batch placement validates the live local factory, not the camera transition or the player's build command");
+        Expect(new[] { "techTree", "dashboard", "dysonEditor", "mechaLab", "starmap" }.All(overlay.Contains) &&
+            !overlay.Any(n => n is "globemap" or "viewMode" or "cmd" or "readyToBuild"),
+            "Fullscreen overlays block placement, and the globe or construction command cannot masquerade as fullscreen");
+        var refresh = Refs("UpdatePlanetBatch");
+        Expect(refresh.Contains("Due") && refresh.Contains("Set") && !refresh.Contains("BatchContext") &&
+            Refs("StartPlanetBatch", 2).Contains("BatchContext"), "Idle panel sampling never replaces live click-time authorization");
+    }
+
+    private static void CheckDensePanelWiring()
+    {
+        using var module = ModuleDefinition.ReadModule(typeof(AutoMinerPlugin).Assembly.Location);
+        var plugin = module.GetType("AutoMiner.AutoMinerPlugin");
+        MethodDefinition Method(string name) => plugin.Methods.Single(m => m.Name == name);
+        string[] Refs(MethodDefinition method) => method.Body.Instructions.Select(i => i.Operand).OfType<MemberReference>().Select(m => m.Name).ToArray();
+        var controls = Refs(Method("TickDensePanel"));
+        Expect(controls.Contains("SameDenseWorld") && controls.Contains("get_Current") && controls.Contains("Tick") &&
+            !controls.Any(n => n is "GetKeyDown" or "CancelSearch" or "_buildConfirm" or "Down"),
+            "Panel dense placement waits on temporary restrictions and has no keyboard cancel path");
+        var tick = Method("TickDensePanel").Body.Instructions;
+        var current = tick.Single(i => i.Operand is MethodReference m && m.Name == "get_Current");
+        var work = tick.Single(i => i.Operand is MethodReference m && m.Name == "Tick");
+        Expect(current.Next is { } skip && skip.OpCode.FlowControl == FlowControl.Cond_Branch &&
+            skip.Operand is Instruction after && after.Offset > work.Offset,
+            "A false current-world readiness predicate skips the entire OreWork.Tick call instead of finishing the job");
+        var frame = Method("LateUpdate").Body.Instructions;
+        var panelTick = frame.Single(i => i.Operand is MethodReference m && m.Name == "TickDensePanel");
+        var keyboard = frame.First(i => i.Operand is MethodReference m && m.Name == "Down");
+        var denseExit = panelTick.Next;
+        Expect(panelTick.Offset < keyboard.Offset && denseExit.OpCode.FlowControl == FlowControl.Branch &&
+            denseExit.Operand is Instruction done && done.Offset > keyboard.Offset && done.OpCode == OpCodes.Ret,
+            "Active panel dense placement returns before polling any single-site shortcuts");
+        var escape = Refs(Method("HandlePanelEscape"));
+        Expect(escape.Contains("TryEscape") && !escape.Any(n => n is "CancelSearch" or "densePanelPlanet"),
+            "Escape still goes to the panel without changing the dense job");
+        var cancel = Refs(Method("ToggleDensePanel"));
+        Expect(cancel.Contains("CancelSearch") && cancel.Contains("StartNearestDense"), "Panel button remains an explicit manual cancel");
+
+        var window = module.GetType("AutoMiner.NativePanel").NestedTypes.Single(t => t.Name == "Window");
+        var buttons = window.Methods.Single(m => m.Name == "BaseButton");
+        Expect(Refs(buttons).Contains("add_onClick") && Refs(buttons).Contains("set_onClick"),
+            "Dense button can use native UIButton pointer events with an empty Unity Submit callback");
+        var main = window.Methods.Single(m => m.Name == "BuildMain").Body.Instructions;
+        var dense = main.Single(i => i.Operand is FieldReference f && f.Name == "denseButton" && i.OpCode == OpCodes.Stfld);
+        Expect(dense.Previous.Operand is MethodReference make && make.Name == "ButtonAt" && dense.Previous.Previous.OpCode == OpCodes.Ldc_I4_1,
+            "Dense toolbar uses the pointer-only button path");
+        Expect(typeof(UIButton).GetInterfaces().Contains(typeof(UnityEngine.EventSystems.IPointerClickHandler)) &&
+            !typeof(UnityEngine.EventSystems.ISubmitHandler).IsAssignableFrom(typeof(UIButton)),
+            "Native UIButton handles pointer clicks, not keyboard/controller submit");
+    }
+
+    private static void CheckShortcutRowWiring()
+    {
+        using var plugin = ModuleDefinition.ReadModule(typeof(NativePanel).Assembly.Location);
+        var nativePanel = plugin.GetType("AutoMiner.NativePanel");
+        var window = nativePanel.NestedTypes.Single(t => t.Name == "Window");
+        var ensureSettings = nativePanel.Methods.Single(m => m.Name == "EnsureSettings");
+        Expect(ensureSettings.Body.Instructions.Any(i => i.OpCode == OpCodes.Ldftn &&
+            i.Operand is MethodReference m && m.Name == "CloseSettingsAtCross"), "Settings window wires its own native X callback");
+        var addKey = window.NestedTypes.SelectMany(t => t.Methods).Single(m => m.Name.Contains("g__AddKey|"));
+        var calls = addKey.Body.Instructions.Select(i => i.Operand).OfType<MethodReference>().ToArray();
+        Expect(!calls.Any(m => m is GenericInstanceMethod generic && m.Name == "AddComponent" &&
+            generic.GenericArguments.Any(t => t.FullName == "UnityEngine.UI.Button")),
+            "The cloned native shortcut InputField must not add a second Selectable (Button)");
+        Expect(calls.Count(m => m.DeclaringType.FullName == "UIButton" && m.Name == "add_onClick") == 2,
+            "Both shortcut actions must use the same original UIButton click route as PlanetFinder");
+        using var game = ModuleDefinition.ReadModule(typeof(UIButton).Assembly.Location);
+        var click = game.GetType("UIButton").Methods.Single(m => m.Name == "OnPointerClick");
+        var instructions = click.Body.Instructions;
+        var loadButton = instructions.First(i => i.Operand is FieldReference f && f.Name == "button");
+        Expect(loadButton.Next.Next.Operand is MethodReference op && op.Name == "op_Equality" &&
+            loadButton.Next.Next.Next.OpCode.FlowControl == FlowControl.Cond_Branch &&
+            instructions.Any(i => i.Operand is FieldReference f && f.Name == "onClick"),
+            "Runtime UIButton must retain the null button branch and its own click event");
+    }
+
+    private static void CheckTurnAndDeferredFinishWiring()
+    {
+        using var plugin = ModuleDefinition.ReadModule(typeof(AutoMinerPlugin).Assembly.Location);
+        var entry = plugin.GetType("AutoMiner.AutoMinerPlugin").Methods.Single(m => m.Name == "HoveredExtractor");
+        Expect(entry.Body.Instructions.Any(i => i.Operand is FieldReference f && f.Name == nameof(RaycastLogic.castPrebuild)) &&
+            !entry.Body.Instructions.Any(i => i.Operand is MemberReference m && m.Name.Contains("inhandItem")),
+            "Oil rotation dispatch uses native prebuild picking without testing the held item");
+        var commit = plugin.GetType("AutoMiner.OreWork").Methods.Single(m => m.Name == "Commit");
+        var tick = plugin.GetType("AutoMiner.OreWork").Methods.Single(m => m.Name == "Tick");
+        var revert = tick.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "EndFrame");
+        Expect(tick.Body.ExceptionHandlers.Any(h => h.HandlerType == ExceptionHandlerType.Finally &&
+            h.HandlerStart.Offset <= revert.Offset && h.HandlerEnd.Offset > revert.Offset),
+            "In-progress unburial is unwound even when a validation frame throws or ends early");
+        var publish = commit.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "Publish");
+        Expect(commit.Body.Instructions.Where(i => i.Operand is MethodReference m && m.Name == "ApplyReplacement")
+            .All(i => i.Offset > publish.Offset), "Never submit a miner while its restored veins are still temporary");
+        var finish = commit.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "FinishDeferred");
+        Expect(commit.Body.ExceptionHandlers.Any(h => h.HandlerType == ExceptionHandlerType.Finally &&
+            h.HandlerStart.Offset <= finish.Offset && h.HandlerEnd.Offset > finish.Offset),
+            "Instant build is finalized after sequential validation and queueing, even if the loop exits early");
+        using var game = ModuleDefinition.ReadModule(typeof(PlanetFactory).Assembly.Location);
+        var build = game.GetType("PlanetFactory").Methods.Single(m => m.Name == "BuildFinally");
+        Expect(build.Body.Instructions.Any(i => i.Operand is MethodReference m && m.Name == "FlattenTerrain"),
+            "Runtime BuildFinally may change terrain, so it must not be dispatched between vein snapshot checks");
     }
 
     private static void CheckPlacementRulesAndIl()

@@ -278,7 +278,7 @@ internal static class WorldOps
 
     internal static int ApplyReplacement(Player player, PlanetFactory f, List<ObjectStamp> roots,
         List<ObjectStamp> removals, List<VerifiedSite> sites, int item, PlacementRules rules,
-        Func<bool> stillRequested = null, Func<bool> checkClearedSite = null)
+        Func<bool> stillRequested = null, Func<bool> checkClearedSite = null, List<DeferredBuild> deferFinish = null)
     {
         // Append-only requests must never receive a demolition plan (including
         // attached belts). Oil placement uses the same non-destructive path.
@@ -321,8 +321,12 @@ internal static class WorldOps
             if (CheatEnablerCompat.ArchitectMode)
             {
                 // CE's architect mode funds ghosts for free; mirror that when it is on.
-                f.prebuildPool[id].itemRequired = 0;
-                Finalize(player, f, id);
+                if (deferFinish != null) deferFinish.Add(new DeferredBuild(id, white, Free: true));
+                else
+                {
+                    f.prebuildPool[id].itemRequired = 0;
+                    Finalize(player, f, id);
+                }
             }
         }
         return sites.Count;
@@ -373,9 +377,42 @@ internal static class WorldOps
             if (!MatchesPrebuild(f, id, data)) return BuildBatch.Result.Uncertain;
             // CheatEnabler finishes prebuilds only on planet arrival; finish ours
             // now so its immediate-build setting applies to planet-wide batches.
-            if (CheatEnablerCompat.InstantBuild) Finalize(player, f, id);
+            if (CheatEnablerCompat.InstantBuild)
+            {
+                if (deferFinish != null) deferFinish.Add(new DeferredBuild(id, data, Free: false));
+                else Finalize(player, f, id);
+            }
             return BuildBatch.Result.Created;
         }
+    }
+
+    internal readonly struct DeferredBuild
+    {
+        internal readonly int Id;
+        internal readonly PrebuildData Plan;
+        internal readonly bool Free;
+        internal DeferredBuild(int id, PrebuildData plan, bool Free) => (Id, Plan, this.Free) = (id, plan, Free);
+    }
+
+    // Finish only after every site was checked with the earlier ghosts present.
+    // Vanilla BuildFinally may flatten and move veins, so it cannot run between checks.
+    internal static void FinishDeferred(Player player, PlanetFactory factory, List<DeferredBuild> queued)
+    {
+        if (queued == null || queued.Count == 0) return;
+        var finalized = 0;
+        foreach (var entry in queued)
+        {
+            if (GameMain.localPlanet?.factory != factory || GameMain.mainPlayer != player || player.factory != factory) break;
+            if (!MatchesPrebuild(factory, entry.Id, entry.Plan, entry.Free))
+            {
+                AutoMinerPlugin.Note($"deferred miner skipped: prebuild={entry.Id}, state changed");
+                continue;
+            }
+            if (entry.Free) factory.prebuildPool[entry.Id].itemRequired = 0;
+            Finalize(player, factory, entry.Id);
+            ++finalized;
+        }
+        AutoMinerPlugin.Note($"small miner deferred build: queued={queued.Count}, finalized={finalized}");
     }
 
     private static void Finalize(Player player, PlanetFactory f, int id)

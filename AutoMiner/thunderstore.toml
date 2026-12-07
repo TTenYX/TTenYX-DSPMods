@@ -4,9 +4,9 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "AutoMiner"
-versionNumber = "0.1.0"
+versionNumber = "0.3.0"
 description = "Place miners or extractors at the cursor or across the local planet. Rotate unconnected oil extractors. / 支持单点与全星批量铺矿，旋转未接线的原油萃取站。"
-websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/AutoMiner"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/autominer-v0.3.0/AutoMiner"
 containsNsfwContent = false
 
 [package.dependencies]

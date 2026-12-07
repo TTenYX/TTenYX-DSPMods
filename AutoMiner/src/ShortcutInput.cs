@@ -7,9 +7,15 @@ namespace AutoMiner;
 
 internal static class ShortcutInput
 {
-    internal static readonly KeyboardShortcut PlaceDefault = new(KeyCode.Mouse2);
+    internal static readonly KeyboardShortcut PlaceDefault = new(KeyCode.Q, KeyCode.LeftAlt);
     internal static readonly KeyboardShortcut RotateDefault = new(KeyCode.R, KeyCode.LeftAlt);
-    internal static readonly KeyboardShortcut PanelDefault = new(KeyCode.S, KeyCode.LeftControl);
+    internal static readonly KeyboardShortcut PanelDefault = new(KeyCode.Q, KeyCode.LeftControl);
+    internal static readonly KeyboardShortcut FormerPanelDefault = new(KeyCode.S, KeyCode.LeftControl);
+    private static readonly KeyCode[] KeyboardKeys = (KeyCode[])Enum.GetValues(typeof(KeyCode));
+
+    internal static KeyboardShortcut MigratePanelDefault(KeyboardShortcut binding, KeyboardShortcut placement, KeyboardShortcut rotation) =>
+        SameChord(binding, FormerPanelDefault) && !SameChord(placement, PanelDefault) && !SameChord(rotation, PanelDefault)
+            ? PanelDefault : binding;
 
     internal static KeyboardShortcut MigrateDefault(KeyboardShortcut existing, KeyCode oldKey, KeyboardShortcut replacement)
     {
@@ -18,11 +24,28 @@ internal static class ShortcutInput
         return replacement;
     }
 
-    internal static bool Down(KeyboardShortcut shortcut) => Matches(shortcut, Input.GetKeyDown, Input.GetKey);
-    internal static bool Held(KeyboardShortcut shortcut) => Matches(shortcut, Input.GetKey, Input.GetKey);
+    internal static bool Down(KeyboardShortcut shortcut) => Matches(shortcut, Pressed, IsHeld);
+    internal static bool Held(KeyboardShortcut shortcut) => Matches(shortcut, IsHeld, IsHeld);
 
-    internal static bool IsRecordable(KeyCode key) => key != KeyCode.None && key != KeyCode.Escape &&
-        key != KeyCode.Mouse0 && key != KeyCode.Mouse1 && key != KeyCode.AltGr &&
+    internal static bool Pressed(KeyCode key) => key == KeyCode.Mouse2 ? Input.GetMouseButtonDown(2) : Input.GetKeyDown(key);
+    internal static bool IsHeld(KeyCode key) => key == KeyCode.Mouse2 ? Input.GetMouseButton(2) : Input.GetKey(key);
+
+    internal static bool IsMouse(KeyCode key) => key is >= KeyCode.Mouse0 and <= KeyCode.Mouse6;
+    internal static bool IsBindableMouse(KeyCode key) => key is >= KeyCode.Mouse2 and <= KeyCode.Mouse6;
+
+    internal static KeyCode CaptureKey(bool anyKeyDown, Func<KeyCode, bool> pressed)
+    {
+        // Some drivers report side buttons through MouseN without setting the aggregate flag.
+        for (var key = KeyCode.Mouse2; key <= KeyCode.Mouse6; ++key)
+            if (pressed(key)) return key;
+        if (anyKeyDown)
+            foreach (var key in KeyboardKeys)
+                if (!IsMouse(key) && IsRecordable(key) && pressed(key)) return key;
+        return KeyCode.None;
+    }
+
+    internal static bool IsRecordable(KeyCode key) => IsMouse(key) ? IsBindableMouse(key) :
+        key != KeyCode.None && key != KeyCode.Escape && key != KeyCode.AltGr &&
         key is not (KeyCode.LeftCommand or KeyCode.RightCommand or KeyCode.LeftWindows or KeyCode.RightWindows) &&
         (int)key < (int)KeyCode.JoystickButton0 && Family(key) == 0;
 

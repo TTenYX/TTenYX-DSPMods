@@ -16,14 +16,19 @@ import time
 import zipfile
 import zlib
 
-NAME, VERSION, DLL = 'TTenYX-AutoMiner', '0.1.0', 'AutoMiner.dll'
+NAME, DLL = 'TTenYX-AutoMiner', 'AutoMiner.dll'
+MANIFEST = Path(__file__).resolve().parents[1] / 'manifest.json'
+VERSION = json.loads(MANIFEST.read_text(encoding='utf-8'))['version_number']
+if not isinstance(VERSION, str) or not re.fullmatch(r'\d{1,6}\.\d{1,6}\.\d{1,6}', VERSION, flags=re.ASCII):
+    raise ValueError('Expected a numeric AutoMiner package version.')
+RECORD_VERSION = dict(zip(('major', 'minor', 'patch'), map(int, VERSION.split('.'))))
 DEP = 'xiaoye97-BepInEx-5.4.17'
 GUID = b'TTenYX.dsp.AutoMiner'
 # .NET BepInPlugin fixed string arguments, serialized as length-prefixed UTF-8.
 PLUGIN_MARKER = bytes([len(GUID)]) + GUID + b'\x09AutoMiner'
 REQUIRED = {DLL, 'manifest.json', 'icon.png', 'README.md', 'CHANGELOG.md'}
 MIB = 1024 * 1024
-RECORD_HELP = ('Use R2 in TEST to correct or import and enable managed AutoMiner 0.1.0, then exit R2. '
+RECORD_HELP = (f'Use R2 in TEST to correct or import and enable managed AutoMiner {VERSION}, then exit R2. '
                'This tool never writes mods.yml.')
 
 
@@ -189,7 +194,7 @@ def require_record(raw):
     if (row.get('name') != NAME or row.get('authorName') != 'TTenYX'
             or row.get('displayName') != 'AutoMiner' or row.get('installMode') != 'managed'
             or row.get('enabled') is not True or not isinstance(version, dict)
-            or version != {'major': 0, 'minor': 1, 'patch': 0}
+            or version != RECORD_VERSION
             or any(type(x) is not int for x in version.values()) or not isinstance(deps, list) or DEP not in deps):
         raise Refusal(f'Missing, ambiguous, unmatched or disabled TEST AutoMiner record. {RECORD_HELP}')
 
