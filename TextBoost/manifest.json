@@ -1,0 +1,7 @@
+{
+  "name": "TextBoost",
+  "version_number": "0.0.1",
+  "website_url": "https://github.com/TTenYX/TTenYX-DSPMods",
+  "description": "Adds a text size boost slider to the game's own options. 在游戏自带设置里增加「文本字号放大」滑块。",
+  "dependencies": ["xiaoye97-BepInEx-5.4.17"]
+}
