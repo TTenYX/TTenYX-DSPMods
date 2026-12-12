@@ -1,0 +1,9 @@
+{
+  "name": "BpFieldDragSort",
+  "version_number": "0.1.0",
+  "website_url": "https://thunderstore.io/c/dyson-sphere-program/p/TTenYX/BpFieldDragSort/",
+  "description": "Drag to reorder blueprint properties in the Blueprint Browser. 蓝图库属性支持拖动排序。",
+  "dependencies": [
+    "xiaoye97-BepInEx-5.4.17"
+  ]
+}
