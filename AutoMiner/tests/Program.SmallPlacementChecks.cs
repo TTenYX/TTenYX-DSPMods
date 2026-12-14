@@ -66,6 +66,7 @@ internal static partial class Program
             "Body-width seeding and native-reach local refinement raise 4 to 9 bindings without overlapping or lowering the floor");
 
         CheckMoreSmallLayouts();
+        CheckDenseSmallLayout();
         return;
 
         int[] Solve(int[] incumbent = null) => Layout.Select(coverage, ids, Array.Empty<int>(), 2, 4,
@@ -100,6 +101,32 @@ internal static partial class Program
                 pose.Up.X, pose.Up.Y, pose.Up.Z, 0f, pose.Forward.X, pose.Forward.Y, pose.Forward.Z, 0f, 0f, 0f, 0f, 1f));
             return new UQ(q.X, q.Y, q.Z, q.W);
         }
+    }
+
+    private static void CheckDenseSmallLayout()
+    {
+        var targets = Enumerable.Range(0, 24).Select(i => Sphere((i < 12 ? -10 : 10) + i % 4, -4 + (i % 12) / 4)).ToArray();
+        var dense = SmallDense.Generate(targets, NV.UnitZ, 3, default);
+        Expect(dense.Length > 224 && dense.Length <= SmallDense.CandidateLimit && dense.Any(p => p.Up.X < -0.04f) &&
+            dense.Any(p => p.Up.X > 0.04f), "Dense shortlist spans both lobes under a fixed native-probe budget");
+        Expect(dense.Select(p => (p.Up, p.Forward)).SequenceEqual(SmallDense.Generate(targets, NV.UnitZ, 3, default)
+            .Select(p => (p.Up, p.Forward))) && dense.All(p => MathF.Abs(NV.Dot(p.Up, p.Forward)) < 1e-4f),
+            "Dense shortlist is deterministic and all headings are tangent");
+        var fine = SmallDense.Refine(new SurfacePose(NV.UnitY, NV.UnitZ), 200f, 2f).ToArray();
+        Expect(fine.Length == SmallDense.RefineLimit && fine.All(p => NV.Distance(p.Up, NV.UnitY) * 200f < SmallPlacement.MaxOffset),
+            "Dense refinement covers tight neighborhoods without leaving the native survey bounds");
+        try
+        {
+            SmallDense.Generate(targets, NV.UnitZ, 3, new System.Threading.CancellationToken(true));
+            Expect(false, "Cancelled dense work must not generate poses");
+        }
+        catch (OperationCanceledException) { Expect(true, "Dense generation honors cancellation"); }
+        var options = Enumerable.Range(0, 19).Select(_ => new[] { 1, 2, 3 }).ToArray();
+        var fast = Layout.Select(options, new[] { 1, 2, 3 }, new[] { 2 }, PlacementRules.SmallLayoutSlots(24, false), 3, (_, _) => false, i => i);
+        var packed = Layout.Select(options, new[] { 1, 2, 3 }, new[] { 2 }, PlacementRules.SmallLayoutSlots(24, true), 3, (_, _) => false, i => i,
+            incumbent: fast, highDensity: true);
+        Expect(fast.Length == 12 && packed.Length == 19 && packed.Distinct().Count() == packed.Length,
+            "Dense mode can exceed the ordinary cap while counting repeats across distinct miners");
     }
 
     private static void CheckMoreSmallLayouts()

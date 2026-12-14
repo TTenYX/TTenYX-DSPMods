@@ -62,10 +62,10 @@ internal static class BulkOil
                 // Water and covered seeps need a platform first; the single-site
                 // path did this from the start, the batch path never did.
                 var brush = FoundationWork.BrushFor(desc);
-                FoundationWork.Estimate(planet, anchor, brush, AutoMinerPlugin.FoundationType, 0, out var cells, out var sand);
-                var laid = FoundationWork.TryLay(player, planet, anchor, brush, AutoMinerPlugin.FoundationType, 0, out var why);
+                FoundationWork.Estimate(player, planet, anchor, brush, out var cells, out var sand);
+                var laid = FoundationWork.TryLay(player, planet, anchor, brush, out var why);
                 if (!laid && why is not ("sand" or "items") && brush < 10)
-                    laid = FoundationWork.TryLay(player, planet, anchor, Mathf.Min(10, brush + 2), AutoMinerPlugin.FoundationType, 0, out why);
+                    laid = FoundationWork.TryLay(player, planet, anchor, Mathf.Min(10, brush + 2), out why);
                 if (!laid)
                 {
                     var stock = FoundationWork.Stock(player);

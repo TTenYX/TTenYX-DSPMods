@@ -12,11 +12,11 @@ dll = root / 'bin' / 'Release' / 'netstandard2.1' / 'AutoMiner.dll'
 manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
 if manifest['name'] != 'AutoMiner' or len(manifest['description']) > 250:
     raise ValueError('Unexpected manifest')
-files = [dll, *(root / name for name in ('manifest.json', 'icon.png', 'README.md', 'CHANGELOG.md'))]
 args.destination.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(args.destination, 'x', zipfile.ZIP_DEFLATED) as archive:
-    for file in files:
-        archive.write(file, file.name)
+    archive.write(dll, dll.name)
+    for name in ('manifest.json', 'icon.png', 'README.md', 'CHANGELOG.md', 'assets/autominer-ui.png'):
+        archive.write(root / name, name)
 with zipfile.ZipFile(args.destination) as archive:
     if archive.testzip() is not None or archive.read(dll.name) != dll.read_bytes():
         raise ValueError('Archive verification failed')

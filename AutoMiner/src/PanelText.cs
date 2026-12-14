@@ -5,6 +5,18 @@ internal static class PanelText
     // Windows primary language ID for Chinese: includes Simplified and Traditional regions.
     internal static bool UsesChinese(int lcid) => (lcid & 0x3ff) == 4;
 
+    // Default keeps the compact K/M/G form with two decimals; the toggle shows
+    // the complete number with thousands separators instead.
+    internal static string Rate(double perMinute, bool full)
+    {
+        if (double.IsNaN(perMinute) || double.IsInfinity(perMinute)) return "0";
+        if (full) return perMinute.ToString("#,0.##");
+        if (perMinute >= 1e9) return (perMinute / 1e9).ToString("0.##") + "G";
+        if (perMinute >= 1e6) return (perMinute / 1e6).ToString("0.##") + "M";
+        if (perMinute >= 1e3) return (perMinute / 1e3).ToString("0.##") + "K";
+        return perMinute.ToString("#,0.##");
+    }
+
     internal static string Mineral(EVeinType type, bool chinese) => type switch
     {
         EVeinType.Iron => chinese ? "铁矿脉" : "Iron Ore",

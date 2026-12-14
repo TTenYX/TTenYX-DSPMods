@@ -94,7 +94,7 @@ internal sealed class PlanetBatch : IDisposable
     private readonly Func<bool> allowed;
     private readonly BatchTargets targets = new();
     private readonly int scanEnd;
-    private int scan = 1, index, placed, existing, blocked, noStock, stalledFrames, gapClusters, gapNodes;
+    private int scan = 1, index, placed, existing, blocked, noStock, stalledFrames, gapClusters, gapNodes, paired, single, rebuilt;
     private bool clustered;
     private OreWork ore;
     private bool stopped;
@@ -110,7 +110,7 @@ internal sealed class PlanetBatch : IDisposable
         this.item = item;
         this.large = large;
         this.allowed = allowed;
-        rules = PlacementRules.ForPlanet(replace);
+        rules = PlacementRules.ForPlanet(replace, AutoMinerPlugin.ReuseLargeEnabled);
         if (types != null) foreach (var type in types) filter.Add(type);
         factory = planet.factory;
         scanEnd = Math.Min(factory.veinCursor, factory.veinPool.Length);
@@ -170,23 +170,36 @@ internal sealed class PlanetBatch : IDisposable
                 ++gapClusters;
                 gapNodes += ore.Uncovered.Count;
             }
+            var machines = ore.ReuseMachines;
+            var dismantled = ore.ReuseDismantled;
             ore.Dispose();
             ore = null;
-            return Record(outcome);
+            return Record(outcome, machines, dismantled);
         }
         return Record(BulkOil.Queue(player, planet, item, targets.Wells[index], rules, Current));
     }
 
-    private bool Record(BatchResult outcome)
+    private bool Record(BatchResult outcome, int reuseMachines = 0, bool dismantled = false)
     {
         var nodes = targets.Deposits.Count > index ? targets.Deposits[index].Seeds.Count : 0;
         AutoMinerPlugin.Note($"planet batch task {index + 1}/{targets.Deposits.Count}: {outcome}, nodes={nodes}, holes={targets.Wells.Count}");
         if (outcome == BatchResult.Interrupted) { Stop(); return true; }
         switch (outcome)
         {
-            case BatchResult.Placed: ++placed; break;
-            case BatchResult.Existing: ++existing; break;
-            case BatchResult.Blocked: ++blocked; break;
+            case BatchResult.Placed:
+                ++placed;
+                if (reuseMachines >= 2) ++paired;
+                else if (reuseMachines == 1) ++single;
+                if (dismantled) ++rebuilt;
+                break;
+            case BatchResult.Existing:
+                ++existing;
+                if (reuseMachines == 1) ++single;
+                break;
+            case BatchResult.Blocked:
+                ++blocked;
+                if (reuseMachines == 1) ++single; // Unchanged old miner, not a new single placement.
+                break;
             case BatchResult.NoStock: ++noStock; break;
         }
         ++index;
@@ -202,8 +215,12 @@ internal sealed class PlanetBatch : IDisposable
             large ? new PanelMessage("正在铺设固体矿", "Queuing solid deposits") : new PanelMessage("正在铺设油井", "Queuing oil seeps");
         var gapZh = gapClusters > 0 ? $" · 未满覆盖 {gapClusters} 簇/{gapNodes} 点" : "";
         var gapEn = gapClusters > 0 ? $" · {gapClusters} cluster(s) short by {gapNodes} node(s)" : "";
-        Progress = new PanelMessage($"{state.Chinese} {index}/{total} · 已排 {placed} · 已有 {existing} · 受阻 {blocked} · 缺料 {noStock}{gapZh}",
-            $"{state.English} {index}/{total} · Queued {placed} · Existing {existing} · Blocked {blocked} · No stock {noStock}{gapEn}");
+        var reuseZh = paired + single > 0 ? $" · 成对 {paired} · 单台 {single}" : "";
+        var reuseEn = paired + single > 0 ? $" · Paired {paired} · Single {single}" : "";
+        var rebuiltZh = rebuilt > 0 ? $" · 重排 {rebuilt}" : "";
+        var rebuiltEn = rebuilt > 0 ? $" · Repaired {rebuilt}" : "";
+        Progress = new PanelMessage($"{state.Chinese} {index}/{total} · 已排 {placed} · 已有 {existing} · 受阻 {blocked} · 缺料 {noStock}{reuseZh}{rebuiltZh}{gapZh}",
+            $"{state.English} {index}/{total} · Queued {placed} · Existing {existing} · Blocked {blocked} · No stock {noStock}{reuseEn}{rebuiltEn}{gapEn}");
     }
 
     internal void Stop()

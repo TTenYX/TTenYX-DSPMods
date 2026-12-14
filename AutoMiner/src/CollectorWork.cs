@@ -191,7 +191,7 @@ internal static class CollectorWork
         return -1;
     }
 
-    private static bool IsCollector(int protoId) => LDB.items.Select(protoId)?.prefabDesc?.isCollectStation == true;
+    internal static bool IsCollector(int protoId) => LDB.items.Select(protoId)?.prefabDesc?.isCollectStation == true;
 
     // Dismantle off-grid collectors first (their refunds fund the rebuild),
     // then create the missing grid collectors and build funded ones at once.

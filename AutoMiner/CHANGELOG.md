@@ -1,5 +1,91 @@
 # Changelog
 
+## 0.4.0
+
+### 中文
+
+- 铺设会识别星球存货：储物箱与行星物流塔里的建筑物品计入可用量，并在立项前搬进机甲；物流预留槽与制造台内容不动。此前只认背包与手持，仓库有货也会被判成不足。
+- 主面板开关改名为「自动前往待建造矿机」，并改成完整循环：先给未供料虚影补料，补到的变成已供料虚影，随后走向最近的已供料虚影由建设机完工；没有已供料虚影时回头再查未供料虚影。
+- 连续 3 秒补不上未供料虚影时弹窗列出缺少的矿机与数量，确认后自动关闭该开关，不再无声空转。
+- 「矿机数量」列间距收紧：每格 32→26、列宽 76→52，两枚图标挨得更近；按钮文案按宽度自适应，长文案不再被截断。
+
+### English
+
+- Placement now counts planet stock: items in storage boxes and planet logistics stations are available and moved into the mecha before a prebuild is created. Reserved logistics slots and assembler contents stay untouched; before this, a stocked tower was treated as an empty inventory.
+- The equipment-row toggle becomes **Go to unfinished miners** and runs the whole loop: fund white ghosts, turn them green, walk to the nearest green one so drones finish it, then check white ghosts again when no green is left.
+- If nothing can be funded for three seconds, a dialog lists the missing machines and counts, and switches the option off after confirmation instead of idling silently.
+- The miner-count column is tighter (32→26 per slot, 76→52 wide), and button captions shrink to fit instead of clipping.
+
+
+## 未发布 / Unreleased
+
+> 2026-12-13 注：本节内容实际随 0.3.0 包一起发布，保留原文不改编号。
+
+### 中文
+
+- 新增「启用大矿机矿点复用」（默认开）：单点和批量仅在有合法双机方案时铺设。先比总绑定点次，同分比共享矿点；没有最低共享门槛。矿簇已有或待建大矿机达到两台时跳过。
+- 单点复用时，光标只用来选矿簇；两台位置和朝向独立搜索。允许等待更久，也可以取消。
+- 本次目标里可安全替换的孤立单台先预验双机再重排，保住原覆盖；受保护的单台只补不拆。第二台施工复验失败时，撤回本轮可撤销的预建，不把单台记为成功。
+- 复用模式下不再补铺小矿机；批量进度新增「成对 / 单台 / 重排」计数。
+- 新增「大矿机自动调整至300%」（默认开）：本模组新铺设的大矿机按 300% 速度运行。耗电沿用原版平方公式，300% 即 9 倍；只写本模组新排的设备，手摆的和以前排的不动；库存不足排的未供料虚影在建设无人机完工时补写。
+- 面板设备与矿种联动：点萃取站自动勾选原油，点原油切回萃取站；点大矿机时若无固体矿勾选则全选固体矿，点任一固体矿切回大矿机。
+- 诊断日志改为默认开启，设置面板不再显示该行；需要关闭时在 cfg 里改。
+- 新增「自动前往待建造矿机」（默认关，主面板设备行最右侧开关）：开启后每 5 秒扫描当前星球未供料的采矿虚影，从机甲背包、储物箱、制造台产物、传送带任意位置、行星物流塔依次取料补足；只补料不秒建，完工交给原版无人机。补料后每秒飞向最近的已供料矿机虚影；批量铺设或单点搜索运行期间自动暂停。未供料虚影不计入铺设算法。
+- 大矿机 300% 改为星球范围规则：手动摆放的大矿机也会被调整到 300%，未供料虚影与已拆除对象不受影响。
+- 修复单点大矿机搜索中途被丢弃：手持为空（如打开面板后）不再中止任务，只有切换到别的物品才取消。
+- 「自动前往待建造矿机」不再在手持建筑或建造工具激活时给机甲下移动指令，避免打断正在进行的铺设。
+- 设置窗行序按功能重排：地基 → 掩埋 → 全球单点 → 更密小矿机 → 最低覆盖数 → 300% → 矿点复用 → 单点拆旧 → 批量拆旧 → 产量格式 → 列表行数。
+- 设置窗文案：自动地基说明移入「自动铺地基」问号；「启用更密小矿机覆盖」「启用大矿机矿点复用」补问号说明；复用项改名；移除「大矿机自动调整至300%」的问号。
+- 改名：「允许全球范围单点铺设」「大矿机自动调整至300%」「允许单点铺设拆除已有矿机」「允许批量铺设拆除已有矿机」「理论产量显示格式切换」「列表行数」「小矿机最低覆盖数」。
+- 双机搜索增加进度、被拒落点与任务丢弃日志，长时间搜索会提示「仍在进行」，不再是无声等待。
+- 新增「理论产量显示格式切换」（默认关）：理论产量默认按 K/M/G 缩写保留两位小数，勾选后显示完整数字；矿簇列表与采集器列表同时生效。
+- 矿簇列表新增「复用矿脉数」列（= 等效开采矿脉数 − 已覆盖矿脉数），大于 0 用蓝色显示，作为两台共享矿点的直接读数；主窗宽度相应加宽，气巨列表列宽同步拉开。
+- 两台逐台通过原版建造检查；第二台校验时第一台已经有真实预建碰撞体。完整配对后再触发秒建。
+- 适配 0.10.35.29659（Steam build 27202173）：地形改造去掉了 planter 计数参数，自动铺地基恢复可用。
+
+### English
+
+- New `Placement.LargeMinerReuse` (default on): only a buildable pair is placed. It maximizes total bindings, then shared veins, without a minimum shared count. Deposits with two built or pending machines are skipped.
+- Single-site placement uses the cursor to select the deposit. The search checks the two sites and rotations independently and can be cancelled.
+- Only isolated single miners at selected deposits are replaced, after both replacement sites pass preflight and preserve the old veins. Protected miners are only supplemented. If staging fails, the mod rolls back prebuilds it can still identify as its own.
+- Small miners are no longer queued by reuse; the batch progress line reports paired, single, and repaired counts.
+- New `Placement.LargeMinerSpeed300` (default on): advanced miners placed by this mod run at 300% (`MinerComponent.speed = 30000`). Power follows the vanilla squared formula, so 300% costs nine times the energy. Only new placements are written; hand-built machines and earlier runs stay at vanilla speed; unfunded ghosts are boosted when construction drones finish them.
+- Equipment and mineral rows stay in sync: choosing the Oil Extractor selects crude oil, choosing crude oil switches back to the extractor, and choosing an Advanced Mining Machine selects all solid ores while none is selected.
+- New `Display.FullTheoreticalRate` (default off): theoretical output stays abbreviated as K/M/G with two decimals until enabled, then shows the complete number in both the deposit and collector lists.
+- The deposit table gains a "reused veins" column (effective mined minus covered), shown in blue when positive, so the shared-vein count is readable at a glance; the main window and the gas table widen to fit it.
+- The second miner is checked against the first miner's real prebuild colliders. Instant construction runs only after the complete pair has passed staging.
+- Supports 0.10.35.29659 (Steam build 27202173), where `FlattenTerrainReform` dropped the planter counter, so automatic foundation works again.
+
+## 0.3.0
+
+### 中文
+
+- 气巨面板可按资源查看基础丰富度、已建采集器、满仓台数、库存／容量和每分钟理论产量；待建采集器单独计数。资源筛选只改变列表，不影响采集或「铺满赤道」。
+- 面板的小矿机密铺只由「取消密铺」按钮取消，按键和关窗不再打断。`Alt+Q` 单点铺设的取消规则不变。
+- 矿种汇总行加上深色细分隔线。README 开头新增面板和设置的实机截图。
+
+### English
+
+- The gas giant panel shows each resource's base rate, built and full collectors, storage and capacity, and theoretical output per minute. Pending collectors are counted separately. Resource filters do not change collection or **Fill equator**.
+- Panel-started dense placement can only be cancelled with the **Cancel dense placement** button. Keys and closing the panel no longer cancel it. Single-site `Alt+Q` behaviour is unchanged.
+- Mineral summaries have subtle separators. The README opens with an in-game screenshot of the panel and settings.
+
+## 0.2.0
+
+### 中文
+
+- 批量采矿面板改为固定高度，矿簇列表可按矿种展开、折叠和排序。新增汇总、矿簇编号、矿机数量和理论产量；可从明细行启动行星蓝标导航。
+- 新增「密铺当前采矿机」，空手即可给最近的固体矿簇补铺小矿机。单点密铺可选恢复符合条件的掩埋矿脉；自动地基沿用原版当前样式和颜色。
+- 批量铺设可在建造模式和行星视图切换期间使用，轨道采集器可在气巨附近的飞行视图补铺。主窗和配置窗不随视图切换自动关闭。
+- 默认 `Ctrl+Q` 打开面板，`Alt+Q` 单点铺设，`Alt+R` 旋转未接线的油站（含预建）。设置窗支持重绑和恢复默认；对同一矿簇重复触发不会重启正在进行的搜索。
+
+### English
+
+- The batch window now uses a fixed height. Fold or sort deposits by mineral and see totals, deposit numbers, miner counts, and theoretical output. Start local blue-marker navigation from a deposit row.
+- **Dense-place miners** fills the nearest solid deposit with small miners without needing a held item. Single-site dense placement can restore eligible buried veins. Automatic foundation follows the current vanilla style and color.
+- Start batches in build mode or while switching to globe view. Fill orbital collector gaps from the flight view near a gas giant. Changing views keeps the main and settings windows open.
+- Defaults are `Ctrl+Q` for the panel, `Alt+Q` for single-site placement, and `Alt+R` for disconnected Oil Extractors, including prebuilds. Rebind or restore shortcuts in settings. Repeating placement on the same deposit no longer restarts a running search.
+
 ## 0.1.0
 
 首个发布版 / Initial release.

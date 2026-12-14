@@ -54,9 +54,9 @@ internal static class OilWork
         if (site != null && site.NeedsGround)
         {
             var brush = FoundationWork.BrushFor(desc);
-            var laid = FoundationWork.TryLay(player, planet, anchor, brush, AutoMinerPlugin.FoundationType, 0, out var why);
+            var laid = FoundationWork.TryLay(player, planet, anchor, brush, out var why);
             if (!laid && brush < 10)
-                laid = FoundationWork.TryLay(player, planet, anchor, Mathf.Min(10, brush + 2), AutoMinerPlugin.FoundationType, 0, out why);
+                laid = FoundationWork.TryLay(player, planet, anchor, Mathf.Min(10, brush + 2), out why);
             if (!laid)
             {
                 AutoMinerPlugin.Note($"oil foundation not laid: well={well.id}, brush={brush}, reason={why}, cells={FoundationWork.LastCells}, sand={FoundationWork.LastSand}");
@@ -105,19 +105,29 @@ internal static class OilWork
             vein.type == EVeinType.Oil && WorldOps.Visible(planet, vein);
     }
 
+    internal static int HoveredObject(int entity, int entityProto, int ghost, int ghostProto) =>
+        entity > 0 ? (entityProto == WorldOps.Oil ? entity : 0) : ghost > 0 && ghostProto == WorldOps.Oil ? -ghost : 0;
+
+    internal static int PendingWell(PrebuildData ghost) => ghost.paramCount == 1 && ghost.parameters is { Length: > 0 }
+        ? ghost.parameters[0] : 0;
+
     internal static void Turn(Player player, PlanetData planet, int id)
     {
         var factory = planet.factory;
-        if (!WorldOps.TryObject(factory, id, out var old) || old.Proto != WorldOps.Oil ||
-            !WorldOps.TryMiner(factory, old, EMinerType.Oil, out var miner)) return;
+        if (!WorldOps.TryObject(factory, id, out var old) || old.Proto != WorldOps.Oil) return;
+        var pending = id < 0;
+        var miner = default(MinerComponent);
+        var wellId = pending ? PendingWell(factory.prebuildPool[-id]) :
+            WorldOps.TryMiner(factory, old, EMinerType.Oil, out miner) && miner.veinCount == 1 ? miner.veins[0] : 0;
         if (miner.insertTarget != 0 || WorldOps.HasConnection(factory, id))
         {
             AutoMinerPlugin.Notify("萃取站仍有连接，请先拆除相连的传送带或分拣器。", "Disconnect the extractor's belt or sorter before rotating it.");
             return;
         }
-        if (miner.veinCount != 1 || !WorldOps.TryVein(factory, miner.veins[0], out var well) || well.type != EVeinType.Oil ||
+        if (!WorldOps.TryVein(factory, wellId, out var well) || well.type != EVeinType.Oil ||
             !WorldOps.Visible(planet, well) || !WorldOps.InReach(player, old.Position))
         {
+            AutoMinerPlugin.Trace($"oil rotation: unavailable target={id}, well={wellId}, inRange={WorldOps.InReach(player, old.Position)}");
             AutoMinerPlugin.Notify("萃取站或原油井不可用，或超出建造范围。", "The extractor or its seep is unavailable or out of build range.");
             return;
         }
@@ -133,11 +143,22 @@ internal static class OilWork
         if (checkedSite == null || (checkedSite.Data.pos - old.Position).sqrMagnitude > 1e-6f ||
             Quaternion.Angle(checkedSite.Data.rot, desired) > 0.1f ||
             !WorldOps.Still(factory, old) || WorldOps.HasConnection(factory, id) ||
-            !WorldOps.TryMiner(factory, old, EMinerType.Oil, out miner) || miner.insertTarget != 0 ||
-            miner.veinCount != 1 || miner.veins[0] != well.id)
+            (pending ? PendingWell(factory.prebuildPool[-id]) != well.id :
+                !WorldOps.TryMiner(factory, old, EMinerType.Oil, out miner) || miner.insertTarget != 0 ||
+                miner.veinCount != 1 || miner.veins[0] != well.id))
         {
-            AutoMinerPlugin.Trace($"oil rotation rejected: entity={id}, well={well.id}, native={failure}");
+            AutoMinerPlugin.Trace($"oil rotation rejected: target={id}, well={well.id}, native={failure}");
             AutoMinerPlugin.Notify("旋转后的朝向不满足原版建造条件，原萃取站未改动。", "The new orientation cannot be built here. The extractor was left unchanged.");
+            return;
+        }
+        if (pending)
+        {
+            if (RotatePending(factory, old, desc, desired))
+            {
+                AutoMinerPlugin.Note($"oil rotation: prebuild={-id}, well={well.id}, funded={factory.prebuildPool[-id].itemRequired == 0}");
+                AutoMinerPlugin.Notify("原油萃取站预建已旋转 90°，供料状态不变。", "Oil Extractor prebuild rotated 90°. Its funding state is unchanged.");
+            }
+            else AutoMinerPlugin.Notify("无法刷新预建萃取站，原朝向未改动。", "The extractor prebuild could not be refreshed. Its orientation is unchanged.");
             return;
         }
         var turned = checkedSite.Data;
@@ -187,10 +208,54 @@ internal static class OilWork
             ref var saved = ref factory.factorySystem.minerPool[renewed.Miner];
             saved.costFrac = miner.costFrac;
             saved.time = miner.time;
-            if (rotated) AutoMinerPlugin.Notify("原油萃取站已按原版方向旋转 90°。", "Oil Extractor rotated by 90° in the game's rotation direction.");
+            if (rotated)
+            {
+                AutoMinerPlugin.Note($"oil rotation: entity={entity}, well={well.id}");
+                AutoMinerPlugin.Notify("原油萃取站已旋转 90°。", "Oil Extractor rotated 90°.");
+            }
             else AutoMinerPlugin.Notify("新朝向未建成，已恢复原朝向。", "The rotation could not be built; the original orientation was restored.");
             return;
         }
         AutoMinerPlugin.Notify("原版没有完成已付萃取站的重建，请检查现场。", "The game did not finish rebuilding the paid extractor. Check the site.");
     }
+
+    internal static void SetPendingRotation(ref PrebuildData ghost, Quaternion desired, int collider)
+    {
+        ghost.rot = ghost.rot2 = desired;
+        ghost.colliderId = collider;
+    }
+
+    private static bool RotatePending(PlanetFactory factory, WorldOps.ObjectStamp old, PrefabDesc desc, Quaternion desired)
+    {
+        var physics = factory.planet.physics;
+        var gpu = GameMain.gpuiManager;
+        var id = -old.Id;
+        if (physics == null || gpu == null || gpu.activeFactory != factory || old.ModelHandle <= 0 || old.Collider <= 0 ||
+            desc.colliders is not { Length: > 0 } || !WorldOps.Still(factory, old)) return false;
+        var newColliders = 0;
+        try
+        {
+            foreach (var shape in desc.colliders)
+            {
+                var next = physics.AddColliderData(shape.BindToObject(id, newColliders, EObjectType.Prebuild, old.Position, desired));
+                if (next <= 0) return false;
+                newColliders = next;
+            }
+            // Updating the stock prebuild renderer retains the paid/unpaid bit.
+            // Keep the same ID, drone references, warning and oil parameters.
+            gpu.AlterPrebuildModel(old.Model, old.ModelHandle, id, old.Position, desired);
+            SetPendingRotation(ref factory.prebuildPool[id], desired, newColliders);
+            newColliders = 0;
+            physics.RemoveLinkedColliderData(old.Collider);
+            return true;
+        }
+        finally
+        {
+            if (newColliders > 0) physics.RemoveLinkedColliderData(newColliders);
+            physics.SetPlanetPhysicsColliderDirty();
+            physics.RefreshColliders();
+            physics.raycastLogic?.NotifyObjectRemove(EObjectType.Prebuild, id);
+        }
+    }
+
 }

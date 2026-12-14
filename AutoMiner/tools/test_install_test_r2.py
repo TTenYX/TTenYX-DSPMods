@@ -19,7 +19,7 @@ spec.loader.exec_module(r2)
 RECORD = ('- name: Another-Plugin\r\n  enabled: false\r\n'
           '- manifestVersion: 1\r\n  name: TTenYX-AutoMiner\r\n  displayName: AutoMiner\r\n'
           '  authorName: TTenYX\r\n  installMode: managed\r\n'
-          '  description: >-\r\n    R2 fixture\r\n  versionNumber:\r\n    major: 0\r\n    minor: 1\r\n    patch: 0\r\n'
+          f'  description: >-\r\n    R2 fixture\r\n  versionNumber:\r\n    major: {r2.RECORD_VERSION["major"]}\r\n    minor: {r2.RECORD_VERSION["minor"]}\r\n    patch: {r2.RECORD_VERSION["patch"]}\r\n'
           '  dependencies:\r\n    - xiaoye97-BepInEx-5.4.17\r\n  enabled: true\r\n').encode()
 
 
@@ -39,7 +39,7 @@ class InstallerTests(unittest.TestCase):
         self.other_version.parent.mkdir(parents=True)
         self.other_version.write_bytes(b'keep this other cache version')
         self.zip = self.appdata / 'AutoMiner build.zip'
-        self.files = {'manifest.json': json.dumps({'name': 'AutoMiner', 'version_number': '0.1.0',
+        self.files = {'manifest.json': json.dumps({'name': 'AutoMiner', 'version_number': r2.VERSION,
                                                    'dependencies': [r2.DEP]}).encode(),
                       'icon.png': b'\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR' + (256).to_bytes(4, 'big') * 2,
                       'README.md': b'# AutoMiner', 'CHANGELOG.md': b'# Changes', r2.DLL: b'MZ synthetic assembly'}
@@ -68,6 +68,11 @@ class InstallerTests(unittest.TestCase):
         assets.mkdir(parents=True)
         package = tools / 'package.py'
         package.write_bytes(SCRIPT.with_name('package.py').read_bytes())
+        screenshot = b'fixture for the repository screenshot'
+        preview = root / 'assets' / 'autominer-ui.png'
+        preview.parent.mkdir()
+        preview.write_bytes(screenshot)
+        self.files['README.md'] += b'\n\n![Screenshot](assets/autominer-ui.png)\n'
         for name, data in self.files.items():
             target = assets / name if name == r2.DLL else root / name
             if name == 'manifest.json':
@@ -77,6 +82,9 @@ class InstallerTests(unittest.TestCase):
         built = subprocess.run([sys.executable, '-B', str(package), str(self.zip)],
                                check=True, capture_output=True, text=True)
         self.pin = built.stdout.split()[1]
+        with zipfile.ZipFile(self.zip) as archive:
+            self.assertEqual(screenshot, archive.read('assets/autominer-ui.png'))
+            self.assertEqual(self.files['README.md'], archive.read('README.md'))
         env = {**os.environ, 'APPDATA': str(self.appdata)}
         args = [sys.executable, '-B', str(SCRIPT), str(self.zip), '--expected-sha256', self.pin]
         plan = subprocess.run(args, env=env, check=True, capture_output=True, text=True)
@@ -84,7 +92,7 @@ class InstallerTests(unittest.TestCase):
         missing = subprocess.run([*args, '--verify-only'], env=env, capture_output=True, text=True)
         self.assertEqual(1, missing.returncode, missing.stderr)
         self.assertFalse(self.layout.backups.exists())
-        self.invoke()  # Fixture instance only, with deterministic process guard.
+        r2.run(self.zip, self.pin, self.layout, 'apply', lambda: None)  # Fixture with the real packager's output.
         verified = subprocess.run([*args, '--verify-only'], env=env, check=True, capture_output=True, text=True)
         self.assertTrue(json.loads(verified.stdout)['all_files_match_zip'])
 
@@ -151,7 +159,8 @@ class InstallerTests(unittest.TestCase):
 
     def test_reject_ineligible_records_without_edit(self):
         for record in (b'[]', RECORD + RECORD, RECORD.replace(b'managed', b'other'),
-                       RECORD.replace(b'minor: 1', b'minor: 2'), RECORD.replace(b'authorName: TTenYX', b'authorName: Other'),
+                       RECORD.replace(f'minor: {r2.RECORD_VERSION["minor"]}\r\n'.encode(), b'minor: 99999\r\n'),
+                       RECORD.replace(b'authorName: TTenYX', b'authorName: Other'),
                        RECORD.replace(b'enabled: true', b'enabled: false'), RECORD.replace(b'enabled: true', b'enabled: yes'),
                        RECORD.replace(b'enabled: true', b'enabled: "true"'), RECORD + b'  enabled: true\r\n',
                        RECORD.replace(r2.DEP.encode(), b'some-other-dependency')):

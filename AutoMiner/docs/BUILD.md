@@ -29,8 +29,10 @@ python .\AutoMiner\tools\MonoSmoke\run.py $game $core .\AutoMiner\bin\Release\ne
 
 ## 部署测试档
 
-先用 [package.py](../tools/package.py) 打包完整 ZIP，再用 r2modman「从文件安装」或 [Install-Test-R2.py](../tools/Install-Test-R2.py) 更新 TEST。脚本适用于 TEST 已有启用的 `TTenYX-AutoMiner` 受管条目时：默认只预检，`--apply` 用于关闭游戏并完全退出管理器后写入 cache 和 profile，`--verify-only` 再比较两处完整内容。`--expected-sha256` 填 ZIP 的完整哈希，不是 DLL 哈希。原 DLL 安装脚本仅留作历史参考，不用于本轮测试部署。
+先用 [package.py](../tools/package.py) 打包完整 ZIP，默认用 [Install-Test-R2.py](../tools/Install-Test-R2.py) 直写 TEST，不启动 r2modman。须已有与项目清单版本一致且启用的 `TTenYX-AutoMiner` 受管条目；脚本只刷新同版本完整包，不改 `mods.yml`。默认只预检，游戏和 R2 都退出后使用 `--apply`，再用 `--verify-only` 或 [只读 R2 核验](<../../../9.准则与参考/dsp-tools/README.md#L159-L193>) 回读。`--expected-sha256` 填 ZIP 的完整哈希，不是 DLL 哈希。
 
-写入后重新打开 r2modman，在 TEST 核对名称、版本和图标，并做一次停用、启用。检查停用后不再加载、启用后还原，同时核对启动日志中的 `build=`。未进行上述往返只能记为包结构核验，不能记为部署验收完成。
+需要界面验收时再打开 R2，确认名称、版本、图标及停用／启用往返；未打开时标记待确认。游戏启动后另外核对日志的 `build=`，不要把磁盘核验当成加载证据。
+
+本地包保留 [实机图](<../assets/autominer-ui.png>)。公开版的 [README](<../README.md#L3>) 使用固定 GitHub 提交的 HTTPS 图片直链；公开发布前按 [Thunderstore 的 Markdown 规则](https://wiki.thunderstore.io/mods/markdown-guide.md#images) 核验匿名访问和图片哈希。只把图放进 ZIP，公开 README 不会显示它。
 
 如果把铺设键改回 `Q`，请避开 AutoPlaceMiner 的同键功能。不需要安装、移除或改动 UXAssist。测试针对单人存档，未验证联机同步。技术取舍与真机测试步骤见 [设计与验收](设计与验收.md)。

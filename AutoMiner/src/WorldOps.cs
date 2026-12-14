@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AutoMiner;
 
-internal static class WorldOps
+internal static partial class WorldOps
 {
     internal const int Small = ItemProto.kVeinMinerId;
     internal const int Large = ItemProto.kAdvancedVeinMinerId;
@@ -94,6 +94,80 @@ internal static class WorldOps
     internal static bool CanQueue(Player p, Vector3 point, bool allowOutsideRange) =>
         CursorSite.HasPoint(point) && PlacementRules.CanQueue(!allowOutsideRange && InReach(p, point), allowOutsideRange, NativeReach.Available);
     internal static int Stock(Player p, int proto) => p.package.GetItemCount(proto) + (p.inhandItemId == proto ? p.inhandItemCount : 0);
+
+    // Items already on this planet but not aboard the mecha. Placement counts them
+    // so a stocked logistics tower is not treated as an empty inventory; TopUp
+    // moves what is needed into the package before the prebuild is funded.
+    internal static int PlanetStock(PlanetFactory factory, int proto)
+    {
+        var total = 0;
+        var storage = factory?.factoryStorage?.storagePool;
+        var entities = factory?.entityPool;
+        if (storage != null && entities != null)
+            for (var i = 1; i < factory.entityCursor && i < entities.Length; ++i)
+            {
+                var id = entities[i].storageId;
+                if (entities[i].id != i || id <= 0 || id >= storage.Length || entities[i].assemblerId > 0) continue;
+                var component = storage[id];
+                if (component == null || component.id != id) continue;
+                var grids = component.grids;
+                for (var g = 0; g < component.size && g < grids.Length; ++g)
+                    if (grids[g].itemId == proto && grids[g].count > 0) total += grids[g].count;
+            }
+        var transport = factory?.transport;
+        var stations = transport?.stationPool;
+        if (stations != null)
+            for (var i = 1; i < transport.stationCursor && i < stations.Length; ++i)
+            {
+                var station = stations[i];
+                if (station == null || station.id != i || station.storage == null) continue;
+                foreach (var slot in station.storage)
+                    if (slot.itemId == proto && slot.count > 0) total += slot.count;
+            }
+        return total;
+    }
+
+    // Move up to `count` items from planet storage into the mecha. Reserved
+    // logistics slots (local/remote orders) are left alone, and nothing is taken
+    // from assemblers because their inputs may be mid-recipe.
+    internal static int TopUp(Player player, PlanetFactory factory, int proto, int count)
+    {
+        if (player == null || factory == null || proto <= 0 || count <= 0) return 0;
+        var moved = 0;
+        var storage = factory.factoryStorage?.storagePool;
+        var entities = factory.entityPool;
+        if (storage != null && entities != null)
+            for (var i = 1; i < factory.entityCursor && i < entities.Length && moved < count; ++i)
+            {
+                var id = entities[i].storageId;
+                if (entities[i].id != i || id <= 0 || id >= storage.Length || entities[i].assemblerId > 0) continue;
+                var component = storage[id];
+                if (component == null || component.id != id) continue;
+                var take = Math.Min(count - moved, component.GetItemCount(proto));
+                if (take <= 0) continue;
+                var taken = component.TakeItem(proto, take, out var inc);
+                if (taken > 0) { player.TryAddItemToPackage(proto, taken, inc, false); moved += taken; }
+            }
+        var transport = factory.transport;
+        var stations = transport?.stationPool;
+        if (stations != null)
+            for (var i = 1; i < transport.stationCursor && i < stations.Length && moved < count; ++i)
+            {
+                var station = stations[i];
+                if (station == null || station.id != i || station.storage == null) continue;
+                var slots = station.storage;
+                for (var s = 0; s < slots.Length && moved < count; ++s)
+                {
+                    if (slots[s].itemId != proto || slots[s].count <= 0 || slots[s].localOrder != 0 || slots[s].remoteOrder != 0) continue;
+                    var take = Math.Min(count - moved, slots[s].count);
+                    slots[s].count -= take;
+                    if (slots[s].count <= 0) slots[s].itemId = 0;
+                    player.TryAddItemToPackage(proto, take, slots[s].inc, false);
+                    moved += take;
+                }
+            }
+        return moved;
+    }
 
     internal static bool HasConnection(PlanetFactory f, int id)
     {
@@ -278,7 +352,8 @@ internal static class WorldOps
 
     internal static int ApplyReplacement(Player player, PlanetFactory f, List<ObjectStamp> roots,
         List<ObjectStamp> removals, List<VerifiedSite> sites, int item, PlacementRules rules,
-        Func<bool> stillRequested = null, Func<bool> checkClearedSite = null)
+        Func<bool> stillRequested = null, Func<bool> checkClearedSite = null, List<DeferredBuild> deferFinish = null,
+        Func<int, VerifiedSite> prepareSite = null, Action<int, int, bool> recordGhost = null)
     {
         // Append-only requests must never receive a demolition plan (including
         // attached belts). Oil placement uses the same non-destructive path.
@@ -292,11 +367,14 @@ internal static class WorldOps
         if (oilRedeem && (sites.Count != 1 || sites[0].OreIds.Length != 1)) return 0;
         // Fund as many as the inventory and reusable bodies allow; the rest
         // become vanilla unfunded prebuilds (white ghosts) that drones fund later.
-        var stock = Stock(player, item);
+        // Reuse stages both machines before instant build. Architect gives a
+        // virtual supply; never turn a rejected virtual unit into a real refund.
+        var freeArchitect = prepareSite != null && CheatEnablerCompat.ArchitectMode;
+        var stock = freeArchitect ? sites.Count : Stock(player, item);
         var recycle = oilRedeem ? Math.Min(1, CountMatchingBodies(roots, item))
             : Math.Min(Math.Max(0, sites.Count - stock), CountMatchingBodies(roots, item));
         var funded = Math.Min(sites.Count, stock + recycle);
-        if (recycle > CountMatchingBodies(roots, item)) return 0;
+        if ((roots.Count > 0 && funded == 0) || recycle > CountMatchingBodies(roots, item)) return 0;
         var reusable = new List<ObjectStamp>(recycle);
         var retired = new HashSet<int>();
         foreach (var root in roots)
@@ -308,28 +386,45 @@ internal static class WorldOps
         }
         var created = BuildBatch.Submit(funded, Math.Min(recycle, funded), Take, CheckAfterDebit,
             index => ConsumeBuiltAsset(player, f, reusable[index], rules.AllowDistantRemoval), roots.Count != 0 ? RemoveAll : null, Place,
-            inc => player.TryAddItemToPackage(item, 1, inc, true));
+            inc => { if (!freeArchitect) player.TryAddItemToPackage(item, 1, inc, true); });
         if (created != funded || funded == sites.Count) return created;
-        // Unfunded remainder: no item is taken, construction drones pull it later.
+        // Unfunded remainder: roots may already be gone, so never run the old
+        // demolition/stock gate here. Revalidate this site in the current scene.
         for (var i = funded; i < sites.Count; ++i)
         {
-            if (!CheckState()) return i;
-            var white = sites[i].Data;
+            if (!CurrentFactory() || (i == 0 && !CheckState())) return i;
+            var site = Prepare(i);
+            if (site == null || !CanPlace(site)) return i;
+            var white = site.Data;
             white.itemRequired = 1;
             var id = SpawnPrebuild(f, white);
             if (id <= 0 || !MatchesPrebuild(f, id, white, allowUnfunded: true)) return i;
+            recordGhost?.Invoke(i, id, true);
+            MinerSpeed.Track(f, id);
             if (CheatEnablerCompat.ArchitectMode)
             {
                 // CE's architect mode funds ghosts for free; mirror that when it is on.
-                f.prebuildPool[id].itemRequired = 0;
-                Finalize(player, f, id);
+                if (deferFinish != null) deferFinish.Add(new DeferredBuild(id, white, Free: true));
+                else
+                {
+                    f.prebuildPool[id].itemRequired = 0;
+                    Finalize(player, f, id);
+                }
             }
         }
         return sites.Count;
 
+        bool CurrentFactory() => GameMain.localPlanet?.factory == f && player.factory == f;
+        VerifiedSite Prepare(int index)
+        {
+            if (prepareSite == null) return sites[index];
+            var verified = prepareSite(index);
+            if (verified != null) sites[index] = verified;
+            return verified;
+        }
         bool CheckState()
         {
-            if (GameMain.localPlanet?.factory != f || player.factory != f || (stillRequested != null && !stillRequested())) return false;
+            if (!CurrentFactory() || (stillRequested != null && !stillRequested())) return false;
             foreach (var root in roots)
                 if (rules.AllowDistantRemoval ? (root.Proto == Oil) != (item == Oil) || !CanRetireIsolated(f, root) : !CanRetireMiner(f, root)) return false;
             foreach (var target in removals)
@@ -351,7 +446,7 @@ internal static class WorldOps
             return true;
         }
         bool CheckAfterDebit() => CheckState() && (roots.Count == 0 || SameRemoval(removals, PreviewRemoval(player, f, roots, rules.AllowDistantRemoval)));
-        (bool, int) Take() => (TakeOne(player, item, out var inc), inc);
+        (bool, int) Take() => freeArchitect ? (true, 0) : (TakeOne(player, item, out var inc), inc);
         bool RemoveAll()
         {
             foreach (var old in removals)
@@ -365,23 +460,77 @@ internal static class WorldOps
         }
         BuildBatch.Result Place(int index)
         {
-            var site = sites[index];
-            if (GameMain.localPlanet?.factory != f || player.factory != f || !CanPlace(site)) return BuildBatch.Result.Rejected;
+            if (!CurrentFactory()) return BuildBatch.Result.Rejected;
+            var site = Prepare(index);
+            if (site == null || !CanPlace(site)) return BuildBatch.Result.Rejected;
             var data = site.Data;
             var id = SpawnPrebuild(f, data);
             if (id <= 0) return BuildBatch.Result.Rejected;
             if (!MatchesPrebuild(f, id, data)) return BuildBatch.Result.Uncertain;
+            recordGhost?.Invoke(index, id, false);
+            // Construction drones may fund this later; keep following it until then.
+            MinerSpeed.Track(f, id);
             // CheatEnabler finishes prebuilds only on planet arrival; finish ours
-            // now so its immediate-build setting applies to planet-wide batches.
-            if (CheatEnablerCompat.InstantBuild) Finalize(player, f, id);
+            // now or after the whole pair was successfully checked against its ghosts.
+            if (CheatEnablerCompat.InstantBuild || freeArchitect)
+            {
+                if (deferFinish != null) deferFinish.Add(new DeferredBuild(id, data, Free: false));
+                else Finalize(player, f, id);
+            }
             return BuildBatch.Result.Created;
         }
+    }
+
+    internal readonly struct DeferredBuild
+    {
+        internal readonly int Id;
+        internal readonly PrebuildData Plan;
+        internal readonly bool Free;
+        internal DeferredBuild(int id, PrebuildData plan, bool Free) => (Id, Plan, this.Free) = (id, plan, Free);
+    }
+
+    // Finish only after every site was checked with the earlier ghosts present.
+    // Vanilla BuildFinally may flatten and move veins, so it cannot run between checks.
+    internal static void FinishDeferred(Player player, PlanetFactory factory, List<DeferredBuild> queued, string kind = "small miner")
+    {
+        if (queued == null || queued.Count == 0) return;
+        var finalized = 0;
+        foreach (var entry in queued)
+        {
+            if (GameMain.localPlanet?.factory != factory || GameMain.mainPlayer != player || player.factory != factory) break;
+            if (!MatchesPrebuild(factory, entry.Id, entry.Plan, entry.Free))
+            {
+                AutoMinerPlugin.Note($"deferred miner skipped: prebuild={entry.Id}, state changed");
+                continue;
+            }
+            if (entry.Free) factory.prebuildPool[entry.Id].itemRequired = 0;
+            Finalize(player, factory, entry.Id);
+            ++finalized;
+        }
+        AutoMinerPlugin.Note($"{kind} deferred build: queued={queued.Count}, finalized={finalized}");
+    }
+
+    internal static bool HasPrebuildBuildCollider(PlanetFactory factory, int prebuildId)
+    {
+        if (prebuildId <= 0 || !TryObject(factory, -prebuildId, out var stamp)) return false;
+        var physics = factory.planet.physics;
+        var link = stamp.Collider;
+        for (var n = 0; link > 0 && n < 64; ++n)
+        {
+            var shape = physics.GetColliderData(link);
+            if (shape.idType == 0 || shape.objId != prebuildId || shape.objType != EObjectType.Prebuild) return false;
+            if (shape.isForBuild) return true;
+            link = shape.link;
+        }
+        return false;
     }
 
     private static void Finalize(Player player, PlanetFactory f, int id)
     {
         if (f.planet.factoryLoaded) f.BuildFinally(player, id);
         else f.BuildFinally(player, id, autoRefresh: false, flattenTerrain: false);
+        // The entity id is allocated by the native build and may differ from the
+        // prebuild id, so the tracked native event writes the speed instead.
     }
 
     private static bool TakeOne(Player player, int item, out int inc)

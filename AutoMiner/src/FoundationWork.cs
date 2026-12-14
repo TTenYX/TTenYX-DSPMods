@@ -11,6 +11,8 @@ internal static class FoundationWork
     private const int MaximumCells = 100;
     private delegate void LegacyFlatten(PlanetFactory factory, Vector3 center, float radius, int size, bool bury, float fade);
     private delegate void CurrentFlatten(PlanetFactory factory, Vector3 center, float radius, int size, bool bury, bool keepPlants, out int planters, float fade);
+    // 0.10.35.29659 (Steam build 27202173) dropped the planter count and kept the fade default.
+    private delegate void ModernFlatten(PlanetFactory factory, Vector3 center, float radius, int size, bool bury, bool keepPlants, float fade);
     private static readonly Action<PlanetFactory, Vector3, float, int> Flatten = BindFlatten();
     internal static bool FlattenAvailable => Flatten != null;
 
@@ -24,6 +26,13 @@ internal static class FoundationWork
         {
             var invoke = (CurrentFlatten)modern.CreateDelegate(typeof(CurrentFlatten));
             return (f, p, r, s) => invoke(f, p, r, s, false, false, out _, 3f);
+        }
+        var compact = factory.GetMethod(name, new[] { typeof(Vector3), typeof(float), typeof(int), typeof(bool),
+            typeof(bool), typeof(float) });
+        if (compact?.ReturnType == typeof(void))
+        {
+            var invoke = (ModernFlatten)compact.CreateDelegate(typeof(ModernFlatten));
+            return (f, p, r, s) => invoke(f, p, r, s, false, false, 3f);
         }
         var legacy = factory.GetMethod(name, new[] { typeof(Vector3), typeof(float), typeof(int), typeof(bool), typeof(float) });
         if (legacy?.ReturnType != typeof(void)) return null;
@@ -84,7 +93,7 @@ internal static class FoundationWork
         player.package.GetItemCount(ItemId) + (player.inhandItemId == ItemId ? player.inhandItemCount : 0);
 
     // Cost without touching the world or the inventory.
-    internal static bool Estimate(PlanetData planet, Vector3 center, int size, int type, int color,
+    internal static bool Estimate(Player player, PlanetData planet, Vector3 center, int size,
         out int cells, out int sand)
     {
         cells = sand = 0;
@@ -92,6 +101,7 @@ internal static class FoundationWork
         var aux = planet?.aux;
         var platform = factory?.platformSystem;
         if (aux == null || platform == null || platform.reformData == null) return false;
+        var (type, color) = FoundationStyle.Read(player);
         size = Mathf.Clamp(size, 3, 10);
         var points = new Vector3[size * size];
         var indices = new int[size * size];
@@ -105,15 +115,15 @@ internal static class FoundationWork
         return true;
     }
 
-    internal static bool Affordable(Player player, PlanetData planet, Vector3 center, int size, int type, int color,
+    internal static bool Affordable(Player player, PlanetData planet, Vector3 center, int size,
         out int cells, out int sand)
     {
-        if (!Estimate(planet, center, size, type, color, out cells, out sand)) return false;
+        if (!Estimate(player, planet, center, size, out cells, out sand)) return false;
         return Stock(player) >= cells && player.sandCount >= sand;
     }
 
     // Read-only preflight: exactly the cells and resources the real call would use.
-    internal static bool CanLay(Player player, PlanetData planet, Vector3 center, int size, int type, int color,
+    internal static bool CanLay(Player player, PlanetData planet, Vector3 center, int size,
         out int cells, out int sand)
     {
         cells = sand = 0;
@@ -121,6 +131,7 @@ internal static class FoundationWork
         var aux = planet?.aux;
         var platform = factory?.platformSystem;
         if (player == null || aux == null || platform == null || platform.reformData == null) return false;
+        var (type, color) = FoundationStyle.Read(player);
         size = Mathf.Clamp(size, 3, 10);
         var points = new Vector3[size * size];
         var indices = new int[size * size];
@@ -132,7 +143,7 @@ internal static class FoundationWork
         return player.sandCount - sand >= 0;
     }
 
-    internal static bool TryLay(Player player, PlanetData planet, Vector3 center, int size, int type, int color,
+    internal static bool TryLay(Player player, PlanetData planet, Vector3 center, int size,
         out string failure)
     {
         failure = null;
@@ -146,6 +157,7 @@ internal static class FoundationWork
             return false;
         }
         size = Mathf.Clamp(size, 3, 10);
+        var (type, color) = FoundationStyle.Read(player);
         platform.EnsureReformData();
         var points = new Vector3[size * size];
         var indices = new int[size * size];
@@ -182,6 +194,7 @@ internal static class FoundationWork
         }
         Pay(player, factory, cells);
         planet.physics?.RefreshColliders();
+        AutoMinerPlugin.Trace($"foundation brush used: type={type}, color={color}, cells={cells}, sand={sand}");
         return true;
     }
 

@@ -6,6 +6,11 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The in-game selftest plugin is its own assembly; do not compile it here. -->
+    <Compile Remove="SelfTest/**/*.cs" />
+    <None Remove="SelfTest/**" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="../src/**/*.cs" Link="Integration/%(RecursiveDir)%(Filename)%(Extension)" />
     <Reference Include="Assembly-CSharp" HintPath="$(DspManaged)/Assembly-CSharp.dll" />
     <Reference Include="BepInEx" HintPath="$(BepInExCore)/BepInEx.dll" />

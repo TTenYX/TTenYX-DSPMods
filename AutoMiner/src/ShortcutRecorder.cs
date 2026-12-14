@@ -9,7 +9,6 @@ namespace AutoMiner;
 // AutoMiner consumes the capture frame independently of the game's focus flag.
 internal sealed class ShortcutRecorder
 {
-    private static readonly KeyCode[] Codes = (KeyCode[])Enum.GetValues(typeof(KeyCode));
     private readonly GameObject focus;
     private readonly ConfigEntry<KeyboardShortcut>[] entries;
     private ConfigEntry<KeyboardShortcut> recording;
@@ -56,36 +55,51 @@ internal sealed class ShortcutRecorder
     internal bool Poll(bool allowed)
     {
         if (!Active) return false;
-        // Closing or clicking out discards an uncommitted chord.
-        if (!allowed || EventSystem.current?.currentSelectedGameObject != focus)
+        var events = EventSystem.current;
+        if (!allowed || events == null)
         {
             Cancel();
             return true;
         }
         if (Time.frameCount == started) return true;
-        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1))
+        if (events.currentSelectedGameObject != focus)
+        {
+            // The EventSystem can clear selection on a middle click before LateUpdate.
+            // Restore only an empty selection and only for a mouse press we can record.
+            if (events.currentSelectedGameObject == null && ShortcutInput.CaptureKey(false, ShortcutInput.Pressed) != KeyCode.None)
+                events.SetSelectedGameObject(focus);
+            else
+            {
+                Cancel();
+                return true;
+            }
+        }
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
             VFInput.UseEscape();
+            Cancel();
+            return true;
+        }
+        if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1))
+        {
             Cancel();
             return true;
         }
         if (next is KeyboardShortcut waiting)
         {
             // Save on release of the primary key; modifiers were captured on press.
-            if (!Input.GetKey(waiting.MainKey))
+            if (!ShortcutInput.IsHeld(waiting.MainKey))
             {
                 if (TryApply(recording, waiting)) Cancel();
                 else next = null;
             }
             return true;
         }
-        if (!Input.anyKeyDown) return true;
-        foreach (var key in Codes)
+        var key = ShortcutInput.CaptureKey(Input.anyKeyDown, ShortcutInput.Pressed);
+        if (key != KeyCode.None)
         {
-            if (!ShortcutInput.IsRecordable(key) || !Input.GetKeyDown(key)) continue;
-            next = ShortcutInput.FromPress(key, Input.GetKey);
+            next = ShortcutInput.FromPress(key, ShortcutInput.IsHeld);
             Message = null;
-            break;
         }
         return true;
     }

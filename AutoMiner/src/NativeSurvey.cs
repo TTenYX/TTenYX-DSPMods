@@ -27,6 +27,8 @@ internal sealed class NativeSurvey : IDisposable
     private readonly List<BuildPreviewModel> previewModels = new();
     private readonly float footprint;
     private readonly Vector3 regionLow, regionHigh;
+    private readonly PlanetData trackedScene;
+    internal ulong SceneSignature { get; private set; }
 
     private sealed class SiteTool : BuildTool_Click
     {
@@ -38,8 +40,10 @@ internal sealed class NativeSurvey : IDisposable
         }
     }
 
-    internal NativeSurvey(Player player, PlanetData planet, ItemProto item, PrefabDesc desc, BuildTool_Click handTool, Bounds origins)
+    internal NativeSurvey(Player player, PlanetData planet, ItemProto item, PrefabDesc desc, BuildTool_Click handTool, Bounds origins,
+        bool trackScene = false)
     {
+        trackedScene = trackScene ? planet : null;
         this.player = player;
         this.item = item;
         this.desc = desc;
@@ -75,6 +79,8 @@ internal sealed class NativeSurvey : IDisposable
         physics.RefreshColliders();
         cells.Clear();
         largeShapes.Clear();
+        var track = trackedScene != null;
+        var signature = 14695981039346656037UL;
         for (var chunkId = 0; chunkId < physics.colChunks.Length; ++chunkId)
         {
             var chunk = physics.colChunks[chunkId];
@@ -88,6 +94,19 @@ internal sealed class NativeSurvey : IDisposable
                     shape.pos.y + span < regionLow.y || shape.pos.y - span > regionHigh.y ||
                     shape.pos.z + span < regionLow.z || shape.pos.z - span > regionHigh.z) continue;
                 var colliderId = (chunkId << 20) | slot;
+                if (track)
+                {
+                    Add(colliderId);
+                    Add(shape.idType);
+                    Add(shape.link);
+                    AddVector(shape.pos);
+                    AddVector(shape.ext);
+                    Add(BitConverter.SingleToInt32Bits(shape.radius));
+                    Add(BitConverter.SingleToInt32Bits(shape.q.x));
+                    Add(BitConverter.SingleToInt32Bits(shape.q.y));
+                    Add(BitConverter.SingleToInt32Bits(shape.q.z));
+                    Add(BitConverter.SingleToInt32Bits(shape.q.w));
+                }
                 if (span > CellSize)
                 {
                     largeShapes.Add(colliderId);
@@ -97,6 +116,19 @@ internal sealed class NativeSurvey : IDisposable
                 if (!cells.TryGetValue(key, out var list)) cells.Add(key, list = new List<int>());
                 list.Add(colliderId);
             }
+        }
+        if (!track) return;
+        var terrain = trackedScene.data?.modData ?? trackedScene.modData;
+        Add(terrain?.Length ?? 0);
+        if (terrain != null) foreach (var value in terrain) Add(value);
+        SceneSignature = signature;
+
+        void Add(int bits) => signature = unchecked((signature ^ (uint)bits) * 1099511628211UL);
+        void AddVector(Vector3 v)
+        {
+            Add(BitConverter.SingleToInt32Bits(v.x));
+            Add(BitConverter.SingleToInt32Bits(v.y));
+            Add(BitConverter.SingleToInt32Bits(v.z));
         }
     }
 
@@ -140,7 +172,7 @@ internal sealed class NativeSurvey : IDisposable
 
     internal VerifiedSite Evaluate(SurveyPose pose, int frozenOilWell, HashSet<int> removals, HashSet<int> target,
         EVeinType type, int group, out EBuildCondition failure, int minimumNodes = 1, bool allowOutsideRange = false,
-        Vector3 cursorProbe = default, bool allowGround = false)
+        Vector3 cursorProbe = default, bool allowGround = false, bool checkLargeFootprints = false)
     {
         LastRejection = Rejection.None;
         LastNativeNodes = LastTargetNodes = 0;
@@ -185,7 +217,7 @@ internal sealed class NativeSurvey : IDisposable
             scratch.lrot = rotation;
             scratch.lrot2 = pose.Rotation2;
             scratch.tilt = pose.Tilt;
-            tool.yaw = desc.oilMiner ? YawAt(checkPoint, rotation) : 0f;
+            tool.yaw = desc.oilMiner || checkLargeFootprints ? YawAt(checkPoint, rotation) : 0f;
             tool.cursorTarget = position;
             tool.castGroundPosSnapped = position;
             tool.RefillTestSlot(item.ID);
@@ -227,7 +259,7 @@ internal sealed class NativeSurvey : IDisposable
             if (first != 0) Array.Copy(parameters, data.parameters, first);
             selected.CopyTo(data.parameters, first);
             selected.Sort();
-            return new VerifiedSite(data, selected.ToArray(), desc);
+            return new VerifiedSite(data, selected.ToArray(), desc, checkLargeFootprints);
         }
         finally
         {
@@ -302,7 +334,11 @@ internal sealed class NativeSurvey : IDisposable
         return Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
     }
 
-    internal void RefreshScene() => CaptureShapes();
+    internal void RefreshScene(bool geometryChanged = false)
+    {
+        if (geometryChanged) physics.SetPlanetPhysicsColliderDirty();
+        CaptureShapes();
+    }
     public void Dispose() => tool._Free();
 }
 
@@ -315,10 +351,11 @@ internal sealed class VerifiedSite
     internal int GroundSand;
     private readonly SolidBox[] placeShapes, builtShapes;
 
-    internal VerifiedSite(PrebuildData data, int[] oreIds, PrefabDesc desc)
+    internal VerifiedSite(PrebuildData data, int[] oreIds, PrefabDesc desc, bool checkLargeFootprints = false)
     {
         Data = data;
-        OreIds = oreIds;        var needsPairCheck = desc.veinMiner && !desc.isVeinCollector;
+        OreIds = oreIds;
+        var needsPairCheck = desc.veinMiner && (!desc.isVeinCollector || checkLargeFootprints);
         placeShapes = needsPairCheck ? Boxes(desc.buildColliders, data, false) : Array.Empty<SolidBox>();
         builtShapes = needsPairCheck ? Boxes(desc.colliders, data, true) : Array.Empty<SolidBox>();
     }
