@@ -48,14 +48,22 @@ if [ -n "$SAVE" ]; then
 fi
 
 cd "$GAME" || exit 6
-nohup ./DSPGAME.exe --doorstop-enable true --doorstop-target "$TEST/core/BepInEx.Preloader.dll" >/dev/null 2>&1 &
+./DSPGAME.exe --doorstop-enable true --doorstop-target "$TEST/core/BepInEx.Preloader.dll" >"$DIR/launch.log" 2>&1 &
 pid=$!
 echo "launched pid=$pid"
 
+misses=0
 for _ in $(seq 1 330); do
   sleep 3
   if [ -s "$DIR/selftest.log" ]; then break; fi
-  if ! tasklist 2>&1 | grep -qi dspgame; then echo "process exited early"; break; fi
+  if tasklist 2>&1 | grep -qi dspgame; then
+    misses=0
+  else
+    # A slow DLL scan can leave a gap before the window exists; only call it a
+    # crash after ten consecutive empty checks (30 s).
+    misses=$((misses + 1))
+    if [ "$misses" -ge 10 ]; then echo "process exited early"; break; fi
+  fi
 done
 
 if [ -s "$DIR/selftest.log" ]; then

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1
+
+### 中文
+
+- 修复研究科技时被判成「全屏界面」而无法批量铺设：科技树、统计面板、机甲面板不再阻止铺设；星空图、戴森球编辑器、截图模式、暂停与退出菜单仍然阻止。
+- 铺设被拒时日志会写明具体是哪种界面，便于定位。
+
+### English
+
+- Fixed batch placement being refused while the tech tree was open: the tech tree, dashboard and mecha lab no longer count as fullscreen blockers; the star map, Dyson editor, screenshot mode, pause and escape menu still do.
+- The refusal log now names the exact overlay.
+
 ## 0.4.0
 
 ### 中文

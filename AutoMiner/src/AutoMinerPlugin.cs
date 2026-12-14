@@ -14,7 +14,7 @@ namespace AutoMiner;
 public sealed class AutoMinerPlugin : BaseUnityPlugin
 {
     public const string Guid = "TTenYX.dsp.AutoMiner";
-    public const string Version = "0.4.0";
+    public const string Version = "0.4.1";
     private static AutoMinerPlugin instance;
     private ConfigEntry<KeyboardShortcut> place, turn, openPanel;
     private ConfigEntry<bool> details, allowOutsideRange, replaceExisting, replacePlanet, layFoundation, denseSmall, restoreBuried, reuseLarge, minerSpeed, fullRate, autoSupply;
@@ -393,11 +393,27 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         game != null && game.globemap != null && game.globemap.active && game.globemap.modeReady &&
         game.planetDetail != null && game.planetDetail.planet == planet;
 
+    // Only overlays that really stop the world or detach the camera block a batch.
+    // Informational windows (tech tree, dashboard, mecha lab) leave the factory
+    // running, so research no longer refuses placement.
+    internal static string OverlayBlocker(bool paused, bool fullscreenPaused, bool escMenu, bool screenshot,
+        bool milkyWay, bool starMap, bool dysonEditor, bool zScreen)
+    {
+        if (paused) return "paused";
+        if (fullscreenPaused) return "fullscreen-paused";
+        if (escMenu) return "esc-menu";
+        if (screenshot) return "screenshot-tool";
+        if (milkyWay) return "milky-way";
+        if (starMap) return "star-map";
+        if (dysonEditor) return "dyson-editor";
+        if (zScreen) return "z-screen";
+        return null;
+    }
+
     private static bool BatchOverlayOpen(UIGame game) => game == null || !game.active || !game.inited || game.gameData != GameMain.data ||
-        GameMain.isPaused || GameMain.isFullscreenPaused || game.escMenu?.active == true ||
-        game.techTree?.active == true || game.dashboard?.active == true || game.dysonEditor?.active == true ||
-        game.starmap?.active == true || game.mechaLab?.active == true || game.inZScreen || game.zScreen?.active == true ||
-        game.screenshotTool?.active == true || DSPGame.milkyWayLogic?.running == true;
+        OverlayBlocker(GameMain.isPaused, GameMain.isFullscreenPaused, game.escMenu?.active == true,
+            game.screenshotTool?.active == true, DSPGame.milkyWayLogic?.running == true, game.starmap?.active == true,
+            game.dysonEditor?.active == true, game.inZScreen || game.zScreen?.active == true) != null;
 
     private static bool BatchCanOperate(UIGame game) => Application.isFocused && UIMessageBox.activeCount == 0 &&
         !UIGridSplit.opened && !BatchOverlayOpen(game);
@@ -528,7 +544,15 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         { Refuse("已有铺设任务，请等当前任务结束。", "Another placement task is already running."); return; }
         var game = UIRoot.instance?.uiGame;
         if (BatchOverlayOpen(game))
-        { Refuse("请退出全屏界面后再批量铺设。", "Close the fullscreen interface before batch placement."); return; }
+        {
+            var blocker = game == null ? "no-ui" : OverlayBlocker(GameMain.isPaused, GameMain.isFullscreenPaused,
+                game.escMenu?.active == true, game.screenshotTool?.active == true, DSPGame.milkyWayLogic?.running == true,
+                game.starmap?.active == true, game.dysonEditor?.active == true,
+                game.inZScreen || game.zScreen?.active == true) ?? "ui-inactive";
+            Note($"batch refused: overlay={blocker}");
+            Refuse("请退出全屏界面后再批量铺设。", "Close the fullscreen interface before batch placement.");
+            return;
+        }
         if (UIMessageBox.activeCount != 0 || UIGridSplit.opened) return;
         if (!Application.isFocused) { Refuse("请先让游戏窗口获得焦点。", "Focus the game window first."); return; }
         FoundationWork.ResetWarn();

@@ -43,6 +43,7 @@ internal static partial class Program
             CheckDepositList();
             CheckCollectorResources();
             CheckBatch();
+            CheckOverlayPolicy();
             CheckCoverage();
             CheckSearch();
             CheckLayout();
@@ -100,9 +101,10 @@ internal static partial class Program
         Expect(click.Contains("BatchWorld") && click.Contains("BatchCanOperate") &&
             !click.Any(n => n is "GlobeReady" or "LocalGround" or "viewMode" or "readyToBuild"),
             "Batch placement validates the live local factory, not the camera transition or the player's build command");
-        Expect(new[] { "techTree", "dashboard", "dysonEditor", "mechaLab", "starmap" }.All(overlay.Contains) &&
-            !overlay.Any(n => n is "globemap" or "viewMode" or "cmd" or "readyToBuild"),
-            "Fullscreen overlays block placement, and the globe or construction command cannot masquerade as fullscreen");
+        Expect(overlay.Contains("OverlayBlocker") &&
+            new[] { "escMenu", "screenshotTool", "starmap", "dysonEditor", "zScreen" }.All(overlay.Contains) &&
+            !overlay.Any(n => n is "techTree" or "dashboard" or "mechaLab" or "globemap" or "viewMode" or "cmd" or "readyToBuild"),
+            "Only true blockers reach OverlayBlocker; research windows and the globe cannot block placement");
         var refresh = Refs("UpdatePlanetBatch");
         Expect(refresh.Contains("Due") && refresh.Contains("Set") && !refresh.Contains("BatchContext") &&
             Refs("StartPlanetBatch", 2).Contains("BatchContext"), "Idle panel sampling never replaces live click-time authorization");
@@ -544,6 +546,29 @@ internal static partial class Program
     }
 
     private static (NV, NV) PoseKey(Prospect p) => (p.Pose.Up, p.Pose.Forward);
+
+    // Research and other informational windows must not block a batch; only
+    // paused/modal states and fullscreen modes that detach the world do.
+    private static void CheckOverlayPolicy()
+    {
+        Expect(AutoMinerPlugin.OverlayBlocker(false, false, false, false, false, false, false, false) == null,
+            "A running game with no overlay has no blocker");
+        foreach (var (args, name) in new (bool[], string)[]
+                 {
+                     (new[] { true, false, false, false, false, false, false, false }, "paused"),
+                     (new[] { false, true, false, false, false, false, false, false }, "fullscreen-paused"),
+                     (new[] { false, false, true, false, false, false, false, false }, "esc-menu"),
+                     (new[] { false, false, false, true, false, false, false, false }, "screenshot-tool"),
+                     (new[] { false, false, false, false, true, false, false, false }, "milky-way"),
+                     (new[] { false, false, false, false, false, true, false, false }, "star-map"),
+                     (new[] { false, false, false, false, false, false, true, false }, "dyson-editor"),
+                     (new[] { false, false, false, false, false, false, false, true }, "z-screen"),
+                 })
+            Expect(AutoMinerPlugin.OverlayBlocker(args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7]) == name,
+                $"Overlay blocker names {name}");
+        Expect(AutoMinerPlugin.OverlayBlocker(false, false, true, false, false, false, false, false) == "esc-menu",
+            "Escape menu still blocks");
+    }
 
     private static void CheckLayout()
     {

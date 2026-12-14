@@ -148,7 +148,13 @@ namespace AutoMiner.SelfTest
             var before = (int)Invoke(stockType, "Stock", new object[] { player, LargeProto });
             var moved = (int)Invoke(stockType, "TopUp", new object[] { player, factory, LargeProto, 2 });
             var after = (int)Invoke(stockType, "Stock", new object[] { player, LargeProto });
-            Record("planet stock", stock == 3 && moved == 2 && after - before == 2, $"stock={stock} moved={moved} package {before}->{after}");
+            var left = (int)Invoke(stockType, "PlanetStock", new object[] { factory, LargeProto });
+            // A full mecha must refuse the move and leave the box untouched
+            // instead of silently dropping the items.
+            var filled = after - before == 2 && left == 1;
+            var refused = after == before && left == 3;
+            Record("planet stock", stock == 3 && ((moved == 2 && filled) || (moved == 0 && refused)),
+                $"stock={stock} moved={moved} package {before}->{after} left={left}{(refused ? " (mecha full)" : "")}");
 
             // Every check is independent: one exception must not hide the rest,
             // so a single launch always produces a complete report.
@@ -343,10 +349,10 @@ namespace AutoMiner.SelfTest
                 supply.Value = true;
                 var supplyType = ResolveType("AutoMiner.PrebuildSupply");
                 supplyType.GetField("shortfallSince", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, Time.unscaledTime - 5f);
-                supplyType.GetField("nextSupply", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, 0f);
-                supplyType.GetField("nextFlight", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, 0f);
-                var tick = supplyType.GetMethod("Tick", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-                tick?.Invoke(null, new object[] { player, factory.planet, false });
+                // Call the shortfall report directly: with stock available Tick would
+                // fund the ghost first and no dialog would be due.
+                var shortfall = supplyType.GetMethod("Shortfall", BindingFlags.NonPublic | BindingFlags.Static);
+                shortfall?.Invoke(null, new object[] { player, factory, Time.unscaledTime });
                 var box = UIMessageBox.TopMessage();
                 var body = box?.m_MessageText;
                 var shown = body != null && body.text != null && body.text.Contains("缺少");
@@ -385,10 +391,8 @@ namespace AutoMiner.SelfTest
                     .GetProperty("AutoSupplyEnabled", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
                 var type = ResolveType("AutoMiner.PrebuildSupply");
                 type.GetField("shortfallSince", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, Time.unscaledTime - 5f);
-                type.GetField("nextSupply", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, 0f);
-                type.GetField("nextFlight", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, 0f);
-                type.GetMethod("Tick", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
-                    ?.Invoke(null, new object[] { GameMain.mainPlayer, GameMain.data.localLoadedPlanetFactory.planet, false });
+                type.GetMethod("Shortfall", BindingFlags.NonPublic | BindingFlags.Static)
+                    ?.Invoke(null, new object[] { GameMain.mainPlayer, GameMain.data.localLoadedPlanetFactory, Time.unscaledTime });
                 captureShot = true;
                 captureFrames = 0;
                 return;

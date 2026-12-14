@@ -143,10 +143,22 @@ internal static partial class WorldOps
                 if (entities[i].id != i || id <= 0 || id >= storage.Length || entities[i].assemblerId > 0) continue;
                 var component = storage[id];
                 if (component == null || component.id != id) continue;
-                var take = Math.Min(count - moved, component.GetItemCount(proto));
-                if (take <= 0) continue;
-                var taken = component.TakeItem(proto, take, out var inc);
-                if (taken > 0) { player.TryAddItemToPackage(proto, taken, inc, false); moved += taken; }
+                while (moved < count && component.GetItemCount(proto) > 0)
+                {
+                    var taken = component.TakeItem(proto, 1, out var inc);
+                    if (taken <= 0) break;
+                    // TryAddItemToPackage overflows into the delivery package and
+                    // still reports the hand count, so verify the mecha package
+                    // itself grew. Never swallow stock when it cannot.
+                    var before = player.package.GetItemCount(proto);
+                    player.TryAddItemToPackage(proto, 1, inc, false);
+                    if (player.package.GetItemCount(proto) == before)
+                    {
+                        component.AddItem(proto, 1, inc, out _);
+                        return moved;
+                    }
+                    moved++;
+                }
             }
         var transport = factory.transport;
         var stations = transport?.stationPool;
@@ -162,8 +174,16 @@ internal static partial class WorldOps
                     var take = Math.Min(count - moved, slots[s].count);
                     slots[s].count -= take;
                     if (slots[s].count <= 0) slots[s].itemId = 0;
+                    var before = player.package.GetItemCount(proto);
                     player.TryAddItemToPackage(proto, take, slots[s].inc, false);
-                    moved += take;
+                    var added = player.package.GetItemCount(proto) - before;
+                    if (added < take)
+                    {
+                        // Refund the part the mecha refused.
+                        var back = take - added;
+                        slots[s].itemId = proto; slots[s].count += back;
+                    }
+                    moved += added;
                 }
             }
         return moved;
