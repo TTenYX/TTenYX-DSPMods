@@ -74,3 +74,12 @@
 ## 2026-12-07｜1.0.0 发布
 
 源码提交 `0415880`，标签 `SorterReverser-v1.0.0`，GitHub Release 与 Thunderstore 1.0.0 均已上线；包 SHA-256 `186071b3…`，包内 DLL `ce191311…`。本模块文档同目录的[发布记录](<logs/2026-12-07-release-1.0.0.md>)保存三方哈希核验、R2 导入路径与已知限制；发布台账见 `9.准则与参考/MOD-发布台账.md`。
+
+## 2026-12-15｜1.0.1–1.0.4：29659 适配、确认即清空、按钮取色与实机自测
+
+- **1.0.1**：适配游戏 0.10.35.29659（`VerifiedGameBuild` / `VerifiedAssemblySha256` 闸门）。
+- **1.0.2 → 1.0.3（确认即清空）**：按用户定稿，反转不再等待安全点——确认成功即删除该分拣器手持货物与增产点数（不退回容器），保留筛选 / 等级 / 其他设置；移除 10 秒超时与 `DiscardHeldCargoOnReverse` 配置。确认框在手持 N 件时显示 N 件；失败或回滚仍恢复手持货物与动画。1.0.3 随 8 个 MOD 补丁位 +1 批次一起发布。
+- **1.0.4（按钮外观）**：底色改为直接复制原版「设置过滤器」的 `Image.color`（#3D8BA6），悬停改为与 DSP 原版一致的变亮（×1.12），按下略深（×0.92）；不再手写亮蓝。
+- **实机自测**：TEST 档 `run-test-profile.py` PASS，`SUMMARY PASS=41 FAIL=0`（live_pass=23），含丢弃确认文案、丢弃后故障回滚、筛选保留与立即反转断言；报告 `artifacts/selftest-20261215-1.0.4.log`，存档清单前后不变。
+- **发布**：Thunderstore 1.0.4 已上线（包 SHA-256 `112cc68f…`，DLL `97251707…`）；1.0.3 也已发布。本轮 8 个 MOD 一同上传（AutoMiner 0.4.3 / ControlPanelPlus 1.2.1 / DarkFogWorkshop 1.1.5 / SmartWarningIcons 1.2.2 / IconFix 1.0.2 / BpFieldDragSort 0.1.2 / TextBoost 0.0.3）并部署到 R2 TEST。GitHub 提交 `6b2f37c` → `4a218f7` → `4d742b0`。
+- 详见 `问题反馈/发布记录-Thunderstore-GitHub-R2部署-2026-12-15.md` 与 `问题反馈/已发布MOD审计-2026-12-15.md` §12。

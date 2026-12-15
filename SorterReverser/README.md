@@ -2,7 +2,7 @@
 
 在单人游戏中，打开一台**已建成**分拣器的详情面板，点击名称右侧的「反转」标签按钮（环形箭头图标），在弹窗里确认。取货与放货互换，仍使用原来的建筑槽口、传送带落点和筛选条件；不拆除分拣器，也不反转传送带。
 
-- 按钮常态为亮蓝色，鼠标移上去变暗；点击弹出确认框，按 Esc 或「取消」不会改变任何连接。
+- 按钮底色与「设置过滤器」相同，鼠标移上去变亮、按下略深；点击弹出确认框，按 Esc 或「取消」不会改变任何连接。
 - 确认后立即反转：分拣器手里已抓取的货物与增产点数会被**直接清空删除**（不会退回背包或任何容器），筛选条件、等级与其他设置保留；不再等待搬运。
 - 反转作为一次原子事务执行：连接、姿态、供电、碰撞与渲染状态一起更新，失败会回滚；只有确认成功的一笔才清空手持货，失败或回滚会原样恢复。
 
@@ -24,7 +24,7 @@
 
 In single-player, open a built sorter's details panel and click the **Flip** tag button (circular-arrow icon) next to its name, then confirm. Pickup and drop-off swap while the original building ports, belt positions and filter stay unchanged. The sorter is not dismantled and belts are not reversed.
 
-- The button is vivid blue and darkens on hover. Cancelling or pressing Esc changes nothing.
+- The button uses the same tint as the stock filter tag, brightens on hover and darkens slightly when pressed. Cancelling or pressing Esc changes nothing.
 - Confirming now reverses immediately: cargo and proliferation points already held by the sorter are permanently deleted (not returned to the mech or any container). The filter, grade and other settings stay unchanged; there is no wait anymore.
 - The reversal is atomic: connections, poses, power, collision and rendering update together and roll back on failure. Only a successful confirmation clears the hand; a failure or rollback restores it exactly.
 
