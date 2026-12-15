@@ -41,8 +41,8 @@
  "DarkFogWorkshop": {
   "version": "1.1.5",
   "zip": "DarkFogWorkshop\\dist\\TTenYX-DarkFogWorkshop-1.1.5.zip",
-  "bytes": 149474,
-  "sha256": "8841bed279832b9d528d98ab9b82fd9f1e75219809efca4fa611062a25cdbad4",
+  "bytes": 149466,
+  "sha256": "64e03ad9e9d3b2989aa8cc6b60e76717872b27b68c82f055fc62549e3ecc63ee",
   "entries": [
    "DarkFogWorkshop.dll",
    "manifest.json",
