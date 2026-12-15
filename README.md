@@ -9,14 +9,14 @@
 
 | Mod | 说明 | 版本 |
 |---|---|---|
-| [AutoMiner](AutoMiner/) | 单点/全星批量铺矿，原油萃取站旋转，自动补料与自动飞行 | v0.4.2 |
-| [SorterReverser](SorterReverser/) | 已建成分拣器原地反转，保留槽口、落点与筛选 | v1.0.1 |
-| [ControlPanelPlus](ControlPanelPlus/) | 物流总控面板优化 —— 展开/折叠、星图定位、设置复制粘贴、筛选交集、热键、非本地取放、槽位拖放 | v1.2.0 |
-| [DarkFogWorkshop](DarkFogWorkshop/) | 黑雾工坊 —— 物流塔用科学矩阵自动产出黑雾材料 | v1.1.4 |
-| [SmartWarningIcons](SmartWarningIcons/) | 智能警告图标 —— 缺原料红标 + 产物堆砌黄标 + 可配置矿脉枯竭 | v1.2.1（线上 1.2.0） |
-| [IconFix](IconFix/) | 图标选取面板可插入「图标+名称」文本码，Shift+左键快速插入/升级 | v1.0.1（线上 1.0.0） |
-| [BpFieldDragSort](BpFieldDragSort/) | 蓝图库属性行拖动排序 | v0.1.1 |
-| [TextBoost](TextBoost/) | 设置内「文本字号放大」滑块 | v0.0.2 |
+| [AutoMiner](AutoMiner/) | 单点/全星批量铺矿，原油萃取站旋转，自动补料与自动飞行 | v0.4.3 |
+| [SorterReverser](SorterReverser/) | 已建成分拣器原地反转，保留槽口、落点与筛选 | v1.0.3 |
+| [ControlPanelPlus](ControlPanelPlus/) | 物流总控面板优化 —— 展开/折叠、星图定位、设置复制粘贴、筛选交集、热键、非本地取放、槽位拖放 | v1.2.1 |
+| [DarkFogWorkshop](DarkFogWorkshop/) | 黑雾工坊 —— 物流塔用科学矩阵自动产出黑雾材料 | v1.1.5 |
+| [SmartWarningIcons](SmartWarningIcons/) | 智能警告图标 —— 缺原料红标 + 产物堆砌黄标 + 可配置矿脉枯竭 | v1.2.2（线上 1.2.0） |
+| [IconFix](IconFix/) | 图标选取面板可插入「图标+名称」文本码，Shift+左键快速插入/升级 | v1.0.2（线上 1.0.0） |
+| [BpFieldDragSort](BpFieldDragSort/) | 蓝图库属性行拖动排序 | v0.1.2 |
+| [TextBoost](TextBoost/) | 设置内「文本字号放大」滑块 | v0.0.3 |
 | [BlueprintPasteTimer](BlueprintPasteTimer/) | 记录每次粘贴蓝图的建成耗时 | v0.1.0 |
 | [QuickLaunchDSP](QuickLaunchDSP/) | 缩短登录前的开屏固定等待 | v1.0.0 |
 | [HitchDoctor](HitchDoctor/) | 卡顿取证：帧时间、MOD/补丁耗时、GC、慢调用栈 | v0.2.0 |
