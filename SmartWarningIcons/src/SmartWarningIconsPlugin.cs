@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Reflection;
 using BepInEx;
@@ -26,7 +27,7 @@ namespace SmartWarningIcons
     {
         public const string Guid = "TTenYX.DSP.SmartWarningIcons";
         public const string Name = "SmartWarningIcons";
-        public const string Version = "1.2.0";
+        public const string Version = "1.2.2";
 
         internal static ManualLogSource Log;
         internal static string PluginDir;
@@ -36,6 +37,7 @@ namespace SmartWarningIcons
         private void Awake()
         {
             Log = Logger;
+            WarnIfBetterWarningIconsPresent();
 
             PluginDir = Path.GetDirectoryName(Info.Location);
             if (string.IsNullOrEmpty(PluginDir))
@@ -50,7 +52,42 @@ namespace SmartWarningIcons
             _harmony.PatchAll(typeof(SignIcons));
             _harmony.PatchAll(typeof(OutputPileSign));
 
-            Log.LogInfo($"{Name} {Version} loaded (GUID: {Guid})");
+            var frameEnd = AccessTools.Method(typeof(GameLogic), "OnFactoryFrameEnd");
+            var patches = frameEnd != null ? Harmony.GetPatchInfo(frameEnd) : null;
+            var hooked = false;
+            if (patches?.Postfixes != null)
+                foreach (var patch in patches.Postfixes)
+                    if (patch.owner == _harmony.Id) hooked = true;
+            if (!hooked)
+                Log.LogError("GameLogic.OnFactoryFrameEnd hook is missing; warning icons will stay vanilla.");
+            Log.LogInfo($"{Name} {Version} loaded (GUID: {Guid}); frame-end hook={(hooked ? "yes" : "NO")}; " +
+                        "incremental scan: 4096 assemblers / 512 labs / 256 miners per logic tick.");
+        }
+
+        /// <summary>Two mods on the same sign slots and icon atlas: keep only one, but make it visible in the log.</summary>
+        private static void WarnIfBetterWarningIconsPresent()
+        {
+            try
+            {
+                var infos = BepInEx.Bootstrap.Chainloader.PluginInfos;
+                if (infos == null) return;
+                foreach (var pair in infos)
+                {
+                    var meta = pair.Value?.Metadata;
+                    if (meta == null) continue;
+                    if (meta.GUID == "dev.raptor.dsp.BetterWarningIcons" ||
+                        (!string.IsNullOrEmpty(meta.Name) &&
+                         meta.Name.IndexOf("BetterWarningIcons", StringComparison.OrdinalIgnoreCase) >= 0))
+                    {
+                        Log.LogError("BetterWarningIcons is installed together with SmartWarningIcons. Both mods take over the same warning signs (25/31) and icon atlas; keep only one of them.");
+                        return;
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Log.LogWarning("Could not check for BetterWarningIcons: " + e.Message);
+            }
         }
 
         private void OnDestroy()

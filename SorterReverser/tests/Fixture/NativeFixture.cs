@@ -127,9 +127,9 @@ internal sealed class NativeFixture
 
     internal PrefabDesc? Model(int index) => index == 1 ? BoxModel : index == 2 ? MachineModel : null;
 
-    internal DetachedReversal Prepare(ReversalSettings? settings = null)
+    internal DetachedReversal Prepare(bool discardHeldCargo = false)
     {
-        if (!DetachedReversal.TryPrepare(Factory, S, Model, out var result, out string reason, settings) || result is null)
+        if (!DetachedReversal.TryPrepare(Factory, S, Model, out var result, out string reason, discardHeldCargo) || result is null)
             throw new InvalidOperationException(reason);
         return result;
     }

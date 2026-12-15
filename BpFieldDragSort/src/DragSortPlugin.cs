@@ -11,38 +11,58 @@ using UnityEngine.UI;
 
 namespace BpFieldDragSort;
 
-[BepInPlugin("TTenYX.BpFieldDragSort", "BpFieldDragSort", "0.1.0")]
+[BepInPlugin("TTenYX.BpFieldDragSort", "BpFieldDragSort", "0.1.2")]
 public sealed class BpFieldDragSortPlugin : BaseUnityPlugin
 {
     internal static ManualLogSource Log;
     private static ConfigEntry<bool> _enabled;
+    private static Harmony _harmony;
     private static readonly Dictionary<string, float> WarnSlots = new Dictionary<string, float>();
 
     public void Awake()
     {
         Log = Logger;
         _enabled = Config.Bind("General", "Enabled", true, "Enable drag-sort of blueprint properties in the Blueprint Browser.\n在蓝图库中启用蓝图属性拖动排序。");
-        if (!_enabled.Value)
+        _enabled.SettingChanged += (_, __) =>
         {
-            Log.LogInfo("disabled by config");
-            return;
-        }
+            if (_enabled.Value) Enable();
+            else Disable();
+        };
+        if (_enabled.Value) Enable();
+        else Log.LogInfo("disabled by config");
+    }
+
+    private static void Enable()
+    {
+        if (_harmony != null) return;
+        var harmony = new Harmony("TTenYX.BpFieldDragSort");
         try
         {
-            new Harmony("TTenYX.BpFieldDragSort").PatchAll(typeof(Patches));
+            harmony.PatchAll(typeof(Patches));
         }
         catch (Exception e)
         {
+            harmony.UnpatchSelf();
             Log.LogError($"Harmony install failed, mod disabled: {e}");
             return;
         }
+        _harmony = harmony;
         string mvid = typeof(BpFieldDragSortPlugin).Assembly.ManifestModule.ModuleVersionId.ToString("N");
-        Log.LogInfo($"BpFieldDragSort 0.1.0 build={mvid.Substring(0, 8)} hooks installed");
+        Log.LogInfo($"BpFieldDragSort 0.1.2 build={mvid.Substring(0, 8)} hooks installed");
+    }
+
+    private static void Disable()
+    {
+        if (_harmony == null) return;
+        try { DragSession.Shutdown(); } catch (Exception e) { Log.LogWarning("drag shutdown failed: " + e.Message); }
+        try { _harmony.UnpatchSelf(); } catch (Exception e) { Log.LogWarning("unpatch failed: " + e.Message); }
+        _harmony = null;
+        Log.LogInfo("disabled by config");
     }
 
     public void Update()
     {
-        DragSession.Tick();
+        if (_enabled != null && _enabled.Value) DragSession.Tick();
     }
 
     internal static void WarnOncePer(string key, string message)
@@ -86,6 +106,7 @@ internal static class DragSession
     private static List<UIBpFieldEntry> _order;
     private static readonly List<float> _xs = new List<float>();
     private static UIBpFieldEntry _row;
+    private static object _blueprint;
     private static int _dragIdx = -1;
     private static int _target = -1;
     private static float _grabDY;
@@ -97,6 +118,7 @@ internal static class DragSession
     private static bool _layoutMode;
     private static CanvasGroup _dragGroup;
     private static readonly HashSet<int> DiagLogged = new HashSet<int>();
+    private static readonly List<UIBpFieldEntry> StaleRows = new List<UIBpFieldEntry>();
 
     public static void OnInspectorRefresh(UIBlueprintInspector insp)
     {
@@ -179,16 +201,44 @@ internal static class DragSession
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(100f, 20f);
 
-        // No visual at all: the zone is a pure invisible hit area the player can drag from.
+        // The zone stays the hit area; the grip is a visual child so it can brighten on hover
+        // without changing what the pointer actually grabs.
         var blocker = go.AddComponent<Image>();
         blocker.color = new Color(1f, 1f, 1f, 0f);
         blocker.raycastTarget = true;
 
+        Image plate = AddVisual(go.transform, "plate", new Vector2(22f, 20f), Vector2.zero,
+            new Color(0.10f, 0.12f, 0.16f, 0.45f));
+        Image[] bars = new Image[3];
+        for (int i = 0; i < bars.Length; i++)
+        {
+            bars[i] = AddVisual(go.transform, "bar" + i, new Vector2(12f, 2f),
+                new Vector2(0f, 4f - i * 4f), new Color(0.82f, 0.86f, 0.92f, 0.62f));
+        }
+
         var mono = go.AddComponent<DragHandleMono>();
         mono.Row = row;
+        mono.Plate = plate;
+        mono.Bars = bars;
         go.SetActive(false);
         PositionHandle(row, rt);
         return go;
+    }
+
+    private static Image AddVisual(Transform parent, string name, Vector2 size, Vector2 position, Color color)
+    {
+        var child = new GameObject(name, typeof(RectTransform), typeof(Image));
+        child.transform.SetParent(parent, false);
+        var rect = (RectTransform)child.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+        var image = child.GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
     }
 
     /// <summary>
@@ -236,6 +286,7 @@ internal static class DragSession
             return;
         }
         _insp = insp;
+        _blueprint = insp.blueprint;
         _order = rows;
         _row = row;
         _dragIdx = idx;
@@ -291,6 +342,11 @@ internal static class DragSession
         RestoreRowAlpha();
         try
         {
+            if (!ContextValid())
+            {
+                SnapBack();
+                return;
+            }
             ApplyOrder();
         }
         catch (Exception e)
@@ -298,9 +354,30 @@ internal static class DragSession
             BpFieldDragSortPlugin.WarnOncePer("apply", $"apply order failed: {e}");
             SnapBack();
         }
+        finally
+        {
+            ClearSession();
+        }
+    }
+
+    private static bool ContextValid()
+    {
+        if (_insp == null || _order == null || _blueprint == null) return false;
+        if (!_insp.active || !ReferenceEquals(_insp.blueprint, _blueprint)) return false;
+        for (int i = 0; i < _order.Count; i++)
+        {
+            UIBpFieldEntry row = _order[i];
+            if (row == null || row.rt == null || !row.active) return false;
+        }
+        return true;
+    }
+
+    private static void ClearSession()
+    {
         _order = null;
         _row = null;
         _insp = null;
+        _blueprint = null;
     }
 
     private static void RestoreRowAlpha()
@@ -341,7 +418,8 @@ internal static class DragSession
         {
             return;
         }
-        if (_row == null || _insp == null || !_insp.active || _order == null)
+        if (_row == null || _insp == null || !_insp.active || _order == null ||
+            !ReferenceEquals(_insp.blueprint, _blueprint))
         {
             Cancel();
             return;
@@ -352,6 +430,7 @@ internal static class DragSession
 
     private static void UpdateHandleVisibility()
     {
+        PruneHandles();
         foreach (var kv in Handles)
         {
             var row = kv.Key;
@@ -380,9 +459,35 @@ internal static class DragSession
     {
         _dragging = false;
         RestoreRowAlpha();
-        _order = null;
-        _row = null;
-        _insp = null;
+        ClearSession();
+    }
+
+    internal static void Shutdown()
+    {
+        Cancel();
+        foreach (var kv in Handles)
+        {
+            if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value);
+        }
+        Handles.Clear();
+        StaleRows.Clear();
+    }
+
+    private static void PruneHandles()
+    {
+        StaleRows.Clear();
+        foreach (var kv in Handles)
+        {
+            if (kv.Key == null || kv.Value == null) StaleRows.Add(kv.Key);
+        }
+        if (StaleRows.Count == 0) return;
+        var keep = new Dictionary<UIBpFieldEntry, GameObject>();
+        foreach (var kv in Handles)
+        {
+            if (kv.Key != null && kv.Value != null) keep[kv.Key] = kv.Value;
+        }
+        Handles.Clear();
+        foreach (var kv in keep) Handles[kv.Key] = kv.Value;
     }
 
     private static void AutoScroll()
@@ -567,12 +672,21 @@ internal static class DragSession
 
 }
 
-public sealed class DragHandleMono : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public sealed class DragHandleMono : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
+    IPointerEnterHandler, IPointerExitHandler
 {
     public UIBpFieldEntry Row;
+    public Image Plate;
+    public Image[] Bars;
+
+    private static readonly Color PlateNormal = new Color(0.10f, 0.12f, 0.16f, 0.45f);
+    private static readonly Color PlateHot = new Color(0.16f, 0.30f, 0.42f, 0.75f);
+    private static readonly Color BarNormal = new Color(0.82f, 0.86f, 0.92f, 0.62f);
+    private static readonly Color BarHot = new Color(1f, 1f, 1f, 0.95f);
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        SetHot(true);
         DragSession.BeginDrag(Row);
     }
 
@@ -583,6 +697,27 @@ public sealed class DragHandleMono : MonoBehaviour, IBeginDragHandler, IDragHand
 
     public void OnEndDrag(PointerEventData eventData)
     {
+        SetHot(false);
         DragSession.EndDrag();
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        SetHot(true);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        SetHot(false);
+    }
+
+    private void SetHot(bool hot)
+    {
+        if (Plate != null) Plate.color = hot ? PlateHot : PlateNormal;
+        if (Bars == null) return;
+        for (int i = 0; i < Bars.Length; i++)
+        {
+            if (Bars[i] != null) Bars[i].color = hot ? BarHot : BarNormal;
+        }
     }
 }

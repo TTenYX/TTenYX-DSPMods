@@ -121,7 +121,7 @@
 #### 复用与速度
 
 - 「启用大矿机矿点复用」：每簇两台大矿机，关闭后恢复普通铺设；有限资源下会加快共享矿点消耗。
-- 「大矿机自动调整至300%」：星球范围内的大矿机按 300% 运行，耗电变为 9 倍；关闭后回到原版。
+- 「大矿机自动调整至300%」：星球范围内的大矿机按 300% 运行（含手动摆放与以前版本摆放的），耗电变为 9 倍；关闭后恢复原版速度。
 - 「启用更密小矿机覆盖」：为单点小矿机多采样并局部重排，耗时更长。
 
 #### 显示与日志
@@ -129,6 +129,12 @@
 - 「理论产量显示格式切换」：默认 K/M/G 缩写，勾选后显示完整数字。
 - 「列表行数」：4–32。
 - 「诊断日志」：默认开启，关闭请在 cfg 的 `Diagnostics.Log` 里改。
+
+#### 已知副作用
+
+- 「自动前往待建造矿机」首次开启时会顺带打开游戏的「全银河绿模预警」玩家偏好（用于显示未供料虚影，随存档保存）；关闭本模组不会自动还原该偏好。
+- 装了 CheatEnabler 且开启「建筑师模式」时，铺设不扣设备材料、也不认星球存货（跟随 CE 的免费建造语义）；关掉 CE 后已铺设备保留。
+- 0.4.1 起科技树/统计面板/机甲面板不再阻止**批量施工**，但 `Ctrl+Q` 打开面板与单点铺设仍受原版全屏界面限制：先开面板再研究可以，研究时打不开面板。
 
 ## English
 
@@ -247,7 +253,7 @@ The rightmost toggle on the equipment row (off by default) merges funding and wa
 #### Reuse and speed
 
 - **Enable advanced-miner vein reuse**: two advanced miners per deposit; turning it off restores ordinary placement, and finite resources deplete the shared veins faster.
-- **Boost new advanced miners to 300%**: planet-wide, nine times the energy; turning it off returns everything to vanilla.
+- **Boost advanced miners to 300%**: planet-wide, including hand-built and previously placed miners, nine times the energy; turning it off restores vanilla speed.
 - **Denser small-miner coverage**: more sampling and local repacking, slower.
 
 #### Display and logging
@@ -255,6 +261,12 @@ The rightmost toggle on the equipment row (off by default) merges funding and wa
 - **Switch the theoretical rate format**: K/M/G by default, full numbers when enabled.
 - **List rows**: 4–32.
 - **Diagnostic logging**: on by default; disable it in the cfg at `Diagnostics.Log`.
+
+#### Known side effects
+
+- Enabling "go to unfinished miners" also turns on the game's galaxy-wide green prebuild warning preference (used to show unfunded ghosts; it is saved with the game). Disabling this mod does not revert that preference.
+- With CheatEnabler's Architect Mode on, placement does not consume items or planet stock (CE's free-build semantics); the placed buildings stay after CE is turned off.
+- Since 0.4.1 the tech tree/dashboard/mecha lab no longer block **batch execution**, but `Ctrl+Q` and single-site placement still respect the vanilla fullscreen guard: open the panel first, then research.
 
 ## 适用版本 / Compatibility
 

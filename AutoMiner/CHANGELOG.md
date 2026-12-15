@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.3
+
+- 发布版本：包含下方 0.4.2 的全部修复；本版本无额外代码改动。
+
+## 0.4.2
+
+### 中文
+
+- 修复：关闭「大矿机自动调整至300%」后，本模组调整过的大矿机（含手摆、以前版本排的、旧存档里的）会恢复原版 100% 速度；此前只停止写入，速度会永久停在 300%、耗电 9 倍。
+- 配置说明与 README 改为与行为一致：该选项是星球范围规则，关闭即恢复原版；不再写「只影响新排设备」。
+- 文档：补充已知副作用——自动补料会打开全银河绿模预警偏好、CE 建筑师模式下免费铺、科技树放行只针对批量施工。
+- 修复：自动补料把白模标记为已供料后，按原版无人机补料流程刷新警告、通知与模型状态（`DeterminePrebuildWarning` → `NotifyPrebuildChange` → `AlterPrebuildModelState`），绿模立即更新，不再需要重进星球或重建。
+- 修复：自动飞向已供料绿模时不再覆盖玩家自己下达的移动/采集/建造指令；检测到玩家指令时只暂停飞行，不会触发「自动建造暂停」弹窗。飞往同一目标途中也不再每秒重发移动指令。
+- 修复：轨道采集器的赤道目标间距改用原版采集器分支的阈值（225 = 15 m），不再误用恒星站的 14297（119.6 m），小气巨不再被误判「放不下 40 台」。
+- 修复：断料暂停弹窗只弹一次（恢复补料、换星球或重新开启选项前不再每 3 秒重弹），文案跟随游戏语言；补料后注册建造目标失败时会把虚影退回未供料状态，材料不会白花。
+
+### English
+
+- Fixed: turning off "Boost advanced miners to 300%" now restores every advanced miner this mod raised (hand-built, previously placed, or carried in old saves) to vanilla 100% speed. Before, it only stopped writing and the 300% speed (9x power) persisted forever.
+- The config description and README now match the planet-wide rule and the revert behaviour.
+
 ## 0.4.1
 
 ### 中文

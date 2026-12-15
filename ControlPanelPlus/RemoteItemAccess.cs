@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 
 namespace ControlPanelPlus
@@ -18,7 +19,7 @@ namespace ControlPanelPlus
     /// </summary>
     public static class RemoteItemAccess
     {
-        private static int _scope;
+        private static readonly List<object> ScopeStack = new List<object>();
 
         public static bool FeatureEnabled
         {
@@ -30,21 +31,26 @@ namespace ControlPanelPlus
             }
         }
 
-        public static bool ForceLocal => _scope > 0;
-
-        public static void BeginScope()
+        /// <summary>Only the panel instance that started the guarded action gets isLocal forced.</summary>
+        public static bool ForcesLocal(object instance)
         {
-            if (FeatureEnabled) _scope++;
+            return ScopeStack.Count > 0 && instance != null && ReferenceEquals(ScopeStack[ScopeStack.Count - 1], instance);
+        }
+
+        public static void BeginScope(object instance)
+        {
+            if (!FeatureEnabled) return;
+            ScopeStack.Add(instance);
         }
 
         public static void EndScope()
         {
-            if (_scope > 0) _scope--;
+            if (ScopeStack.Count > 0) ScopeStack.RemoveAt(ScopeStack.Count - 1);
         }
 
         public static void ResetScope()
         {
-            _scope = 0;
+            ScopeStack.Clear();
         }
     }
 
@@ -52,9 +58,9 @@ namespace ControlPanelPlus
     internal static class StationStorageMouseDownScopePatch
     {
         [HarmonyPrefix]
-        public static void Prefix()
+        public static void Prefix(UIControlPanelStationStorage __instance)
         {
-            RemoteItemAccess.BeginScope();
+            RemoteItemAccess.BeginScope(__instance);
         }
 
         [HarmonyFinalizer]
@@ -68,9 +74,9 @@ namespace ControlPanelPlus
     internal static class StationStorageTakeBackScopePatch
     {
         [HarmonyPrefix]
-        public static void Prefix()
+        public static void Prefix(UIControlPanelStationStorage __instance)
         {
-            RemoteItemAccess.BeginScope();
+            RemoteItemAccess.BeginScope(__instance);
         }
 
         [HarmonyFinalizer]
@@ -84,9 +90,9 @@ namespace ControlPanelPlus
     internal static class VeinCollectorProductScopePatch
     {
         [HarmonyPrefix]
-        public static void Prefix()
+        public static void Prefix(UIControlPanelVeinCollectorPanel __instance)
         {
-            RemoteItemAccess.BeginScope();
+            RemoteItemAccess.BeginScope(__instance);
         }
 
         [HarmonyFinalizer]
@@ -102,7 +108,7 @@ namespace ControlPanelPlus
         [HarmonyPrefix]
         public static bool Prefix(UIControlPanelStationStorage __instance)
         {
-            if (!Cfg.DestroyReplacedItems.Value) return true;
+            if (!Cfg.RemoteClearDestroys.Value) return true;
             if (!Cfg.Enabled.Value || !Cfg.AllowRemoteItemTransfer.Value) return true;
             if (PluginPresence.CheatEnablerInstalled) return true;
             if (__instance == null || !__instance.isStationDataValid) return true;
@@ -110,17 +116,33 @@ namespace ControlPanelPlus
             PlanetData local = GameMain.localPlanet;
             if (local != null && __instance.factory != null && __instance.factory.planet.id == local.id) return true;
             if (__instance.station.storage[__instance.index].count <= 0) return true;
-            try
-            {
-                // Destroy instead of returning the items (player = null skips the hand-back).
-                __instance.factory.transport.SetStationStorage(__instance.station.id, __instance.index, 0, 0,
-                    ELogisticStorage.None, ELogisticStorage.None, null);
-                CppLog.Debug("remote clear destroyed the items on purpose");
-            }
-            catch (Exception e)
-            {
-                CppLog.Error("remote clear destroy failed: " + e);
-            }
+
+            StationComponent station = __instance.station;
+            PlanetFactory factory = __instance.factory;
+            int index = __instance.index;
+            int count = station.storage[index].count;
+            int itemId = station.storage[index].itemId;
+            string itemName = LDB.items.Select(itemId)?.name ?? ("#" + itemId);
+            int stationId = station.id;
+            UIMessageBox.Show(
+                Lang.T("远程清空", "Remote clear"),
+                Lang.T($"将销毁 {itemName} × {count}，且无法恢复。确认销毁？",
+                       $"Destroy {itemName} x {count}? This cannot be undone."),
+                Lang.T("销毁", "Destroy"), Lang.T("取消", "Cancel"), UIMessageBox.WARNING,
+                () =>
+                {
+                    try
+                    {
+                        // Destroy instead of returning the items (player = null skips the hand-back).
+                        factory.transport.SetStationStorage(stationId, index, 0, 0,
+                            ELogisticStorage.None, ELogisticStorage.None, null);
+                        CppLog.Debug("remote clear destroyed the items after confirmation");
+                    }
+                    catch (Exception e)
+                    {
+                        CppLog.Error("remote clear destroy failed: " + e);
+                    }
+                }, null);
             return false;
         }
     }
@@ -129,9 +151,9 @@ namespace ControlPanelPlus
     internal static class StationStorageIsLocalPatch
     {
         [HarmonyPostfix]
-        public static void Postfix(ref bool __result)
+        public static void Postfix(UIControlPanelStationStorage __instance, ref bool __result)
         {
-            if (RemoteItemAccess.ForceLocal) __result = true;
+            if (RemoteItemAccess.ForcesLocal(__instance)) __result = true;
         }
     }
 
@@ -139,9 +161,9 @@ namespace ControlPanelPlus
     internal static class VeinCollectorIsLocalPatch
     {
         [HarmonyPostfix]
-        public static void Postfix(ref bool __result)
+        public static void Postfix(UIControlPanelVeinCollectorPanel __instance, ref bool __result)
         {
-            if (RemoteItemAccess.ForceLocal) __result = true;
+            if (RemoteItemAccess.ForcesLocal(__instance)) __result = true;
         }
     }
 }

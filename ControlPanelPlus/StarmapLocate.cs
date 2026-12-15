@@ -28,7 +28,16 @@ namespace ControlPanelPlus
         {
             if (entry == null || entry.navigationButton == null) return;
             Transform banner = entry.navigationButton.transform.parent;
-            if (banner == null || banner.Find(ButtonName) != null) return;
+            if (banner == null) return;
+            Transform existing = banner.Find(ButtonName);
+            if (existing != null)
+            {
+                // Language switches and entry recycling keep the old button; refresh its
+                // text/width/tooltip instead of silently returning.
+                UIButton old = existing.GetComponent<UIButton>();
+                if (old != null) RefreshButton(old, entry);
+                return;
+            }
 
             float width = Lang.Chinese ? 36f : 52f;
             UIButton button = NativeUi.MakeSmallTextButton(Lang.T("定位", "Locate"), new Vector2(width, 22f), 12, ButtonName);
@@ -63,6 +72,26 @@ namespace ControlPanelPlus
             CppLog.Debug("locate button injected into planet entry banner");
         }
 
+        private static void RefreshButton(UIButton button, UIControlPanelPlanetEntry entry)
+        {
+            if (button == null || entry == null || entry.navigationButton == null) return;
+            RectTransform naviRect = (RectTransform)entry.navigationButton.transform;
+            RectTransform rect = (RectTransform)button.transform;
+            float width = Lang.Chinese ? 36f : 52f;
+            rect.sizeDelta = new Vector2(width, 22f);
+            rect.anchoredPosition = new Vector2(naviRect.anchoredPosition.x - 6f, 0f);
+
+            Text label = NativeUi.TextOf(button);
+            if (label != null) label.text = Lang.T("定位", "Locate");
+
+            string tipTitle;
+            string tipText;
+            GetTooltip(out tipTitle, out tipText);
+            button.tips.tipTitle = tipTitle;
+            button.tips.tipText = tipText;
+            button.tips.width = NativeUi.MeasureTipWidth(tipText, 16);
+        }
+
         public static void RefreshVisibility(UIControlPanelPlanetEntry entry)
         {
             if (entry == null) return;
@@ -70,6 +99,12 @@ namespace ControlPanelPlus
             if (t == null) return;
             Transform button = t.Find(ButtonName);
             if (button == null) return;
+            UIButton uiButton = button.GetComponent<UIButton>();
+            Text label = NativeUi.TextOf(uiButton);
+            if (uiButton != null && label != null && label.text != Lang.T("定位", "Locate"))
+            {
+                RefreshButton(uiButton, entry);
+            }
             bool visible = Cfg.EnableStarmapButton.Value && entry.isTargetDataValid;
             if (button.gameObject.activeSelf != visible)
             {

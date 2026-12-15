@@ -4,7 +4,7 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "DarkFogWorkshop"
-versionNumber = "1.1.3"
+versionNumber = "1.1.5"
 description = "Logistics stations turn science matrices into Dark Fog materials | 物流塔用科学矩阵（糖）产出黑雾材料"
 websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods"
 containsNsfwContent = false
@@ -14,11 +14,15 @@ xiaoye97-BepInEx = "5.4.17"
 [build]
 icon = "./icon.png"
 readme = "./README.md"
-outdir = "./build"
+outdir = "./dist"
 
 [[build.copy]]
-source = "./dist"
-target = ""
+source = "./bin/Release/netstandard2.1/DarkFogWorkshop.dll"
+target = "DarkFogWorkshop.dll"
+
+[[build.copy]]
+source = "./CHANGELOG.md"
+target = "CHANGELOG.md"
 
 [publish]
 repository = "https://thunderstore.io"

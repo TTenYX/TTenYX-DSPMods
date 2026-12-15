@@ -18,11 +18,28 @@ internal static class PrebuildSupply
     private static float shortfallSince = -1f;
     private static int missingCount;
     private static string missingNames;
+    private static bool stallNotified;
+    private static int lastPlanet = -1;
+    private static Vector3 lastOrderTarget;
+    private static int lastOrderPlanet = -1;
+    private static bool blockedByPlayer;
 
     internal static void Tick(Player player, PlanetData planet, bool busy)
     {
-        if (!AutoMinerPlugin.AutoSupplyEnabled || player == null || planet?.factory == null || !planet.factoryLoaded) return;
+        if (!AutoMinerPlugin.AutoSupplyEnabled)
+        {
+            stallNotified = false;
+            shortfallSince = -1f;
+            return;
+        }
+        if (player == null || planet?.factory == null || !planet.factoryLoaded) return;
         if (GameMain.mainPlayer != player || GameMain.localPlanet != planet) return;
+        if (planet.id != lastPlanet)
+        {
+            lastPlanet = planet.id;
+            stallNotified = false;
+            shortfallSince = -1f;
+        }
         var factory = planet.factory;
         EnableGreenWarning(factory, planet);
         if (busy) return; // Placement and searches own the mecha while they run.
@@ -41,7 +58,7 @@ internal static class PrebuildSupply
         {
             nextFlight = now + FlightInterval;
             if (Fly(player, planet, factory)) shortfallSince = -1f;
-            else Shortfall(player, factory, now);
+            else if (!blockedByPlayer) Shortfall(player, factory, now);
         }
     }
 
@@ -81,22 +98,57 @@ internal static class PrebuildSupply
         {
             ref var ghost = ref pool[id];
             if (ghost.id != id || ghost.isDestroyed || ghost.itemRequired == 0 || !IsMining(ghost.protoId)) continue;
-            if (!Take(ghost.protoId, player, planet, factory)) { Remember(ghost.protoId); continue; }
+            int proto = ghost.protoId;
+            if (!Take(proto, player, planet, factory)) { Remember(proto); continue; }
             ghost.itemRequired = 0;
-            Funded(factory, id);
+            Funded(factory, id, proto);
             ++funded;
         }
-        if (funded > 0) shortfallSince = -1f;
+        if (funded > 0)
+        {
+            shortfallSince = -1f;
+            stallNotified = false;
+        }
         if (funded > 0)
             AutoMinerPlugin.Note($"prebuild supply: planet={planet.id}, funded={funded}");
     }
 
-    private static void Funded(PlanetFactory factory, int id)
+    private static void Funded(PlanetFactory factory, int id, int proto)
     {
-        // Register the newly funded ghost so vanilla drones can pick it up when
-        // the mecha is close enough; failures only cost a retry later.
+        // Same sequence vanilla uses when a construction drone funds a ghost: update the
+        // warning, tell listeners, swap the model instance to the funded (green) state, then
+        // register it as a build target. Skipping the model step left a funded ghost white
+        // until the planet was reloaded.
+        try { factory.DeterminePrebuildWarning(id); }
+        catch (Exception ex) { AutoMinerPlugin.Trace("funded prebuild warning update failed: " + ex.Message); }
+        try { factory.NotifyPrebuildChange(id, 3); }
+        catch (Exception ex) { AutoMinerPlugin.Trace("funded prebuild notify failed: " + ex.Message); }
+        try
+        {
+            var planet = factory.planet;
+            if (planet != null && (planet.factoryLoaded || planet.factingCompletedStage >= 3))
+                factory.AlterPrebuildModelState(id);
+        }
+        catch (Exception ex) { AutoMinerPlugin.Trace("funded prebuild model refresh failed: " + ex.Message); }
         try { factory.constructionSystem.SetupReferenceOnPrebuildCreate(ref factory.prebuildPool[id]); }
-        catch (Exception ex) { AutoMinerPlugin.Trace("funded prebuild not registered: " + ex.Message); }
+        catch (Exception ex)
+        {
+            AutoMinerPlugin.Trace("funded prebuild not registered: " + ex.Message);
+            // The item was already consumed; put the ghost back into the unfunded state so the
+            // next supply pass can retry instead of leaving it funded but without a build target.
+            try
+            {
+                factory.prebuildPool[id].itemRequired = proto;
+                factory.DeterminePrebuildWarning(id);
+                var planet = factory.planet;
+                if (planet != null && (planet.factoryLoaded || planet.factingCompletedStage >= 3))
+                    factory.AlterPrebuildModelState(id);
+            }
+            catch (Exception restore)
+            {
+                AutoMinerPlugin.Trace("funded prebuild rollback failed: " + restore.Message);
+            }
+        }
     }
 
     private static bool Take(int proto, Player player, PlanetData planet, PlanetFactory factory)
@@ -222,10 +274,12 @@ internal static class PrebuildSupply
             counts.TryGetValue(ghost.protoId, out var count);
             counts[ghost.protoId] = count + 1;
         }
-        if (counts.Count == 0) { shortfallSince = -1f; return; }
+        if (counts.Count == 0) { shortfallSince = -1f; stallNotified = false; return; }
         if (shortfallSince < 0f) { shortfallSince = now; return; }
         if (now - shortfallSince < 3f) return;
         shortfallSince = -1f;
+        if (stallNotified) return;
+        stallNotified = true;
 
         var total = 0;
         var names = new List<string>();
@@ -238,14 +292,20 @@ internal static class PrebuildSupply
         missingNames = string.Join("、", names);
         AutoMinerPlugin.Note($"prebuild supply stalled: missing={missingNames}");
         var entry = AutoMinerPlugin.AutoSupplyEntry;
-        UIMessageBox.Show("自动建造暂停",
-            "缺少 " + missingCount + " 台矿机建筑，无法继续补给白模：\n" + missingNames +
-            "\n\n确认后关闭「自动前往待建造矿机」。",
-            "确认", UIMessageBox.WARNING, () => { if (entry != null) entry.Value = false; });
+        UIMessageBox.Show(
+            AutoMinerPlugin.Local("自动建造暂停", "Automatic building paused"),
+            AutoMinerPlugin.Local(
+                "缺少 " + missingCount + " 台矿机建筑，无法继续补给白模：\n" + missingNames +
+                "\n\n确认后关闭「自动前往待建造矿机」。",
+                "Missing " + missingCount + " miner building(s); cannot supply more ghosts:\n" + missingNames +
+                "\n\nConfirm to turn off \"Go to unfinished miners\"."),
+            AutoMinerPlugin.Local("确认", "Confirm"), UIMessageBox.WARNING,
+            () => { if (entry != null) entry.Value = false; });
     }
 
     private static bool Fly(Player player, PlanetData planet, PlanetFactory factory)
     {
+        blockedByPlayer = false;
         var pool = factory.prebuildPool;
         if (pool == null) return false;
         var best = -1;
@@ -259,7 +319,23 @@ internal static class PrebuildSupply
         }
         if (best <= 0 || bestDistance < FlyDistance * FlyDistance) return false;
         var target = pool[best].pos.normalized * planet.realRadius;
+        // Never override an order the player gave themselves. Our own previous move order is
+        // recognised by its target, so a long flight is not re-issued every second either.
+        var current = player.currentOrder;
+        if (current != null && current.type != EOrderType.Stop)
+        {
+            var ours = current.type == EOrderType.Move && lastOrderPlanet == planet.id
+                       && (current.target - lastOrderTarget).sqrMagnitude < 4f;
+            if (!ours)
+            {
+                blockedByPlayer = true;
+                return false;
+            }
+            return true;
+        }
         player.Order(OrderNode.MoveTo(target), false);
+        lastOrderTarget = target;
+        lastOrderPlanet = planet.id;
         return true;
     }
 

@@ -7,7 +7,7 @@ try
     using var assembly = File.OpenRead(typeof(PlanetFactory).Assembly.Location);
     string actual = Convert.ToHexString(SHA256.HashData(assembly)).ToLowerInvariant();
     Console.WriteLine($"native Assembly-CSharp SHA256={actual}");
-    if (expected != actual) throw new InvalidOperationException("Static evidence is pinned to 0.10.35.29642; re-audit this assembly first.");
+    if (expected != actual) throw new InvalidOperationException("Static evidence is pinned to 0.10.35.29659; re-audit this assembly first.");
     return NativeCases.Run(Console.WriteLine) ? 0 : 1;
 }
 catch (Exception ex)

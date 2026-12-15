@@ -33,7 +33,7 @@ PROJECT = Path(__file__).resolve().parent.parent
 DEFAULT_GAME = r'D:\Program Files (x86)\Steam\steamapps\common\Dyson Sphere Program'
 GAME_NAME = 'Dyson Sphere Program'
 GAME_EXE = 'DSPGAME.exe'
-GAME_BUILD = '0.10.35.29642'
+GAME_BUILD = '0.10.35.29659'
 MANAGED = 'DSPGAME_Data/Managed/Assembly-CSharp.dll'
 STEAM_MODULE = 'DSPGAME_Data/Plugins/x86_64/steam_api64.dll'
 MONO_MODULE = 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'
@@ -42,7 +42,7 @@ PINNED = {
     'UnityPlayer.dll': 'b07814a510eea3f8b66a25117ab602237037d74668e6ce1f8de92f60c0ef28c4',
     'winhttp.dll': 'cf9dd372ca0ddbe01153502c49f8f756197bb260001792fe766f6c0242dc7fc0',
     'steam_appid.txt': '4e06bec4fa1f0f8812138a50cb2384d27b0cf86b5c5c570cab05c915ef07c937',
-    MANAGED: '4b7be590d837495f24e1fb15cc4be5363ba9d23bd2b2b396187cf42a47b2c099',
+    MANAGED: '35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c',
     STEAM_MODULE: '473f5a312b56519f347741b63f3dea590946b96ea40ef3803d5f452c39af2f1e',
 }
 # Current installed game layout, as used by DSPBlueprintStudio/gamecheck. Copy

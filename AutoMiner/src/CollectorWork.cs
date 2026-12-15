@@ -11,7 +11,9 @@ namespace AutoMiner;
 internal static class CollectorWork
 {
     internal const int Target = 40;
-    internal const float MinimumSpacingSquared = 14297f;
+    // Vanilla's collector-vs-collector branch uses the local-station threshold (225 = 15 m),
+    // not the stellar-station one (14297 = 119.6 m); see BuildTool_Click.cs collector check.
+    internal const float MinimumSpacingSquared = 225f;
     private const float MatchSquared = 1f;
 
     internal enum Status { Ready, Done, TooMany, TooSmall, NoPower, NotGas }

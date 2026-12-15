@@ -4,7 +4,7 @@
 
 在独立项目中实现原槽互换、在途货物检查、取放目标和姿态换向、回读及回滚。主插件不挂接游戏方法，不改已加载或未加载的真实工厂。独立自测插件可在 TEST 中执行内存夹具，并按标记只读采集当前分拣器的数据；没有部署或启动该插件。
 
-实装版本为 `0.10.35.29151`，见[版本记录：154](<D:/Program Files (x86)/Steam/steamapps/common/Dyson Sphere Program/Updates/Versions.txt#L154>)。实装 [Assembly-CSharp.dll](<D:/Program Files (x86)/Steam/steamapps/common/Dyson Sphere Program/DSPGAME_Data/Managed/Assembly-CSharp.dll>) 的 SHA-256 为 `ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c`。TEST 现有日志标为 BepInEx `5.4.17.0` 和 Unity `2022.3.62`；TEST 的 `0Harmony.dll` 元数据为 `2.5.5.0`。编译用 `BepInEx.Core 5.4.17`、`UnityEngine.Modules 2022.3.62`、`DysonSphereProgram.GameLibs 0.10.35.29642-r.0`。公开化引用只用于编译；离线夹具另以实装程序集运行。
+实装版本为 `0.10.35.29659`（2026-12-15 核对），见[版本记录](<D:/Program Files (x86)/Steam/steamapps/common/Dyson Sphere Program/Updates/Versions.txt>)。实装 [Assembly-CSharp.dll](<D:/Program Files (x86)/Steam/steamapps/common/Dyson Sphere Program/DSPGAME_Data/Managed/Assembly-CSharp.dll>) 的 SHA-256 为 `35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c`。TEST 现有日志标为 BepInEx `5.4.17.0` 和 Unity `2022.3.62`；TEST 的 `0Harmony.dll` 元数据为 `2.5.5.0`。编译用 `BepInEx.Core 5.4.17`、`UnityEngine.Modules 2022.3.62`、`DysonSphereProgram.GameLibs 0.10.35.29642-r.0`（API 与 29659 一致；换 GameLibs 包前先确认其可用性）。公开化引用只用于编译；离线夹具另以实装程序集运行。
 
 | 核对项 | 实装 `29151` 结论 |
 |---|---|
@@ -28,6 +28,8 @@
 普通分拣器卸完后一定先回程，在下一次可取货前会留下 `Picking`、`time == 0` 且四个货物字段全零的 tick。双向集装分拣器可在一个 tick 内取放，`Sending` 不代表仍有货。实装程序集的箱→箱夹具复现了第三种情况：先堵放端让手持四组，清堵后留两组；随后每 tick 取两件、放两件，持续 660 个模拟 tick，手里一直留两件。停供才在原方向自然卸空。
 
 这条测试通过表示**确认了反例**，不是「满速下必反转」通过。等待完全只读和所有持续供货场景都能在 10 秒内换向不能同时保证。
+
+> **2026-12-15 定稿（v1.0.2）**：不再等待安全点。确认反转即直接清空该分拣器已抓取的货物与增产点数（不退回容器），保留筛选条件/等级/其他设置；移除 `DiscardHeldCargoOnReverse` 与 10 秒超时。失败或回滚仍恢复手持货原样。用户明确这是可接受的数据丢失。
 
 ## 2026-12-02｜U-001：反转时丢弃手持货物
 
@@ -68,3 +70,7 @@
 ## 2026-12-03｜候选部署到 TEST（未验收）
 
 按用户要求，候选主插件 `28b1850f…` 已替换 TEST 中的旧原型 `6986a8b2…`；旧原型和旧自测 DLL 都有时间戳备份，旧自测已移出插件目录。离线 57 项全绿，但游戏内回归、面板实机表现和存档重载仍是 `NOT RUN`。部署回执明确记为 `UNVERIFIED`，不把它当作验收通过；玩家首次试用的重点与回退步骤见[部署记录](<logs/2026-12-03-test-deploy-unverified.log>)。
+
+## 2026-12-07｜1.0.0 发布
+
+源码提交 `0415880`，标签 `SorterReverser-v1.0.0`，GitHub Release 与 Thunderstore 1.0.0 均已上线；包 SHA-256 `186071b3…`，包内 DLL `ce191311…`。本模块文档同目录的[发布记录](<logs/2026-12-07-release-1.0.0.md>)保存三方哈希核验、R2 导入路径与已知限制；发布台账见 `9.准则与参考/MOD-发布台账.md`。

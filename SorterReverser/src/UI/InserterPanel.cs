@@ -24,7 +24,7 @@ internal sealed class InserterPanel : IDisposable
         _click = click ?? throw new ArgumentNullException(nameof(click));
     }
 
-    internal void Refresh(UIInserterWindow window, bool waiting)
+    internal void Refresh(UIInserterWindow window)
     {
         if (_disposed || window is null)
             return;
@@ -54,15 +54,9 @@ internal sealed class InserterPanel : IDisposable
 
         if (label != null && !_iconOnly)
         {
-            string caption = waiting ? T("取消", "Cancel") : T("反转", "Flip");
+            string caption = T("反转", "Flip");
             if (label.text != caption)
                 label.text = caption;
-        }
-        if (_icon != null)
-        {
-            var tint = waiting ? new Color(1f, 0.85f, 0.42f, 1f) : Color.white;
-            if (_icon.color != tint)
-                _icon.color = tint;
         }
     }
 
@@ -85,7 +79,7 @@ internal sealed class InserterPanel : IDisposable
         CloseConfirmation();
     }
 
-    internal UIMessageBox ShowConfirmation(string body, bool discard, Action cancel, Action confirm)
+    internal UIMessageBox ShowConfirmation(string body, int heldItems, Action cancel, Action confirm)
     {
         if (_disposed)
             throw new ObjectDisposedException(nameof(InserterPanel));
@@ -103,18 +97,17 @@ internal sealed class InserterPanel : IDisposable
         if (group == null || !group.gameObject.activeInHierarchy)
             throw new InvalidOperationException("The game dialog group is not available.");
 
-        string details = discard
-            ? T("反转成功时，这台分拣器手里的货物和增产点数将永久丢弃。\n筛选条件不会改变。",
-                "If the reversal succeeds, held items and their proliferation points\nare permanently discarded. The filter stays unchanged.")
-            : T("分拣器会等当前搬运完成后再反转。等待期间保持原方向。",
-                "The sorter waits for the current transfer to finish before reversing.\nIt keeps its current direction while waiting.");
+        string details = heldItems > 0
+            ? T($"反转成功时，这台分拣器手持的 {heldItems} 件物品及其增产点数将永久丢弃。\n筛选条件不会改变。",
+                $"On success, the {heldItems} held item(s) and their proliferation points are permanently discarded.\nThe filter stays unchanged.")
+            : T("筛选条件不会改变。", "The filter stays unchanged.");
 
         UIMessageBox? box = null;
         box = UIMessageBox.Show(
             T("反转这台分拣器的方向？", "Reverse this sorter's direction?"),
             body + "\n\n" + details,
             T("取消", "Cancel"), T("确认反转", "Reverse"),
-            discard ? UIMessageBox.WARNING : UIMessageBox.QUESTION,
+            heldItems > 0 ? UIMessageBox.WARNING : UIMessageBox.QUESTION,
             () => CompleteConfirmation(box, cancel),
             () => CompleteConfirmation(box, confirm));
         if (box == null)

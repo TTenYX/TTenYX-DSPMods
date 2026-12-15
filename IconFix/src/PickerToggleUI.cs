@@ -52,6 +52,23 @@ namespace IconFix
             RefreshVisual(picker);
         }
 
+        /// <summary>Re-applies the label and tooltip after the game language changes.</summary>
+        internal static void RefreshText()
+        {
+            if (_label != null)
+            {
+                _label.text = IconFixText.ToggleLabel;
+                FixLabelRect(_label);
+            }
+            if (_button != null)
+            {
+                var tips = _button.tips;
+                tips.tipTitle = IconFixText.ToggleTipTitle;
+                tips.tipText = IconFixText.ToggleTipText;
+                _button.tips = tips;
+            }
+        }
+
         private static void CreateToggle(UISignalTagPicker picker, Transform parent)
         {
             var src = picker.displayUnlockBtn;
@@ -60,7 +77,7 @@ namespace IconFix
             var go = Object.Instantiate(src.gameObject, parent);
             go.name = ObjectName;
 
-            // 克隆残留清理（见 MOD-UI克隆残留问题.md）：Localizer 会在启用时覆盖文本
+            // 克隆残留清理（见 9.准则与参考/MOD-UI克隆残留问题.md）：Localizer 会在启用时覆盖文本
             foreach (var loc in go.GetComponentsInChildren<Localizer>(true))
             {
                 Object.Destroy(loc);

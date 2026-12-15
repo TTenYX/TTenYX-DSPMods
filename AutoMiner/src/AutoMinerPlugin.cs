@@ -14,7 +14,7 @@ namespace AutoMiner;
 public sealed class AutoMinerPlugin : BaseUnityPlugin
 {
     public const string Guid = "TTenYX.dsp.AutoMiner";
-    public const string Version = "0.4.1";
+    public const string Version = "0.4.3";
     private static AutoMinerPlugin instance;
     private ConfigEntry<KeyboardShortcut> place, turn, openPanel;
     private ConfigEntry<bool> details, allowOutsideRange, replaceExisting, replacePlanet, layFoundation, denseSmall, restoreBuried, reuseLarge, minerSpeed, fullRate, autoSupply;
@@ -152,7 +152,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         fullRate = Config.Bind("Display", "FullTheoreticalRate", false,
             "矿簇列表和采集器列表的理论产量显示完整数字，不使用 K/M/G 缩写。 / Show the complete theoretical output instead of K/M/G abbreviations.");
         minerSpeed = Config.Bind("Placement", "LargeMinerSpeed300", true,
-            "本模组新铺设的大矿机按 300% 速度运行（耗电按原版公式变为 9 倍，可随时关闭）。只影响之后新排的设备，手摆的和以前排的不动。 / Run advanced miners placed by this mod at 300% speed. Power follows the vanilla squared formula, so it costs nine times the energy. Only new placements are touched.");
+            "星球范围内的大矿机按 300% 速度运行（耗电按原版公式变为 9 倍）；关闭后本模组调整过的大矿机恢复原版 100%。手摆的与以前版本排的同样生效。 / Run every advanced miner on the planet at 300% speed (nine times the vanilla energy). Turning the option off restores the miners this mod raised to 100%, including hand-built and previously placed ones.");
         panel = new NativePanel(censusTypes, solidFilter, StartPlanetBatch, CancelPlanetBatch, ToggleDensePanel, ToggleDepositNavigation, navigation.IsActive);
         if (!FoundationWork.FlattenAvailable) Logger.LogWarning("Unrecognized terrain reform signature; automatic foundation is unavailable.");
         patches = new Harmony(Guid);

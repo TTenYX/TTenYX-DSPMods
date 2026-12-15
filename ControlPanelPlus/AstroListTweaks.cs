@@ -158,14 +158,21 @@ namespace ControlPanelPlus
                 if (down != KeyCode.None && Input.GetKeyDown(down)) StepList(panel, 1);
             }
 
+            bool left = Input.GetKeyDown(KeyCode.LeftArrow);
+            bool right = Input.GetKeyDown(KeyCode.RightArrow);
+            bool arrowUp = Input.GetKeyDown(KeyCode.UpArrow);
+            bool arrowDown = Input.GetKeyDown(KeyCode.DownArrow);
+            if (!left && !right && !arrowUp && !arrowDown) return;
+
             // Arrow keys step aside while the pointer is over a logistic storage slot, because
-            // UXAssist's "logistic storage capacity" tweak uses the arrows there.
+            // UXAssist's "logistic storage capacity" tweak uses the arrows there. Only do the
+            // full UI raycast when an arrow key was actually pressed.
             if (NativeUi.MouseOverStorageSlot()) return;
 
-            if (Input.GetKeyDown(KeyCode.LeftArrow)) StepPlanet(w, -1);
-            if (Input.GetKeyDown(KeyCode.RightArrow)) StepPlanet(w, 1);
-            if (Input.GetKeyDown(KeyCode.UpArrow)) StepSelection(w, -1);
-            if (Input.GetKeyDown(KeyCode.DownArrow)) StepSelection(w, 1);
+            if (left) StepPlanet(w, -1);
+            if (right) StepPlanet(w, 1);
+            if (arrowUp) StepSelection(w, -1);
+            if (arrowDown) StepSelection(w, 1);
         }
 
         public static void StepList(UIControlPanelFilterPanel panel, int direction)
@@ -259,16 +266,13 @@ namespace ControlPanelPlus
             }
 
             int index = current;
+            // current < 0 means "nothing selected": make the first += direction land on
+            // 0 (down) or the last row (up) instead of re-initialising every loop turn,
+            // which made "down" a no-op whenever the first result row is a planet title.
+            if (index < 0) index = direction > 0 ? -1 : 0;
             for (int guard = 0; guard < results.Count; guard++)
             {
-                if (current < 0)
-                {
-                    index = direction > 0 ? 0 : results.Count - 1;
-                }
-                else
-                {
-                    index += direction;
-                }
+                index += direction;
                 if (index < 0) index = results.Count - 1;
                 if (index >= results.Count) index = 0;
                 if (results[index].entryType == EControlPanelEntryType.None) continue;

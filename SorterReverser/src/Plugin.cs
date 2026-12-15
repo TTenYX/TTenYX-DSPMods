@@ -19,24 +19,19 @@ public sealed class Plugin : BaseUnityPlugin
     public const string Guid = "com.ttenyx.sorterreverser";
     // 与 SorterReverser.csproj / manifest.json / thunderstore.toml 保持一致；
     // 以前这里写死 "0.1.0"，导致游戏日志与发布版本对不上。
-    public const string Version = "1.0.0";
-    internal const int VerifiedGameBuild = 29642;
-    internal const string VerifiedAssemblySha256 = "4b7be590d837495f24e1fb15cc4be5363ba9d23bd2b2b396187cf42a47b2c099";
-
-    internal ReversalSettings? Settings { get; private set; }
+    public const string Version = "1.0.3";
+    internal const int VerifiedGameBuild = 29659;
+    internal const string VerifiedAssemblySha256 = "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c";
 
     private Harmony? harmony;
     private static ReversalController? controller;
     internal static bool LiveHooksInstalled => controller is not null;
-    internal static bool WaitingForCargo => controller?.WaitingForCargo == true;
     internal static bool HasPendingReversal => controller?.HasPending == true;
 
     private void Awake()
     {
         try
         {
-            var settings = new ReversalSettings(Config);
-            Settings = settings;
             // Some BepInEx preloaders hand the game assembly to the runtime from a
             // byte array, so Assembly.Location is empty. Fall back to BepInEx's
             // managed folder and hash the installed file. Keep failing closed.
@@ -55,7 +50,7 @@ public sealed class Plugin : BaseUnityPlugin
                 return;
             }
             harmony = new Harmony(Guid);
-            controller = new ReversalController(settings, Logger);
+            controller = new ReversalController(Logger);
             Patch(typeof(UIInserterWindow), "_OnUpdate", nameof(WindowUpdate), after: true);
             Patch(typeof(UIInserterWindow), "_OnClose", nameof(WindowClose));
             Patch(typeof(UIInserterWindow), "_OnDestroy", nameof(WindowClose));

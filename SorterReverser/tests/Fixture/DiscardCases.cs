@@ -1,7 +1,5 @@
 using System;
-using System.IO;
 using System.Linq;
-using BepInEx.Configuration;
 using SorterReverser.Core;
 using SorterReverser.Game;
 using UnityEngine;
@@ -11,21 +9,15 @@ namespace SorterReverser.Tests;
 
 internal static partial class NativeCases
 {
-    private static void DiscardConfig()
+    private static void DetachedSafeGate()
     {
-        using var config = new DiscardConfigFixture();
-        ReversalSettings settings = config.Settings;
-        Same(false, settings.DiscardHeldCargoOnReverse);
         var f = LoadedSorter(EInserterStage.Sending);
         var old = f.SerializedState();
-        Need(!DetachedReversal.TryPrepare(f.Factory, S, f.Model, out _, out _, settings), "missing config defaulted to discard");
-        Need(old.SequenceEqual(f.SerializedState()), "disabled config changed held cargo");
+        Need(!DetachedReversal.TryPrepare(f.Factory, S, f.Model, out _, out _, discardHeldCargo: false),
+            "non-discard path accepted a loaded hand");
+        Need(old.SequenceEqual(f.SerializedState()), "refused plan changed held cargo");
 
-        config.Set(true);
-        config.File.Save();
-        var reread = new ReversalSettings(new ConfigFile(config.File.ConfigFilePath, false));
-        Same(true, reread.DiscardHeldCargoOnReverse);
-        var plan = f.Prepare(reread);
+        var plan = f.Prepare(true);
         Need(old.SequenceEqual(f.SerializedState()), "preparation cleared cargo before commit");
         Same(CommitStatus.Reversed, plan.Commit());
         Empty(f);
@@ -33,8 +25,6 @@ internal static partial class NativeCases
 
     private static void DiscardWhileLoaded()
     {
-        using var config = new DiscardConfigFixture();
-        config.Set(true);
         foreach (var (stage, stacking) in new[]
             { (EInserterStage.Picking, false), (EInserterStage.Sending, false), (EInserterStage.Inserting, false),
               (EInserterStage.Sending, true), (EInserterStage.Inserting, true), (EInserterStage.Returning, false) })
@@ -56,7 +46,7 @@ internal static partial class NativeCases
                 f.Sorter.stackInput, f.Sorter.stackOutput, f.Sorter.stt, f.Sorter.delay);
             var animBefore = f.Factory.entityAnimPool[S];
 
-            Same(CommitStatus.Reversed, f.Prepare(config.Settings).Commit());
+            Same(CommitStatus.Reversed, f.Prepare(true).Commit());
             Empty(f);
             Same(EInserterStage.Picking, f.Sorter.stage);
             Same(0, f.Sorter.time);
@@ -90,7 +80,6 @@ internal static partial class NativeCases
 
     private static void DiscardStickyCycle()
     {
-        using var config = new DiscardConfigFixture();
         var f = new NativeFixture(boxPair: true);
         f.Sorter.bidirectional = f.Sorter.canStack = true;
         f.Sorter.grade = f.Sorter.stackInput = f.Sorter.stackOutput = 4;
@@ -112,9 +101,9 @@ internal static partial class NativeCases
             Same((short)6, f.Sorter.itemInc);
             BoxContains(oldOutput, 2, 6);
         }
-        Need(!DetachedReversal.TryPrepare(f.Factory, S, f.Model, out _, out _, config.Settings), "disabled option bypassed a loaded arm");
-        config.Set(true);
-        Same(CommitStatus.Reversed, f.Prepare(config.Settings).Commit());
+        Need(!DetachedReversal.TryPrepare(f.Factory, S, f.Model, out _, out _, discardHeldCargo: false),
+            "non-discard path bypassed a loaded arm");
+        Same(CommitStatus.Reversed, f.Prepare(true).Commit());
         Empty(f);
         BoxContains(f.Box, 96, 288);
         BoxContains(oldOutput, 2, 6);
@@ -126,38 +115,29 @@ internal static partial class NativeCases
 
     private static void DiscardRejectsStale()
     {
-        using var config = new DiscardConfigFixture();
-        config.Set(true);
         var f = LoadedSorter(EInserterStage.Inserting);
         var old = f.SerializedState();
         var graph = f.Factory.entityConnPool.ToArray();
-        var plan = f.Prepare(config.Settings);
-        config.Set(false);
-        Same(CommitStatus.Stale, plan.Commit());
-        Need(old.SequenceEqual(f.SerializedState()) && graph.SequenceEqual(f.Factory.entityConnPool), "disabled after preparation: unexpected write");
-
-        config.Set(true);
-        plan = f.Prepare(config.Settings);
+        var plan = f.Prepare(true);
         f.Factory.entityAnimPool[S].state = (uint)Copper;
         Same(CommitStatus.Stale, plan.Commit());
         Same((uint)Copper, f.Factory.entityAnimPool[S].state);
         Need(old.SequenceEqual(f.SerializedState()) && graph.SequenceEqual(f.Factory.entityConnPool), "stale animation: unexpected write");
 
-        plan = f.Prepare(config.Settings);
+        plan = f.Prepare(true);
         f.Path.pointPos[BeltSample] += new Vector3(0.25f, 0f, 0f);
         Same(CommitStatus.Stale, plan.Commit());
         Need(old.SequenceEqual(f.SerializedState()) && graph.SequenceEqual(f.Factory.entityConnPool), "stale path: unexpected write");
 
         f.Factory.ClearObjectConn(S, 0);
         graph = f.Factory.entityConnPool.ToArray();
-        Need(!DetachedReversal.TryPrepare(f.Factory, S, f.Model, out _, out _, config.Settings), "missing endpoint was accepted in discard mode");
+        Need(!DetachedReversal.TryPrepare(f.Factory, S, f.Model, out _, out _, discardHeldCargo: true),
+            "missing endpoint was accepted in discard mode");
         Need(old.SequenceEqual(f.SerializedState()) && graph.SequenceEqual(f.Factory.entityConnPool), "invalid graph: unexpected write");
     }
 
     private static void DiscardRollback()
     {
-        using var config = new DiscardConfigFixture();
-        config.Set(true);
         foreach (bool stacking in new[] { false, true })
         for (int stage = 1; stage <= 4; stage++)
         {
@@ -166,7 +146,7 @@ internal static partial class NativeCases
             var graph = f.Factory.entityConnPool.ToArray();
             var animation = f.Factory.entityAnimPool[S];
             var entity = f.Entity;
-            var plan = f.Prepare(config.Settings);
+            var plan = f.Prepare(true);
             Same(CommitStatus.RolledBack, ReversalTransaction.Run(plan.Connections, new FaultAt(plan, stage)));
             Need(old.SequenceEqual(f.SerializedState()) && graph.SequenceEqual(f.Factory.entityConnPool) &&
                  f.Entity.Equals(entity) && animation.Equals(f.Factory.entityAnimPool[S]), "discard rollback lost the preimage");
@@ -199,25 +179,4 @@ internal static partial class NativeCases
         return f;
     }
 
-    private sealed class DiscardConfigFixture : IDisposable
-    {
-        internal ConfigFile File { get; }
-        internal ReversalSettings Settings { get; }
-
-        internal DiscardConfigFixture()
-        {
-            string dir = Path.GetDirectoryName(typeof(NativeCases).Assembly.Location)
-                ?? throw new InvalidOperationException("Cannot locate the test assembly directory.");
-            File = new ConfigFile(Path.Combine(dir, $"SorterReverser-test-{Guid.NewGuid():N}.cfg"), false)
-            {
-                SaveOnConfigSet = false
-            };
-            Settings = new ReversalSettings(File);
-        }
-
-        internal void Set(bool enabled)
-            => ((ConfigEntry<bool>)File[ReversalSettings.Section, ReversalSettings.DiscardKey]).Value = enabled;
-
-        public void Dispose() => System.IO.File.Delete(File.ConfigFilePath);
-    }
 }

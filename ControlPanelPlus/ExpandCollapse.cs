@@ -22,6 +22,9 @@ namespace ControlPanelPlus
         private const int LocalKey = 0;
 
         private static readonly FieldInfo ResultsField = AccessTools.Field(typeof(UIControlPanelWindow), "results");
+        private static MethodInfo _isPlanetAutoExpanded;
+        private static MethodInfo _clearPlanetAutoExpand;
+        private static bool _autoProbed;
 
         private static string _appliedSignature;
         private static bool _sessionOpened;
@@ -174,12 +177,39 @@ namespace ControlPanelPlus
 
         public static bool IsExpanded(UIControlPanelWindow w, int astroId, bool isLocal)
         {
+            ProbeAutoExpand();
+            // 29642 起原版会把"唯一筛选结果"的星球强制展开（isExpanded 直接 return true）。
+            // 记账也必须认这个状态，否则行高按折叠算、箭头却显示展开。
+            if (astroId != 0 && _isPlanetAutoExpanded != null)
+            {
+                try
+                {
+                    if ((bool)_isPlanetAutoExpanded.Invoke(w, new object[] { astroId })) return true;
+                }
+                catch (Exception e)
+                {
+                    CppLog.Warn("IsPlanetAutoExpanded failed: " + e.Message);
+                }
+            }
             if (isLocal) return !w.astroExpands.Contains(LocalKey);
             return w.astroExpands.Contains(astroId);
         }
 
         private static void SetExpandState(UIControlPanelWindow w, int astroId, bool isLocal, bool expand)
         {
+            ProbeAutoExpand();
+            // 手动折叠/展开前先清掉原版的单结果自动展开标记，否则 isExpanded 会继续返回 true。
+            if (astroId != 0 && _clearPlanetAutoExpand != null)
+            {
+                try
+                {
+                    _clearPlanetAutoExpand.Invoke(w, new object[] { astroId });
+                }
+                catch (Exception e)
+                {
+                    CppLog.Warn("ClearPlanetAutoExpand failed: " + e.Message);
+                }
+            }
             if (isLocal)
             {
                 if (expand) w.astroExpands.Remove(LocalKey);
@@ -190,6 +220,14 @@ namespace ControlPanelPlus
                 if (expand) w.astroExpands.Add(astroId);
                 else w.astroExpands.Remove(astroId);
             }
+        }
+
+        private static void ProbeAutoExpand()
+        {
+            if (_autoProbed) return;
+            _autoProbed = true;
+            _isPlanetAutoExpanded = AccessTools.Method(typeof(UIControlPanelWindow), "IsPlanetAutoExpanded", new[] { typeof(int) });
+            _clearPlanetAutoExpand = AccessTools.Method(typeof(UIControlPanelWindow), "ClearPlanetAutoExpand", new[] { typeof(int) });
         }
 
         // ---------------------------------------------------------------- top button

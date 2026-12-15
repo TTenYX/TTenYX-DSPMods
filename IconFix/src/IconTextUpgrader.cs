@@ -229,6 +229,11 @@ namespace IconFix
             {
                 return;
             }
+            MarkerReflection.Probe();
+            if (!MarkerReflection.Ready)
+            {
+                return; // cannot refresh the marker layout safely
+            }
             var field = marker.todoInputField;
             if (field == null || !CanProcess(field, e, bounds) || _lastFrame == Time.frameCount)
             {
@@ -245,22 +250,57 @@ namespace IconFix
             marker.factory?.WriteMarkerComment(marker.marker.id, field.text);
             try
             {
-                var tr = Traverse.Create(marker);
-                object[] args =
-                {
-                    tr.Property("advancedSettingsOpened").GetValue<bool>(),
-                    0,
-                    0,
-                    true
-                };
-                AccessTools.Method(typeof(UIMarkerDesc), "AdaptiveWindowRect").Invoke(marker, args);
-                tr.Method("HandleTodoInputFieldHeight").GetValue();
+                MarkerReflection.RefreshLayout(marker);
             }
             catch (Exception ex)
             {
                 IconFixPlugin.Log.LogWarning($"marker layout refresh failed: {ex.Message}");
             }
             Finish(field, bounds, result, newCaret);
+        }
+    }
+
+    /// <summary>
+    /// Reflection surface of UIMarkerDesc. Probe once and fail closed: if the game renames any
+    /// member, marker icon insertion/upgrade is skipped instead of editing text without refreshing
+    /// the window (the insert path falls back to the vanilla icon-only tag).
+    /// </summary>
+    internal static class MarkerReflection
+    {
+        private static bool _probed;
+        internal static bool Ready { get; private set; }
+        private static System.Reflection.FieldInfo _eventLock;
+        private static System.Reflection.MethodInfo _adaptiveRect;
+        private static System.Reflection.MethodInfo _handleHeight;
+        private static System.Reflection.PropertyInfo _advancedSettingsOpened;
+
+        internal static void Probe()
+        {
+            if (_probed) return;
+            _probed = true;
+            var type = typeof(UIMarkerDesc);
+            _eventLock = AccessTools.Field(type, "_event_lock");
+            _adaptiveRect = AccessTools.Method(type, "AdaptiveWindowRect");
+            _handleHeight = AccessTools.Method(type, "HandleTodoInputFieldHeight");
+            _advancedSettingsOpened = AccessTools.Property(type, "advancedSettingsOpened");
+            Ready = _eventLock != null && _adaptiveRect != null && _handleHeight != null && _advancedSettingsOpened != null;
+            if (!Ready)
+                IconFixPlugin.Log?.LogWarning("UIMarkerDesc internals changed; marker-comment icon support is disabled on this game build.");
+        }
+
+        internal static bool EventLocked(UIMarkerDesc marker)
+        {
+            Probe();
+            return Ready && marker != null && (bool)_eventLock.GetValue(marker);
+        }
+
+        internal static void RefreshLayout(UIMarkerDesc marker)
+        {
+            Probe();
+            if (!Ready || marker == null) return;
+            object[] args = { (bool)_advancedSettingsOpened.GetValue(marker), 0, 0, true };
+            _adaptiveRect.Invoke(marker, args);
+            _handleHeight.Invoke(marker, null);
         }
     }
 }

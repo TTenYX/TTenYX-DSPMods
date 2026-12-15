@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 using BepInEx.Bootstrap;
@@ -15,7 +14,6 @@ internal sealed class ReversalController : IDisposable
     private const string NebulaId = "dsp.nebula-multiplayer";
     private const string NebulaApiId = "dsp.nebula-multiplayer-api";
     private readonly int mainThread = Thread.CurrentThread.ManagedThreadId;
-    private readonly ReversalSettings settings;
     private readonly ManualLogSource log;
     private readonly InserterPanel panel;
     private readonly CommitGate edits = new CommitGate();
@@ -26,11 +24,8 @@ internal sealed class ReversalController : IDisposable
     private PropertyInfo? nebulaActive;
     private bool MainThread => Thread.CurrentThread.ManagedThreadId == mainThread;
     internal bool HasPending => pending is not null;
-    internal bool WaitingForCargo => pending is { Confirmed: true };
-
-    internal ReversalController(ReversalSettings settings, ManualLogSource log)
+    internal ReversalController(ManualLogSource log)
     {
-        this.settings = settings;
         this.log = log;
         panel = new InserterPanel(OnClick);
     }
@@ -41,7 +36,7 @@ internal sealed class ReversalController : IDisposable
         Request? r = pending;
         if (r != null && ReferenceEquals(window, r.Window) && !StillValid(r)) Cancel(r, "selection changed");
         if (disabled || DSPGame.IsMenuDemo || !GameMain.isRunning) { panel.Hide(window); return; }
-        panel.Refresh(window, pending is { Confirmed: true } request && ReferenceEquals(window, request.Window));
+        panel.Refresh(window);
     }
 
     internal void Close(UIInserterWindow window)
@@ -82,8 +77,6 @@ internal sealed class ReversalController : IDisposable
         if (!StillValid(r)) { Cancel(r, "selection or configuration changed", notify: r.Confirmed); return; }
         if (!r.Confirmed && (r.Dialog == null || UIMessageBox.messageStack?.Contains(r.Dialog) != true))
             Cancel(r, "dialog dismissed");
-        else if (r.Confirmed && Stopwatch.GetTimestamp() >= r.Deadline)
-            Cancel(r, "deadline reached", notify: true);
     }
 
     internal void Tick(GameLogic logic)
@@ -91,16 +84,14 @@ internal sealed class ReversalController : IDisposable
         Request? r = pending;
         if (r == null || !r.Confirmed || !MainThread || !ReferenceEquals(GameMain.logic, logic)) return;
         if (!StillValid(r)) { Cancel(r, "selection or configuration changed", notify: true); return; }
-        if (Stopwatch.GetTimestamp() >= r.Deadline) { Cancel(r, "deadline reached", notify: true); return; }
         if (!CanCommit(r, logic)) return;
         var c = r.Selection;
         if (!c.IsCurrent()) { Cancel(r, "an original endpoint changed", notify: true); return; }
-        var s = c.System.inserterPool[c.InserterId];
-        if ((!r.Discard && !LiveReversal.IsReady(s)) || !edits.BeginCommit()) return;
+        if (!edits.BeginCommit()) return;
         GameData? failedWorld = null;
         try
         {
-            if (!LiveReversal.TryPrepare(c, r.Discard, () => CanCommit(r, logic), out var plan, out string reason) || plan is null)
+            if (!LiveReversal.TryPrepare(c, () => CanCommit(r, logic), out var plan, out string reason) || plan is null)
             { Cancel(r, reason, notify: true); return; }
             CommitResult result = plan.Commit();
             if (result.Status == CommitStatus.RollbackFailed)
@@ -116,7 +107,7 @@ internal sealed class ReversalController : IDisposable
             }
             if (result.Status != CommitStatus.Reversed)
             { Cancel(r, result.Status + ": " + result.Failure?.Message, notify: true); return; }
-            Finish(r, $"reversed; discarded={(!r.Discard ? 0 : s.itemCount)} inc={(!r.Discard ? 0 : s.itemInc)} " +
+            Finish(r, $"reversed; discarded={r.HeldItems} inc={r.HeldInc} " +
                 $"workers={logic.threadController.threadManager.enabledWorkerThreadCount}");
             InserterPanel.Toast("方向已反转", "Direction reversed");
         }
@@ -150,11 +141,14 @@ internal sealed class ReversalController : IDisposable
                 InserterPanel.Toast("未反转：原取放端未连接、已改变或不支持换向。", "Not reversed: an original endpoint is missing, changed, or unsupported.");
                 return;
             }
-            var r = new Request(++nextSerial, w, world, c, settings.Revision, settings.DiscardHeldCargoOnReverse);
+            InserterComponent sorter = system.inserterPool[c.InserterId];
+            int heldItems = Math.Max(0, (int)sorter.itemCount);
+            int heldInc = Math.Max(0, (int)sorter.itemInc);
+            var r = new Request(++nextSerial, w, world, c, heldItems, heldInc);
             Volatile.Write(ref pending, r);
             string a = Describe(c.Pick), b = Describe(c.Insert);
             r.Dialog = panel.ShowConfirmation(InserterPanel.T($"当前：{a} → {b}\n反转后：{b} → {a}",
-                $"Current: {a} → {b}\nAfter reversal: {b} → {a}"), r.Discard,
+                $"Current: {a} → {b}\nAfter reversal: {b} → {a}"), r.HeldItems,
                 () => Cancel(r, "dialog canceled"), () => Confirm(r));
         }
         catch (Exception ex)
@@ -168,14 +162,10 @@ internal sealed class ReversalController : IDisposable
     {
         if (!MainThread || !ReferenceEquals(pending, r) || r.Confirmed) return;
         if (!StillValid(r) || !r.Selection.IsCurrent()) { Cancel(r, "confirmation expired", notify: true); return; }
-        r.Deadline = Stopwatch.GetTimestamp() + 10 * Stopwatch.Frequency;
         r.Confirmed = true;
-        if (!r.Discard && !LiveReversal.IsReady(r.Selection.System.inserterPool[r.Selection.InserterId]))
-            InserterPanel.Toast("等待当前搬运完成。可点击「取消反转」。", "Waiting for the current transfer. Select Cancel reversal to stop.");
     }
 
-    private bool StillValid(Request r) => !disabled && !r.Invalid && r.SettingsRevision == settings.Revision &&
-        r.Discard == settings.DiscardHeldCargoOnReverse && !Multiplayer() &&
+    private bool StillValid(Request r) => !disabled && !r.Invalid && !Multiplayer() &&
         r.Window != null && r.Window.active && ReferenceEquals(r.Window.factory, r.Selection.Factory) &&
         r.Window.inserterId == r.Selection.InserterId && IsLocal(r.Selection.Factory, r.World);
 
@@ -187,8 +177,7 @@ internal sealed class ReversalController : IDisposable
         !GameMain.errored && !GameMain.isPaused && !GameMain.isFullscreenPaused &&
         ReferenceEquals(GameMain.logic, logic) && ReferenceEquals(logic.data, r.World) &&
         logic.threadController?.threadManager is { frameErrorCountAllThreads: 0 } manager &&
-        manager.frameCounter == GameMain.gameTick &&
-        Stopwatch.GetTimestamp() < r.Deadline;
+        manager.frameCounter == GameMain.gameTick;
 
     private bool Multiplayer()
     {
@@ -223,9 +212,7 @@ internal sealed class ReversalController : IDisposable
         Finish(r, reason);
         panel.CloseConfirmation();
         if (!notify) return;
-        if (reason == "deadline reached") InserterPanel.Toast("未反转：等待超时。请检查供电或腾空原输出端后重试。",
-            "Not reversed: timed out. Check power or free space at the original output, then retry.");
-        else if (reason == "player canceled") InserterPanel.Toast("已取消反转", "Reversal canceled");
+        if (reason == "player canceled") InserterPanel.Toast("已取消反转", "Reversal canceled");
         else InserterPanel.Toast("未反转：分拣器或连接状态已变。请重新打开分拣器面板再试。",
             "Not reversed: the sorter or its connection was no longer valid. Reopen the sorter panel and try again.");
     }
@@ -243,14 +230,14 @@ internal sealed class ReversalController : IDisposable
         internal readonly UIInserterWindow Window;
         internal readonly GameData World;
         internal readonly SorterSelection Selection;
-        internal readonly int SettingsRevision;
-        internal readonly bool Discard;
+        internal readonly int HeldItems;
+        internal readonly int HeldInc;
         internal volatile bool Invalid;
         internal bool Confirmed;
-        internal long Deadline;
         internal UIMessageBox? Dialog;
 
-        internal Request(int serial, UIInserterWindow window, GameData world, SorterSelection selection, int revision, bool discard)
-            => (Serial, Window, World, Selection, SettingsRevision, Discard) = (serial, window, world, selection, revision, discard);
+        internal Request(int serial, UIInserterWindow window, GameData world, SorterSelection selection,
+            int heldItems, int heldInc)
+            => (Serial, Window, World, Selection, HeldItems, HeldInc) = (serial, window, world, selection, heldItems, heldInc);
     }
 }

@@ -19,7 +19,7 @@ namespace IconFix
     {
         public const string Guid = "TTenYX.DSP.IconFix";
         public const string Name = "IconFix";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.2";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> IncludeName;
@@ -55,28 +55,54 @@ namespace IconFix
             DebugLog = Config.Bind(
                 "UI",
                 "DebugLog",
-                true,
+                false,
                 "Print one log line per Shift+Click icon-upgrade attempt to BepInEx/LogOutput.log (for troubleshooting).\n" +
                 "每次 Shift+点击图标升级尝试都会在 BepInEx/LogOutput.log 输出一行日志（用于排查）。");
             _harmony = new Harmony(Guid);
+            var hoverHooks = false;
             try
             {
                 IconPickerPatches.Apply(_harmony);
             }
             catch (Exception e)
             {
-                Log.LogError($"Patch failed: {e}");
+                Log.LogError($"Icon picker patches failed: {e}");
             }
-            Log.LogInfo($"{Name} {Version} loaded. includeName(default) = {IncludeName.Value}");
+            try
+            {
+                hoverHooks = IconHoverEnabler.Apply(_harmony);
+            }
+            catch (Exception e)
+            {
+                Log.LogError($"Icon hover hooks failed: {e}");
+                IconHoverEnabler.EnableFallback();
+            }
+            Log.LogInfo($"{Name} {Version} loaded. includeName(default) = {IncludeName.Value}; " +
+                        $"hover={(hoverHooks ? "event-driven" : "fallback-15s")}.");
+            Localization.OnLanguageChange += OnLanguageChanged;
         }
 
         private void OnDestroy()
         {
+            Localization.OnLanguageChange -= OnLanguageChanged;
             _harmony?.UnpatchSelf();
+        }
+
+        private static void OnLanguageChanged()
+        {
+            try { PickerToggleUI.RefreshText(); }
+            catch (Exception e) { Log?.LogWarning("language refresh failed: " + e.Message); }
+        }
+
+        private void Start()
+        {
+            // 处理插件加载前已存在的触发器；之后懒创建的新触发器由 OnEnable 钩子接管。
+            IconHoverEnabler.Initialize();
         }
 
         private void Update()
         {
+            // 只有 Harmony 钩子安装失败时才做 15 秒兜底扫描；正常路径每帧只比较一个 bool。
             IconHoverEnabler.Tick();
         }
     }

@@ -1,0 +1,632 @@
+# TextTweaks 0.10.35.29151 | section, key, zh, en, serialized font size, literal Transform suffix (TAB)
+Blueprint.Browse	Author	作者输入	Author input	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-author-text/value-text
+Blueprint.Browse	AuthorDisplay	作者显示	Author display	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-author-text/value-over
+Blueprint.Browse	Breadcrumb	地址栏目录名	Address bar folder name	16	Blueprint Browser/title-group/addr-group/folder-button/folder-text
+Blueprint.Browse	BuildingCount	建筑总数	Total buildings	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-2/value-building-count
+Blueprint.Browse	Description	蓝图描述输入	Blueprint description input	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/value-text
+Blueprint.Browse	DescriptionDisplay	蓝图描述显示	Blueprint description display	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/over-text
+Blueprint.Browse	Empty	空目录提示	Empty folder hint	30	Blueprint Browser/view-group/empty-text
+Blueprint.Browse	FieldError	输入检查提示	Input validation message	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-author-text/error-tip/tip-text
+Blueprint.Browse	FieldError	输入检查提示	Input validation message	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/error-tip/tip-text
+Blueprint.Browse	FieldError	输入检查提示	Input validation message	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-save-path/error-tip/tip-text
+Blueprint.Browse	FieldError	输入检查提示	Input validation message	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-short-text/error-tip/tip-text
+Blueprint.Browse	FieldError	输入检查提示	Input validation message	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-version-text/error-tip/tip-text
+Blueprint.Browse	FieldName	自定义字段名输入	Custom field name input	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-name-input/Text (Legacy)
+Blueprint.Browse	FieldNameDisplay	自定义字段名显示	Custom field name display	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-name-input/text-over
+Blueprint.Browse	FieldValue	自定义字段值输入	Custom field value input	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-value-input/value-text
+Blueprint.Browse	FieldValueDisplay	自定义字段值显示	Custom field value display	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-value-input/value-over
+Blueprint.Browse	FolderDescription	文件夹描述输入	Folder description input	14	Blueprint Browser/folder-info-group/group-1/input-desc-text/value-text
+Blueprint.Browse	FolderDescriptionDisplay	文件夹描述显示	Folder description display	14	Blueprint Browser/folder-info-group/group-1/input-desc-text/value-text-over
+Blueprint.Browse	FolderName	文件夹缩略图名称	Folder preview name	12	Blueprint Browser/folder-info-group/group-1/thumbnail-image/short-text
+Blueprint.Browse	FolderPath	文件夹路径输入	Folder path input	14	Blueprint Browser/folder-info-group/group-1/input-save-path/value-text
+Blueprint.Browse	FolderPathDepth	文件夹路径层数	Folder path depth	13	Blueprint Browser/folder-info-group/group-1/save-path-focus-group/depth
+Blueprint.Browse	FolderPathLength	文件夹路径长度	Folder path length	13	Blueprint Browser/folder-info-group/group-1/save-path-focus-group/length
+Blueprint.Browse	FolderPathState	文件夹路径状态	Folder path status	13	Blueprint Browser/folder-info-group/group-1/input-save-path/save-state-text
+Blueprint.Browse	FoundationCount	地基总数	Total foundations	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-4/value-foundation-count
+Blueprint.Browse	FoundationMaterial	地基分类数量	Foundation counts by type	12	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-4/content/decal-icon/count-text
+Blueprint.Browse	FoundationMaterial	地基分类数量	Foundation counts by type	12	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-4/content/undecal-icon/count-text
+Blueprint.Browse	GameVersion	蓝图游戏版本	Blueprint game version	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-3/label/value-version
+Blueprint.Browse	MaterialCount	建筑材料格数量	Building material slot quantity	12	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-2/content/item-icon/count-text
+Blueprint.Browse	Name	蓝图短名称输入	Blueprint short name input	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-short-text/value-text
+Blueprint.Browse	NameDisplay	蓝图短名称显示	Blueprint short name display	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-short-text/value-over
+Blueprint.Browse	PathDepth	路径层数	Path depth	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/save-path-focus-group/depth
+Blueprint.Browse	PathHint	地址栏提示	Address bar hint	16	Blueprint Browser/title-group/addr-group/bg/path-tip
+Blueprint.Browse	PathLength	路径长度	Path length	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/save-path-focus-group/length
+Blueprint.Browse	PathSeparator	地址栏分隔符	Address bar separator	20	Blueprint Browser/title-group/addr-group/folder-button/slash
+Blueprint.Browse	PathState	路径保存状态	Save path status	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/save-path-normal-group/save-state-text
+Blueprint.Browse	PreviewName	检查器缩略图名称	Inspector thumbnail name	12	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/thumbnail-image/short-text
+Blueprint.Browse	SavePath	保存路径输入	Save path input	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-save-path/value-text
+Blueprint.Browse	ShareCode	蓝图分享码显示	Blueprint share code display	12	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-3/value-share
+Blueprint.Browse	ShareLength	分享码长度	Share code length	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-3/value-share-len
+Blueprint.Browse	ThumbnailName	文件卡片名称	File card name	12	Blueprint Browser/view-group/Scroll View/Viewport/Content/bp-item/short-text
+Blueprint.Browse	Timestamp	蓝图时间	Blueprint timestamp	13	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-3/value-time
+Blueprint.Browse	Version	自定义版本输入	Custom version input	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-version-text/value-text
+Blueprint.Browse	VersionDisplay	自定义版本显示	Custom version display	14	Blueprint Browser/inspector-group/Scroll View/Viewport/Content/group-1/input-version-text/value-over
+Blueprint.Browse	WindowTitle	蓝图库标题	Library title	19	Blueprint Browser/panel-bg/title-text
+Blueprint.Copy	Author	作者输入	Author input	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-author-text/value-text
+Blueprint.Copy	AuthorDisplay	作者显示	Author display	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-author-text/value-over
+Blueprint.Copy	BuildingCount	建筑总数	Total buildings	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-2/value-building-count
+Blueprint.Copy	Description	蓝图描述输入	Blueprint description input	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/value-text
+Blueprint.Copy	DescriptionDisplay	蓝图描述显示	Blueprint description display	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/over-text
+Blueprint.Copy	FieldError	输入检查提示	Input validation message	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-author-text/error-tip/tip-text
+Blueprint.Copy	FieldError	输入检查提示	Input validation message	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/error-tip/tip-text
+Blueprint.Copy	FieldError	输入检查提示	Input validation message	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-save-path/error-tip/tip-text
+Blueprint.Copy	FieldError	输入检查提示	Input validation message	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-short-text/error-tip/tip-text
+Blueprint.Copy	FieldError	输入检查提示	Input validation message	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-version-text/error-tip/tip-text
+Blueprint.Copy	FieldName	自定义字段名输入	Custom field name input	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-name-input/Text (Legacy)
+Blueprint.Copy	FieldNameDisplay	自定义字段名显示	Custom field name display	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-name-input/text-over
+Blueprint.Copy	FieldValue	自定义字段值输入	Custom field value input	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-value-input/value-text
+Blueprint.Copy	FieldValueDisplay	自定义字段值显示	Custom field value display	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-value-input/value-over
+Blueprint.Copy	FoundationCount	地基总数	Total foundations	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-4/value-foundation-count
+Blueprint.Copy	FoundationMaterial	地基分类数量	Foundation counts by type	12	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-4/content/decal-icon/count-text
+Blueprint.Copy	FoundationMaterial	地基分类数量	Foundation counts by type	12	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-4/content/undecal-icon/count-text
+Blueprint.Copy	GameVersion	蓝图游戏版本	Blueprint game version	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-3/label/value-version
+Blueprint.Copy	MaterialCount	建筑材料格数量	Building material slot quantity	12	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-2/content/item-icon/count-text
+Blueprint.Copy	Name	蓝图短名称输入	Blueprint short name input	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-short-text/value-text
+Blueprint.Copy	NameDisplay	蓝图短名称显示	Blueprint short name display	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-short-text/value-over
+Blueprint.Copy	PathDepth	路径层数	Path depth	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/save-path-focus-group/depth
+Blueprint.Copy	PathLength	路径长度	Path length	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/save-path-focus-group/length
+Blueprint.Copy	PathState	路径保存状态	Save path status	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/save-path-normal-group/save-state-text
+Blueprint.Copy	PreviewName	检查器缩略图名称	Inspector thumbnail name	12	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/thumbnail-image/short-text
+Blueprint.Copy	SavePath	保存路径输入	Save path input	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-save-path/value-text
+Blueprint.Copy	ShareCode	蓝图分享码显示	Blueprint share code display	12	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-3/value-share
+Blueprint.Copy	ShareLength	分享码长度	Share code length	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-3/value-share-len
+Blueprint.Copy	Timestamp	蓝图时间	Blueprint timestamp	13	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-3/value-time
+Blueprint.Copy	Version	自定义版本输入	Custom version input	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-version-text/value-text
+Blueprint.Copy	VersionDisplay	自定义版本显示	Custom version display	14	Blueprint Copy Mode/Blueprint Copy Inspector/Scroll View/Viewport/Content/group-1/input-version-text/value-over
+Blueprint.Paste	Author	作者输入	Author input	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-author-text/value-text
+Blueprint.Paste	AuthorDisplay	作者显示	Author display	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-author-text/value-over
+Blueprint.Paste	BuildingCount	建筑总数	Total buildings	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-2/value-building-count
+Blueprint.Paste	Description	蓝图描述输入	Blueprint description input	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/value-text
+Blueprint.Paste	DescriptionDisplay	蓝图描述显示	Blueprint description display	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/over-text
+Blueprint.Paste	FieldError	输入检查提示	Input validation message	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-author-text/error-tip/tip-text
+Blueprint.Paste	FieldError	输入检查提示	Input validation message	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-desc/input-desc-text/error-tip/tip-text
+Blueprint.Paste	FieldError	输入检查提示	Input validation message	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-save-path/error-tip/tip-text
+Blueprint.Paste	FieldError	输入检查提示	Input validation message	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-short-text/error-tip/tip-text
+Blueprint.Paste	FieldError	输入检查提示	Input validation message	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-version-text/error-tip/tip-text
+Blueprint.Paste	FieldName	自定义字段名输入	Custom field name input	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-name-input/Text (Legacy)
+Blueprint.Paste	FieldNameDisplay	自定义字段名显示	Custom field name display	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-name-input/text-over
+Blueprint.Paste	FieldValue	自定义字段值输入	Custom field value input	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-value-input/value-text
+Blueprint.Paste	FieldValueDisplay	自定义字段值显示	Custom field value display	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/custom-field-content/member-entry-prefab/member-value-input/value-over
+Blueprint.Paste	FoundationCost	铺设地基需求	Placement foundation cost	12	Blueprint Paste Mode/function-panel/lay-reform-group/cost-group/foundation-group/amount
+Blueprint.Paste	FoundationCount	地基总数	Total foundations	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-4/value-foundation-count
+Blueprint.Paste	FoundationMaterial	地基分类数量	Foundation counts by type	12	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-4/content/decal-icon/count-text
+Blueprint.Paste	FoundationMaterial	地基分类数量	Foundation counts by type	12	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-4/content/undecal-icon/count-text
+Blueprint.Paste	GameVersion	蓝图游戏版本	Blueprint game version	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-3/label/value-version
+Blueprint.Paste	MaterialCount	建筑材料格数量	Building material slot quantity	12	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-2/content/item-icon/count-text
+Blueprint.Paste	Name	蓝图短名称输入	Blueprint short name input	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-short-text/value-text
+Blueprint.Paste	NameDisplay	蓝图短名称显示	Blueprint short name display	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-short-text/value-over
+Blueprint.Paste	PathDepth	路径层数	Path depth	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/save-path-focus-group/depth
+Blueprint.Paste	PathLength	路径长度	Path length	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/save-path-focus-group/length
+Blueprint.Paste	PathState	路径保存状态	Save path status	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/save-path-normal-group/save-state-text
+Blueprint.Paste	PlacementError	放置错误	Placement error	14	Blueprint Paste Mode/tips/error-tip/warning-text-entry/text
+Blueprint.Paste	PlacementError	放置错误	Placement error	14	Blueprint Paste Mode/tips/panel-tip/warning-text-entry/text
+Blueprint.Paste	PlacementHint	放置提示	Placement hint	14	Blueprint Paste Mode/tips/panel-tip/text
+Blueprint.Paste	PreviewName	检查器缩略图名称	Inspector thumbnail name	12	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/thumbnail-image/short-text
+Blueprint.Paste	SavePath	保存路径输入	Save path input	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-save-path/value-text
+Blueprint.Paste	ShareCode	蓝图分享码显示	Blueprint share code display	12	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-3/value-share
+Blueprint.Paste	ShareLength	分享码长度	Share code length	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-3/value-share-len
+Blueprint.Paste	SoilCost	铺设沙土需求	Placement soil cost	12	Blueprint Paste Mode/function-panel/lay-reform-group/cost-group/soil-group/amount
+Blueprint.Paste	Timestamp	蓝图时间	Blueprint timestamp	13	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-3/value-time
+Blueprint.Paste	Version	自定义版本输入	Custom version input	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-version-text/value-text
+Blueprint.Paste	VersionDisplay	自定义版本显示	Custom version display	14	Blueprint Paste Mode/Blueprint Paste Inspector/Scroll View/Viewport/Content/group-1/input-version-text/value-over
+Build.Slots	BeltSlotNumber	接带提示槽号	Belt connection slot number	25	belt-build-tip/content/filter/number
+Build.Slots	PickerSlotNumber	选择器槽号	Slot picker port number	12	Slot Picker/group/number
+Build.Toolbar	BuildMode	建造模式快捷键	Build mode shortcut	12	Build Menu/ux-group/button-area/text
+Build.Toolbar	BuildMode	建造模式快捷键	Build mode shortcut	12	Build Menu/ux-group/button-chain/text
+Build.Toolbar	BuildMode	建造模式快捷键	Build mode shortcut	12	Build Menu/ux-group/button-level/text
+Build.Toolbar	BuildMode	建造模式快捷键	Build mode shortcut	12	Build Menu/ux-group/button-single/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-0/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-1/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-2/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-3/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-4/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-5/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-6/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-7/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-8/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-9/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-U/text
+Build.Toolbar	CategoryShortcut	主栏快捷键	Category hotkey	12	Build Menu/main-group/button-X/text
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-1/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-10/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-2/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-3/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-4/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-5/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-6/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-7/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-8/count
+Build.Toolbar	ItemCount	可用建筑数量	Available building count	12	Build Menu/child-group/button-9/count
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-1/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-10/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-2/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-3/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-4/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-5/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-6/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-7/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-8/text
+Build.Toolbar	ItemShortcut	子栏快捷键	Item hotkey	12	Build Menu/child-group/button-9/text
+Build.Toolbar	ReformCount	地基工具数量	Foundation tool count	12	Build Menu/reform-group/button-reform-0/count
+Build.Toolbar	ReformCount	地基工具数量	Foundation tool count	12	Build Menu/reform-group/button-reform-1/count
+Build.Toolbar	ReformCount	地基工具数量	Foundation tool count	12	Build Menu/reform-group/button-vein-buried/count
+Build.Toolbar	ReformShortcut	地基工具快捷键	Foundation tool hotkey	12	Build Menu/reform-group/button-reform-0/text
+Build.Toolbar	ReformShortcut	地基工具快捷键	Foundation tool hotkey	12	Build Menu/reform-group/button-reform-1/text
+Build.Toolbar	ReformShortcut	地基工具快捷键	Foundation tool hotkey	12	Build Menu/reform-group/button-vein-buried/text
+Build.Toolbar	SoilAmount	沙土总量	Soil pile amount	25	Build Menu/reform-group/sand-panel/text-group/count-text
+Build.Toolbar	SoilChange	沙土变化量	Soil pile change	12	Build Menu/reform-group/sand-panel/text-group/changed-text
+Build.Toolbar	UpgradeLevel	升级层级	Upgrade level	15	Build Menu/ux-group/button-level/count
+Crafting.Replicator	CraftTimes	制造次数	Crafting repetitions	14	Replicator Window/recipe-tree/count/times-value
+Crafting.Replicator	ExpectedCount	预计可制造数量	Predicted craft count	14	Replicator Window/recipe-tree/ok-btn/pred-count/text
+Crafting.Replicator	Facility	制造设施	Crafting facility	12	Replicator Window/recipe-tree/center-icon/place-text
+Crafting.Replicator	IngredientCount	配方原料数量	Ingredient count	12	Replicator Window/recipe-tree/down-icon/text
+Crafting.Replicator	Name	制造面板标题	Replicator title	18	Replicator Window/panel-bg/title-text
+Crafting.Replicator	ProductCount	配方产物数量	Recipe product count	12	Replicator Window/recipe-tree/center-icon/text 1
+Crafting.Replicator	ProductCount	配方产物数量	Recipe product count	12	Replicator Window/recipe-tree/center-icon/text 2
+Crafting.Replicator	QueueCount	队列格数量	Queue slot quantity	12	Replicator Window/queue-group/text-prefab
+Crafting.Replicator	QueueCount	队列格数量	Queue slot quantity	12	Replicator Window/text-prefab
+Crafting.Replicator	QueueHeading	队列标题	Queue heading	14	Replicator Window/queue-group/label
+Crafting.Replicator	QueueSummary	队列汇总读数	Queue summary	13	Replicator Window/queue-group/queue-bg/cnt-text
+Crafting.Replicator	RecipeTime	配方时间或概率	Recipe time or probability	12	Replicator Window/recipe-tree/center-icon/time-text
+Inventory	Hint	背包操作提示	Inventory hint	12	Player Inventory/panel-bg/tip-text
+Inventory	InHand	鼠标手持物品读数	Held item readout	12	In Hand/group/item-text
+Inventory	Name	背包标题	Inventory title	18	Player Inventory/panel-bg/title-text
+Inventory	SplitCount	拆分数量	Split quantity	14	Grid Split/value
+Inventory	SplitHint	拆分提示	Stack splitting hint	12	Grid Split/tip-bg/tip-text
+Inventory	StackCount	背包格物品数量	Inventory stack count	12	Player Inventory/storage-grid/prefab-number-text
+Inventory.Logistics	AvailableCount	可用数量	Available quantity	14	Player Inventory/delivery-panel/state-tip/count-group/available-count-text
+Inventory.Logistics	Count	物流状态数量	Status quantity	14	Player Inventory/delivery-panel/state-tip/count-group/count-text
+Inventory.Logistics	Failure	失败原因	Failure reason	14	Player Inventory/delivery-panel/state-tip/failure-text
+Inventory.Logistics	Name	个人物流标题	Personal logistics heading	14	Player Inventory/delivery-panel/delivery-toggle/delivery-title-text
+Inventory.Logistics	Recycled	回收阈值	Recycle threshold	12	Player Inventory/delivery-panel/setting-go/item-count-desc/count-slider/slider/Fill/recycle-text
+Inventory.Logistics	Requested	需求阈值	Request threshold	12	Player Inventory/delivery-panel/setting-go/item-count-desc/count-slider/slider/Fill/require-text
+Inventory.Logistics	SettingsTitle	阈值设置标题	Threshold settings heading	14	Player Inventory/delivery-panel/setting-go/item-count-desc/title-text
+Inventory.Logistics	StackCount	物流格物品数量	Logistics slot stack count	12	Player Inventory/delivery-panel/delivery-storage/prefab-number-text
+Inventory.Logistics	TipTitle	物流状态提示标题	Logistics status heading	16	Player Inventory/delivery-panel/state-tip/title-text
+Logistics.Belt	Buffer	路径缓冲读数	Path buffer readout	14	Belt Window/state/path-buffer-text
+Logistics.Belt	Cargo	路径货物计数	Path cargo count	14	Belt Window/state/path-cargos-text
+Logistics.Belt	CurrentSpeed	当前带速	Current belt speed	14	Belt Window/item-display/runtime-speed-text
+Logistics.Belt	Name	传送带名称	Belt name	16	Belt Window/panel-bg/title-text
+Logistics.Belt	PathLength	线路节点数	Path node count	14	Belt Window/state/path-length-text
+Logistics.Belt	SignalValue	标记数值	Signal value	14	Belt Window/number-input/number-text
+Logistics.Belt	Speed	额定带速	Rated belt speed	14	Belt Window/state/speed-text
+Logistics.ControlPanel	DispenserCount	配送器现有数量	Distributor current quantity	13	Control Panel Window/right-group/dispenser-group/scroll-view/viewport/content/info-panel/delivery/filter-icon/current-count-text
+Logistics.ControlPanel	DispenserOrder	配送器订单数量	Distributor ordered quantity	12	Control Panel Window/right-group/dispenser-group/scroll-view/viewport/content/info-panel/delivery/filter-icon/ordered-count-text
+Logistics.ControlPanel	LiveCount	物流站实时读数	Station live readout	14	Control Panel Window/right-group/station-group/scroll-view/viewport/content/info-panel/storage/storage-entry-prefab/top-group/realtime-count-label/current-count-text
+Logistics.ControlPanel	MaxCount	物流站货位上限	Station slot capacity	14	Control Panel Window/right-group/station-group/scroll-view/viewport/content/info-panel/storage/storage-entry-prefab/top-group/max-count-label/current-count-text
+Logistics.ControlPanel	OrderedCount	物流站订单数量	Station ordered quantity	14	Control Panel Window/right-group/station-group/scroll-view/viewport/content/info-panel/storage/storage-entry-prefab/top-group/ordered-count-label/ordered-count-text
+Logistics.ControlPanel	SlotCount	物流站货位数量	Station slot quantity	14	Control Panel Window/right-group/station-group/scroll-view/viewport/content/info-panel/storage/storage-entry-prefab/top-group/current-count-label/current-count-text
+Logistics.Dispenser	CourierCount	配送机数量	Bot count	12	Dispenser Window/panel-down/courier-box/courier-button/count-text
+Logistics.Dispenser	CurrentCount	现有数量	Current quantity	13	Dispenser Window/panel-mid/filter-icon/current-count-text
+Logistics.Dispenser	Energy	储能读数	Stored energy	18	Dispenser Window/panel-down/power-state/energy-bar-bg/energy-text
+Logistics.Dispenser	Name	配送器名称	Distributor name	18	Dispenser Window/panel-bg/title-text
+Logistics.Dispenser	OrderedCount	订单数量	Ordered quantity	12	Dispenser Window/panel-mid/filter-icon/ordered-count-text
+Logistics.Dispenser	Power	电力读数	Power readout	14	Dispenser Window/panel-down/power-state/power-text
+Logistics.Dispenser	State	工作状态	Operating state	14	Dispenser Window/panel-down/power-state/state-text
+Logistics.Sorter	Count	物品数量	Item quantity	12	Inserter Window/filter-back/cnt-text
+Logistics.Sorter	Filter	筛选物品名	Filter item name	14	Inserter Window/filter-back/bg/filter-name
+Logistics.Sorter	Length	分拣跨度	Sorter span	14	Inserter Window/state/length-text
+Logistics.Sorter	Name	分拣器名称	Sorter name	16	Inserter Window/panel-bg/title-text
+Logistics.Sorter	Period	工作周期	Work cycle	14	Inserter Window/state/period-text
+Logistics.Sorter	Power	电力读数	Power readout	14	Inserter Window/state/power-text
+Logistics.Sorter	State	运转状态	Operating state	14	Inserter Window/state/state-text
+Logistics.Station	CurrentCount	货位现有数量	Slot current quantity	14	Windows/Station Window/storage-box-0/current-count-label/current-count-text
+Logistics.Station	DroneCount	运输机数量	Drone count	12	Windows/Station Window/panel-down/drone-box/drone-button/count-text
+Logistics.Station	Energy	储能读数	Stored energy	18	Windows/Station Window/panel-down/power-state/energy-bar-bg/energy-text
+Logistics.Station	LocalMode	本地供需模式	Local supply or demand	14	Windows/Station Window/storage-box-0/local-sd-button/button-text
+Logistics.Station	MaxCount	货位上限	Slot capacity	14	Windows/Station Window/storage-box-0/max-count-label/current-count-text
+Logistics.Station	Name	站名显示	Station name display	14	Station Window/name-input/name-over
+Logistics.Station	NameInput	站名输入	Station name input	14	Windows/Station Window/name-input/name-text
+Logistics.Station	NamePlaceholder	站名占位提示	Station name placeholder	14	Windows/Station Window/name-input/name-placeholder
+Logistics.Station	OrderedCount	货位订单数量	Slot ordered quantity	14	Windows/Station Window/storage-box-0/ordered-count-label/ordered-count-text
+Logistics.Station	Power	电力读数	Power readout	14	Windows/Station Window/panel-down/power-state/power-text
+Logistics.Station	RemoteMode	星际供需模式	Remote supply or demand	14	Windows/Station Window/storage-box-0/remote-sd-button/button-text
+Logistics.Station	RouteDistance	航线距离	Route distance	14	Windows/Station Window/station-route-panel/scroll-view/viewport/content/route-entry/distance-text
+Logistics.Station	RouteTarget	航线目标站	Route destination station	14	Windows/Station Window/station-route-panel/scroll-view/viewport/content/route-entry/other-station-name
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/drone-lift-amount/value
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/max-charging-power/value
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/max-mining-speed/value
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/max-trip-drone/value
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/max-trip-ship/value
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/piler-amount/value
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/ship-lift-amount/value
+Logistics.Station	SettingValue	运输参数值	Transport setting values	14	Windows/Station Window/panel-down/station-settings/warper-use-trip/value
+Logistics.Station	SlotLabel	货位数量标签	Slot quantity labels	14	Windows/Station Window/storage-box-0/current-count-label
+Logistics.Station	SlotLabel	货位数量标签	Slot quantity labels	14	Windows/Station Window/storage-box-0/max-count-label
+Logistics.Station	SlotLabel	货位数量标签	Slot quantity labels	14	Windows/Station Window/storage-box-0/ordered-count-label
+Logistics.Station	SlotSliderLimit	货位上限滑块读数	Slot capacity slider readout	8	Windows/Station Window/storage-box-0/slider-bg/thumb/max
+Logistics.Station	SlotSpeed	货位速率	Slot rate	14	Windows/Station Window/storage-box-0/slider-bg/speed-text
+Logistics.Station	State	供电状态	Power state	14	Windows/Station Window/panel-down/power-state/state-text
+Logistics.Station	Title	站点面板标题	Station heading	18	Windows/Station Window/panel-bg/title-text
+Logistics.Station	VesselCount	运输船数量	Vessel count	12	Windows/Station Window/panel-down/ship-box/ship-button/count-text
+Logistics.Station	WarperCount	翘曲器数量	Warper count	12	Windows/Station Window/panel-down/warper-box/warper-button/count-text
+Logistics.Tank	Amount	储液数量	Fluid amount	14	Tank Window/produce/prop-1/cnt-text
+Logistics.Tank	Inlet	输入模式	Inlet setting	14	Tank Window/produce/input-button/input-text
+Logistics.Tank	Inlet	输入模式	Inlet setting	14	Tank Window/produce/input-button/switch-text
+Logistics.Tank	Name	储液罐名称	Tank name	16	Tank Window/panel-bg/title-text
+Logistics.Tank	Outlet	输出模式	Outlet setting	14	Tank Window/produce/output-button/output-text
+Logistics.Tank	Outlet	输出模式	Outlet setting	14	Tank Window/produce/output-button/switch-text
+Machine.AdvancedMiner	ProductCount	采出物数量	Mined product count	12	Windows/Station Window/vein-collector/produce/circle-back/cnt-text
+Machine.AdvancedMiner	TimeLeft	预计剩余时间	Estimated time remaining	12	Windows/Station Window/vein-collector/produce/vein/est-text
+Machine.AdvancedMiner	Upgrade	升级效果	Upgrade effect	12	Windows/Station Window/vein-collector/produce/upgrade-effect/upgrade-text
+Machine.AdvancedMiner	Upgrade	升级效果	Upgrade effect	12	Windows/Station Window/vein-collector/produce/upgrade-effect/upgrade-value
+Machine.AdvancedMiner	VeinAmount	矿脉余量	Remaining vein amount	14	Windows/Station Window/vein-collector/produce/vein/amt-text
+Machine.Assembler	Alarm	警报状态	Alarm state	14	Assembler Window/state/alarm-button/alarm-state-text
+Machine.Assembler	Name	机器名称	Machine name	18	Assembler Window/panel-bg/title-text
+Machine.Assembler	Power	电力读数	Power readout	14	Assembler Window/state/power-text
+Machine.Assembler	ProductCount	产物数量	Product count	12	Assembler Window/produce/circle-back/cnt-text
+Machine.Assembler	ProductCount	产物数量	Product count	12	Assembler Window/produce/circle-back/cnt-text-1
+Machine.Assembler	RecipeHint	配方提示	Recipe hint	14	Assembler Window/offwork/tip-group/tip-text
+Machine.Assembler	Speed	生产速度	Production speed	12	Assembler Window/produce/speed/speed-text
+Machine.Assembler	SprayEffect	增产效果类型	Proliferator effect type	14	Assembler Window/produce/inc-info/inc-effect-type-text
+Machine.Assembler	SprayEffect	增产效果类型	Proliferator effect type	14	Assembler Window/produce/inc-info/inc-effect-type-text-2
+Machine.Assembler	SprayValue	增产效果数值	Proliferator effect value	14	Assembler Window/produce/inc-info/inc-effect-value-text
+Machine.Assembler	SprayValue	增产效果数值	Proliferator effect value	14	Assembler Window/produce/inc-info/inc-effect-value-text-2
+Machine.Assembler	State	运转状态	Operating state	14	Assembler Window/state/state-text
+Machine.Fractionator	History	历史统计	Lifetime totals	16	Fractionator Window/produce/history-text
+Machine.Fractionator	InputCount	原料数量	Input count	12	Fractionator Window/produce/fluid-input-box/cnt-text
+Machine.Fractionator	InputSpeed	进料速度	Input speed	13	Fractionator Window/produce/fluid-input-box/speed-text
+Machine.Fractionator	Name	分馏塔名称	Fractionator name	18	Fractionator Window/panel-bg/title-text
+Machine.Fractionator	Power	电力读数	Power readout	14	Fractionator Window/state/power-text
+Machine.Fractionator	Probability	分馏概率	Fractionation probability	12	Fractionator Window/produce/speed-1/prob
+Machine.Fractionator	Probability	分馏概率	Fractionation probability	12	Fractionator Window/produce/speed-2/prob
+Machine.Fractionator	ProductCount	产物数量	Product count	12	Fractionator Window/produce/product-box/count
+Machine.Fractionator	ReturnCount	回流数量	Returned fluid count	12	Fractionator Window/produce/fluid-output-box/count
+Machine.Fractionator	State	运转状态	Operating state	14	Fractionator Window/state/state-text
+Machine.Hover	EntityId	建筑编号	Entity ID	12	Entity Briefs/brief-info-top/brief-info/title/id-text
+Machine.Hover	IconCount	物品图标数量	Icon item count	12	Entity Briefs/brief-info-top/brief-info/content/icons/icon/count-text
+Machine.Hover	Name	悬停建筑名称	Hovered building name	14	Entity Briefs/brief-info-top/brief-info/title/name-text
+Machine.Hover	OutOfReach	距离提示	Distance hint	15	Entity Briefs/brief-info-top/far-tip-text
+Machine.Hover	Power	电力读数	Power readout	14	Entity Briefs/brief-info-top/brief-info/content/power/power-line-1/power-text
+Machine.Hover	PowerDetail	附加电力读数	Additional power readout	12	Entity Briefs/brief-info-top/brief-info/content/power/extra-text
+Machine.Hover	Reading0	主读数	Primary reading	22	Entity Briefs/brief-info-top/brief-info/content/readings/reading0-text
+Machine.Hover	Reading1	辅助读数 1	Secondary reading 1	12	Entity Briefs/brief-info-top/brief-info/content/readings/reading1-text
+Machine.Hover	Reading2	辅助读数 2	Secondary reading 2	12	Entity Briefs/brief-info-top/brief-info/content/readings/reading2-text
+Machine.Hover	Reading3	辅助读数 3	Secondary reading 3	12	Entity Briefs/brief-info-top/brief-info/content/readings/reading3-text
+Machine.Hover	Reading4	辅助读数 4	Secondary reading 4	12	Entity Briefs/brief-info-top/brief-info/content/readings/reading4-text
+Machine.Hover	Shortcut	操作提示	Interaction hint	14	Entity Briefs/brief-info-top/brief-info/key-tip-text
+Machine.Hover	State	运转状态	Operating state	14	Entity Briefs/brief-info-top/brief-info/content/state-text
+Machine.Input	AssemblerStackCount	制造台原料格数量	Assembler ingredient stack count	12	Assembler Window/produce/serving-box/prefab-number-text
+Machine.Input	EjectorStackCount	弹射器供料格数量	Rail ejector supply count	12	Ejector Window/serving-box/prefab-number-text
+Machine.Input	SiloStackCount	发射井供料格数量	Launch silo supply count	12	Silo Window/serving-box/prefab-number-text
+Machine.Inventory	AssemblerStackCount	制造台内背包格数量	Stack count in assembler inventory	12	Assembler Window/player-storage/prefab-number-text
+Machine.Inventory	Heading	内嵌背包标题	Embedded inventory heading	18	Assembler Window/player-storage/label
+Machine.Inventory	Heading	内嵌背包标题	Embedded inventory heading	18	Miner Window/player-storage/label
+Machine.Inventory	Hint	制造台内背包提示	Assembler inventory hint	14	Assembler Window/player-storage/tip-text
+Machine.Inventory	MinerStackCount	采矿机内背包格数量	Stack count in miner inventory	12	Miner Window/player-storage/prefab-number-text
+Machine.Lab	Alarm	警报状态	Alarm state	14	Lab Window/state/alarm-button/alarm-state-text
+Machine.Lab	Level	科技等级	Technology level	12	Lab Window/matrix-group/circle-product/lv-text
+Machine.Lab	MatrixCount	矩阵格数量	Matrix slot count	12	Lab Window/matrix-group/matrix/circle-6001/cnt-text
+Machine.Lab	MatrixCount	矩阵格数量	Matrix slot count	12	Lab Window/matrix-group/matrix/circle-6002/cnt-text
+Machine.Lab	MatrixCount	矩阵格数量	Matrix slot count	12	Lab Window/matrix-group/matrix/circle-6003/cnt-text
+Machine.Lab	MatrixCount	矩阵格数量	Matrix slot count	12	Lab Window/matrix-group/matrix/circle-6004/cnt-text
+Machine.Lab	MatrixCount	矩阵格数量	Matrix slot count	12	Lab Window/matrix-group/matrix/circle-6005/cnt-text
+Machine.Lab	MatrixCount	矩阵格数量	Matrix slot count	12	Lab Window/matrix-group/matrix/circle-6006/cnt-text
+Machine.Lab	Name	研究站名称	Lab name	18	Lab Window/panel-bg/title-text
+Machine.Lab	Power	电力读数	Power readout	14	Lab Window/state/power-text
+Machine.Lab	ProductCount	产物数量	Product count	12	Lab Window/matrix-group/circle-product/cnt-text
+Machine.Lab	Speed	研究或生产速度	Research or production speed	12	Lab Window/matrix-group/speed/speed-text
+Machine.Lab	SprayEffect	增产效果类型	Proliferator effect type	14	Lab Window/matrix-group/inc-info/inc-effect-type-text
+Machine.Lab	SprayEffect	增产效果类型	Proliferator effect type	14	Lab Window/matrix-group/inc-info/inc-effect-type-text-2
+Machine.Lab	SprayValue	增产效果数值	Proliferator effect value	14	Lab Window/matrix-group/inc-info/inc-effect-value-text
+Machine.Lab	SprayValue	增产效果数值	Proliferator effect value	14	Lab Window/matrix-group/inc-info/inc-effect-value-text-2
+Machine.Lab	State	运转状态	Operating state	14	Lab Window/state/state-text
+Machine.Miner	Alarm	警报状态	Alarm state	14	Miner Window/state/alarm-button/alarm-state-text
+Machine.Miner	Coverage	覆盖状况	Vein coverage	14	Miner Window/state/cover-text
+Machine.Miner	Name	采矿机名称	Miner name	18	Miner Window/panel-bg/title-text
+Machine.Miner	Power	电力读数	Power readout	14	Miner Window/state/power-text
+Machine.Miner	ProductCount	采出物数量	Mined product count	12	Miner Window/produce/circle-back/cnt-text
+Machine.Miner	Speed	开采速度	Mining speed	12	Miner Window/produce/speed/speed-text
+Machine.Miner	State	运转状态	Operating state	14	Miner Window/state/state-text
+Machine.Miner	TimeLeft	预计剩余时间	Estimated time remaining	12	Miner Window/produce/vein/est-text
+Machine.Miner	Upgrade	升级效果	Upgrade effect	12	Miner Window/produce/upgrade-effect/upgrade-text
+Machine.Miner	Upgrade	升级效果	Upgrade effect	12	Miner Window/produce/upgrade-effect/upgrade-value
+Machine.Miner	VeinAmount	矿脉余量	Remaining vein amount	12	Miner Window/produce/vein/amt-text
+Machine.Power	CatalystCount	透镜数量	Lens count	12	Power Generator Window/ray-receiver/catalytic/fuel-icon/cnt-text
+Machine.Power	FuelCount	燃料数量	Fuel count	12	Power Generator Window/produce-1/fuel/fuel-icon/cnt-text
+Machine.Power	FuelCount	燃料数量	Fuel count	12	Power Generator Window/produce-2/fuel/fuel-icon/cnt-text
+Machine.Power	FuelEfficiency	燃料效率	Fuel efficiency	12	Power Generator Window/produce-1/fuel/text-panel/eff-text
+Machine.Power	FuelEfficiency	燃料效率	Fuel efficiency	12	Power Generator Window/produce-2/fuel/text-panel/eff-text
+Machine.Power	Name	发电设施名称	Generator name	16	Power Generator Window/panel-bg/title-text
+Machine.Power	NetworkValue	电网参数值	Power grid values	14	Power Generator Window/power-network-desc/desc-group/value-1
+Machine.Power	NetworkValue	电网参数值	Power grid values	14	Power Generator Window/power-network-desc/desc-group/value-2
+Machine.Power	NetworkValue	电网参数值	Power grid values	14	Power Generator Window/power-network-desc/desc-group/value-3
+Machine.Power	NetworkValue	电网参数值	Power grid values	14	Power Generator Window/power-network-desc/desc-group/value-4
+Machine.Power	NetworkValue	电网参数值	Power grid values	14	Power Generator Window/power-network-desc/desc-group/value-5
+Machine.Power	NetworkValue	电网参数值	Power grid values	14	Power Generator Window/power-network-desc/desc-group/value-6
+Machine.Power	PhotonCount	光子数量	Photon count	12	Power Generator Window/ray-receiver/photon-mode/product/cnt-text
+Machine.Power	PhotonSpeed	光子生产速度	Photon production speed	14	Power Generator Window/ray-receiver/photon-mode/product/speed-text
+Machine.SprayCoater	Effect	喷涂效果读数	Spray effect readouts	12	Spraycoater Window/item-display/inc-info-1
+Machine.SprayCoater	Effect	喷涂效果读数	Spray effect readouts	12	Spraycoater Window/item-display/inc-info-2
+Machine.SprayCoater	Effect	喷涂效果读数	Spray effect readouts	12	Spraycoater Window/item-display/inc-info-3
+Machine.SprayCoater	Name	喷涂机名称	Spray coater name	16	Spraycoater Window/panel-bg/title-text
+Machine.SprayCoater	Power	电力读数	Power readout	14	Spraycoater Window/state/power-text
+Machine.SprayCoater	Reserve	喷涂剂存量	Proliferator reserve	12	Spraycoater Window/tank/circle-back/tank-info
+Machine.SprayCoater	State	运转状态	Operating state	12	Spraycoater Window/state/state-text
+Research.Queue	Cost	队列需求数量	Queue cost	12	Button Tips/tech-tips/cost-group/count-text-0
+Research.Queue	Cost	队列需求数量	Queue cost	12	Button Tips/tech-tips/cost-group/count-text-1
+Research.Queue	Cost	队列需求数量	Queue cost	12	Button Tips/tech-tips/cost-group/count-text-2
+Research.Queue	Cost	队列需求数量	Queue cost	12	Button Tips/tech-tips/cost-group/count-text-3
+Research.Queue	Cost	队列需求数量	Queue cost	12	Button Tips/tech-tips/cost-group/count-text-4
+Research.Queue	Cost	队列需求数量	Queue cost	12	Button Tips/tech-tips/cost-group/count-text-5
+Research.Queue	Cost	队列需求数量	Queue cost	12	Research Queue/tech-tips/cost-group/count-text-0
+Research.Queue	Cost	队列需求数量	Queue cost	12	Research Queue/tech-tips/cost-group/count-text-1
+Research.Queue	Cost	队列需求数量	Queue cost	12	Research Queue/tech-tips/cost-group/count-text-2
+Research.Queue	Cost	队列需求数量	Queue cost	12	Research Queue/tech-tips/cost-group/count-text-3
+Research.Queue	Cost	队列需求数量	Queue cost	12	Research Queue/tech-tips/cost-group/count-text-4
+Research.Queue	Cost	队列需求数量	Queue cost	12	Research Queue/tech-tips/cost-group/count-text-5
+Research.Queue	Cost	队列需求数量	Queue cost	12	Tech Tree/research-queue/tech-tips/cost-group/count-text-0
+Research.Queue	Cost	队列需求数量	Queue cost	12	Tech Tree/research-queue/tech-tips/cost-group/count-text-1
+Research.Queue	Cost	队列需求数量	Queue cost	12	Tech Tree/research-queue/tech-tips/cost-group/count-text-2
+Research.Queue	Cost	队列需求数量	Queue cost	12	Tech Tree/research-queue/tech-tips/cost-group/count-text-3
+Research.Queue	Cost	队列需求数量	Queue cost	12	Tech Tree/research-queue/tech-tips/cost-group/count-text-4
+Research.Queue	Cost	队列需求数量	Queue cost	12	Tech Tree/research-queue/tech-tips/cost-group/count-text-5
+Research.Queue	Description	队列科技说明	Queue technology description	14	Button Tips/tech-tips/desc-text
+Research.Queue	Description	队列科技说明	Queue technology description	14	Research Queue/tech-tips/desc-text
+Research.Queue	Description	队列科技说明	Queue technology description	14	Tech Tree/research-queue/tech-tips/desc-text
+Research.Queue	Index	队列序号	Queue position	13	Research Queue/tech/size-border/index/number
+Research.Queue	Index	队列序号	Queue position	13	Tech Tree/research-queue/tech/size-border/index/number
+Research.Queue	Level	队列科技等级	Queue technology level	16	Button Tips/tech-tips/level-text
+Research.Queue	Level	队列科技等级	Queue technology level	16	Research Queue/tech-tips/level-text
+Research.Queue	Level	队列科技等级	Queue technology level	16	Tech Tree/research-queue/tech-tips/level-text
+Research.Queue	Name	队列提示标题	Queue tooltip title	16	Button Tips/tech-tips/title-text
+Research.Queue	Name	队列提示标题	Queue tooltip title	16	Research Queue/tech-tips/title-text
+Research.Queue	Name	队列提示标题	Queue tooltip title	16	Tech Tree/research-queue/tech-tips/title-text
+Research.Queue	NameLarge	队列提示大标题	Large queue tooltip title	30	Button Tips/tech-tips/title-text-2
+Research.Queue	NameLarge	队列提示大标题	Large queue tooltip title	30	Research Queue/tech-tips/title-text-2
+Research.Queue	NameLarge	队列提示大标题	Large queue tooltip title	30	Tech Tree/research-queue/tech-tips/title-text-2
+Research.Queue	Progress	队列研究进度	Queue research progress	12	Button Tips/tech-tips/progress-group/progress-text
+Research.Queue	Progress	队列研究进度	Queue research progress	12	Research Queue/tech-tips/progress-group/progress-text
+Research.Queue	Progress	队列研究进度	Queue research progress	12	Tech Tree/research-queue/tech-tips/progress-group/progress-text
+Research.Queue	Speed	队列研究速度	Queue research speed	12	Button Tips/tech-tips/progress-group/speed-text
+Research.Queue	Speed	队列研究速度	Queue research speed	12	Research Queue/tech-tips/progress-group/speed-text
+Research.Queue	Speed	队列研究速度	Queue research speed	12	Tech Tree/research-queue/tech-tips/progress-group/speed-text
+Research.Queue	Unlock	队列解锁项目	Queue unlock details	14	Button Tips/tech-tips/unlocks/unlock-text
+Research.Queue	Unlock	队列解锁项目	Queue unlock details	14	Research Queue/tech-tips/unlocks/unlock-text
+Research.Queue	Unlock	队列解锁项目	Queue unlock details	14	Tech Tree/research-queue/tech-tips/unlocks/unlock-text
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 0/tech-node-prefab/cost-group/count-text-0
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 0/tech-node-prefab/cost-group/count-text-1
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 0/tech-node-prefab/cost-group/count-text-2
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 0/tech-node-prefab/cost-group/count-text-3
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 0/tech-node-prefab/cost-group/count-text-4
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 0/tech-node-prefab/cost-group/count-text-5
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 1/tech-node-prefab/cost-group/count-text-0
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 1/tech-node-prefab/cost-group/count-text-1
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 1/tech-node-prefab/cost-group/count-text-2
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 1/tech-node-prefab/cost-group/count-text-3
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 1/tech-node-prefab/cost-group/count-text-4
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/Graph Group 1/tech-node-prefab/cost-group/count-text-5
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/tech-node-prefab/cost-group/count-text-0
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/tech-node-prefab/cost-group/count-text-1
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/tech-node-prefab/cost-group/count-text-2
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/tech-node-prefab/cost-group/count-text-3
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/tech-node-prefab/cost-group/count-text-4
+Research.TechTree	Cost	矩阵需求数量	Matrix cost	12	Tech Tree/tech-node-prefab/cost-group/count-text-5
+Research.TechTree	Description	科技说明	Technology description	14	Tech Tree/Graph Group 0/tech-node-prefab/desc-text
+Research.TechTree	Description	科技说明	Technology description	14	Tech Tree/Graph Group 1/tech-node-prefab/desc-text
+Research.TechTree	Description	科技说明	Technology description	14	Tech Tree/tech-node-prefab/desc-text
+Research.TechTree	Enqueue	加入队列按钮	Queue action	20	Tech Tree/Graph Group 0/tech-node-prefab/progress-group/enqueue-button/enqueue-text
+Research.TechTree	Enqueue	加入队列按钮	Queue action	20	Tech Tree/Graph Group 1/tech-node-prefab/progress-group/enqueue-button/enqueue-text
+Research.TechTree	Enqueue	加入队列按钮	Queue action	20	Tech Tree/tech-node-prefab/progress-group/enqueue-button/enqueue-text
+Research.TechTree	HashCost	哈希需求	Hash requirement	20	Tech Tree/Graph Group 0/tech-node-prefab/start-group/hash-value
+Research.TechTree	HashCost	哈希需求	Hash requirement	20	Tech Tree/Graph Group 1/tech-node-prefab/start-group/hash-value
+Research.TechTree	HashCost	哈希需求	Hash requirement	20	Tech Tree/tech-node-prefab/start-group/hash-value
+Research.TechTree	InfoTitle	升级概览标题	Upgrade summary title	22	Tech Tree/info-panel/title
+Research.TechTree	Level	科技等级	Technology level	16	Tech Tree/Graph Group 0/tech-node-prefab/level-text
+Research.TechTree	Level	科技等级	Technology level	16	Tech Tree/Graph Group 1/tech-node-prefab/level-text
+Research.TechTree	Level	科技等级	Technology level	16	Tech Tree/tech-node-prefab/level-text
+Research.TechTree	Name	节点标题	Node title	16	Tech Tree/Graph Group 0/tech-node-prefab/title-text
+Research.TechTree	Name	节点标题	Node title	16	Tech Tree/Graph Group 1/tech-node-prefab/title-text
+Research.TechTree	Name	节点标题	Node title	16	Tech Tree/tech-node-prefab/title-text
+Research.TechTree	NameLarge	节点大标题	Large node title	30	Tech Tree/Graph Group 0/tech-node-prefab/title-text-2
+Research.TechTree	NameLarge	节点大标题	Large node title	30	Tech Tree/Graph Group 1/tech-node-prefab/title-text-2
+Research.TechTree	NameLarge	节点大标题	Large node title	30	Tech Tree/tech-node-prefab/title-text-2
+Research.TechTree	Percent	研究百分比	Research percentage	36	Tech Tree/Graph Group 0/tech-node-prefab/percent-text
+Research.TechTree	Percent	研究百分比	Research percentage	36	Tech Tree/Graph Group 1/tech-node-prefab/percent-text
+Research.TechTree	Percent	研究百分比	Research percentage	36	Tech Tree/tech-node-prefab/percent-text
+Research.TechTree	Progress	研究进度	Research progress	12	Tech Tree/Graph Group 0/tech-node-prefab/progress-group/progress-text
+Research.TechTree	Progress	研究进度	Research progress	12	Tech Tree/Graph Group 1/tech-node-prefab/progress-group/progress-text
+Research.TechTree	Progress	研究进度	Research progress	12	Tech Tree/tech-node-prefab/progress-group/progress-text
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 0/tech-node-prefab/property-cost-group/count-text-0
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 0/tech-node-prefab/property-cost-group/count-text-1
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 0/tech-node-prefab/property-cost-group/count-text-2
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 0/tech-node-prefab/property-cost-group/count-text-3
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 0/tech-node-prefab/property-cost-group/count-text-4
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 0/tech-node-prefab/property-cost-group/count-text-5
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 1/tech-node-prefab/property-cost-group/count-text-0
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 1/tech-node-prefab/property-cost-group/count-text-1
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 1/tech-node-prefab/property-cost-group/count-text-2
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 1/tech-node-prefab/property-cost-group/count-text-3
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 1/tech-node-prefab/property-cost-group/count-text-4
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/Graph Group 1/tech-node-prefab/property-cost-group/count-text-5
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/tech-node-prefab/property-cost-group/count-text-0
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/tech-node-prefab/property-cost-group/count-text-1
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/tech-node-prefab/property-cost-group/count-text-2
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/tech-node-prefab/property-cost-group/count-text-3
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/tech-node-prefab/property-cost-group/count-text-4
+Research.TechTree	PropertyCost	元数据需求数量	Metadata cost	12	Tech Tree/tech-node-prefab/property-cost-group/count-text-5
+Research.TechTree	Speed	研究速度	Research speed	12	Tech Tree/Graph Group 0/tech-node-prefab/progress-group/speed-text
+Research.TechTree	Speed	研究速度	Research speed	12	Tech Tree/Graph Group 1/tech-node-prefab/progress-group/speed-text
+Research.TechTree	Speed	研究速度	Research speed	12	Tech Tree/tech-node-prefab/progress-group/speed-text
+Research.TechTree	State	科技树状态	Tech tree status	16	Tech Tree/top-bar/state
+Research.TechTree	Unlock	解锁项目	Unlocked items	14	Tech Tree/Graph Group 0/tech-node-prefab/unlocks/unlock-text
+Research.TechTree	Unlock	解锁项目	Unlocked items	14	Tech Tree/Graph Group 1/tech-node-prefab/unlocks/unlock-text
+Research.TechTree	Unlock	解锁项目	Unlocked items	14	Tech Tree/tech-node-prefab/unlocks/unlock-text
+Starmap.Navigation	Action	光标操作	Cursor action	13	starmap-screen-ui/cursor-view/functions/func-1/func-text-1
+Starmap.Navigation	Action	光标操作	Cursor action	13	starmap-screen-ui/cursor-view/functions/func-2/func-text-2
+Starmap.Navigation	Action	光标操作	Cursor action	13	starmap-screen-ui/cursor-view/functions/func-3/func-text-3
+Starmap.Navigation	HiveName	巢穴名称	Hive name	28	Starmap Screen/starmap-hive-ui/name-text
+Starmap.Navigation	PlayerName	玩家星图标记	Player map label	28	Starmap UIs/player-name-text
+Starmap.Navigation	Target	光标目标信息	Cursor target readout	28	starmap-screen-ui/cursor-view/bg/cursor-view-text
+Starmap.Planet	AscendingNode	升交点经度	Longitude of ascending node	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (6)/value-text-6
+Starmap.Planet	AxialTilt	轴倾角	Axial tilt	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (5)/value-text-5
+Starmap.Planet	Description	行星说明	Planet description	14	Planet & Star Details/planet-detail-ui/planet-desc-group/Scroll View/Viewport/Content/planet-brief
+Starmap.Planet	Inclination	轨道倾角	Orbital inclination	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (4)/value-text-4
+Starmap.Planet	MapName	星图上的名称	Map label	14	Starmap Screen/starmap-planet-ui/name-text
+Starmap.Planet	Memo	备忘录输入	Memo input	14	Planet & Star Details/planet-detail-ui/memo-group/to-do-list/editor/scroll-view/viewport/content/InputField/Text (Legacy)
+Starmap.Planet	Name	天体名称	Body name	18	Planet & Star Details/planet-detail-ui/name-input/name-text-over
+Starmap.Planet	NameInput	名称输入	Name input	18	Planet & Star Details/planet-detail-ui/name-input/name-text
+Starmap.Planet	OrbitPeriod	公转周期	Orbital period	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (2)/value-text-2
+Starmap.Planet	OrbitRadius	轨道半径	Orbit radius	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (1)/value-text-1
+Starmap.Planet	OrbitRadius	轨道半径	Orbit radius	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (1)/value-text-1-ex
+Starmap.Planet	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (1)
+Starmap.Planet	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (2)
+Starmap.Planet	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (3)
+Starmap.Planet	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (4)
+Starmap.Planet	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (5)
+Starmap.Planet	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (6)
+Starmap.Planet	ResourceFilter	资源筛选项	Resource filter choice	13	Planet & Star Details/planet-detail-ui/base-info-group/res-group/line/display-combo/Dropdown List ScrollBox/Mask/Content Panel/Item Button/Text
+Starmap.Planet	ResourceFilter	资源筛选项	Resource filter choice	13	Planet & Star Details/planet-detail-ui/base-info-group/res-group/line/display-combo/Main Button/Text
+Starmap.Planet	ResourceName	资源行名称	Resource row name	14	Planet & Star Details/planet-detail-ui/base-info-group/res-group/res-entry
+Starmap.Planet	ResourceValue	资源行读数	Resource row value	14	Planet & Star Details/planet-detail-ui/base-info-group/res-group/res-entry/value-text
+Starmap.Planet	RotationPeriod	自转周期	Rotation period	14	Planet & Star Details/planet-detail-ui/base-info-group/param-group/label (3)/value-text-3
+Starmap.Planet	RouteCount	该航线关联的物流站数	Stations on this route	28	Planet & Star Details/planet-detail-ui/route-group/top-line/scroll-view/viewport/content/route-entry/right-group/count-text
+Starmap.Planet	RouteDistance	航线距离	Route distance	12	Planet & Star Details/planet-detail-ui/route-group/top-line/scroll-view/viewport/content/route-entry/right-group/distance-text
+Starmap.Planet	RouteName	航线目标名	Route destination	14	Planet & Star Details/planet-detail-ui/route-group/top-line/scroll-view/viewport/content/route-entry/other-planet-name
+Starmap.Planet	Tab	详情页签	Detail tab	14	Planet & Star Details/planet-detail-ui/black-bg/detail-tabs/base-info-btn/text
+Starmap.Planet	Tab	详情页签	Detail tab	14	Planet & Star Details/planet-detail-ui/black-bg/detail-tabs/planet-desc-btn/text
+Starmap.Planet	Tab	详情页签	Detail tab	14	Planet & Star Details/planet-detail-ui/black-bg/detail-tabs/route-btn/text
+Starmap.Planet	Tab	详情页签	Detail tab	14	Planet & Star Details/planet-detail-ui/black-bg/detail-tabs/todo-btn/text
+Starmap.Planet	Type	天体类型	Body type	14	Planet & Star Details/planet-detail-ui/type-text
+Starmap.Sector	PlanetCount	行星数量	Planet count	14	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/planet-count-text
+Starmap.Sector	PlanetCount	行星数量	Planet count	14	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/planet-count-text
+Starmap.Sector	PlanetInfo	行星信息	Planet readout	12	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (Card)/planet-prefab/info-text
+Starmap.Sector	PlanetInfo	行星信息	Planet readout	12	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (List)/planet-prefab/info-text
+Starmap.Sector	PlanetInfo	行星信息	Planet readout	12	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (Card)/planet-prefab/info-text
+Starmap.Sector	PlanetInfo	行星信息	Planet readout	12	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (List)/planet-prefab/info-text
+Starmap.Sector	PlanetName	星区列表行星名称	Sector list planet name	14	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (Card)/planet-prefab/name-text
+Starmap.Sector	PlanetName	星区列表行星名称	Sector list planet name	14	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (List)/planet-prefab/name-text
+Starmap.Sector	PlanetName	星区列表行星名称	Sector list planet name	14	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (Card)/planet-prefab/name-text
+Starmap.Sector	PlanetName	星区列表行星名称	Sector list planet name	14	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (List)/planet-prefab/name-text
+Starmap.Sector	PlanetValue	行星指标值	Planet metric	12	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (Card)/planet-prefab/stat-entry/value-text
+Starmap.Sector	PlanetValue	行星指标值	Planet metric	12	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Planets (Card)/planet-prefab/stat-entry/value-text
+Starmap.Sector	StarDistance	恒星距离	Star distance	12	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/dist-text
+Starmap.Sector	StarDistance	恒星距离	Star distance	12	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/dist-text
+Starmap.Sector	StarName	星区列表恒星名称	Sector list star name	14	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/name-text
+Starmap.Sector	StarName	星区列表恒星名称	Sector list star name	14	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/name-text
+Starmap.Sector	StarType	恒星类型	Star type	14	Common Tools/Sector Picker/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/type-text
+Starmap.Sector	StarType	恒星类型	Star type	14	Sector View/View Group/Scroll View/Viewport/Content/Hierarchy/Star Prefab/Info/type-text
+Starmap.Star	Age	星龄	Stellar age	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (6)/value-text-6
+Starmap.Star	Loading	加载状态	Loading status	28	Planet & Star Details/star-detail-ui/loading-text
+Starmap.Star	Luminosity	光度	Luminosity	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (4)/value-text-4
+Starmap.Star	MapName	星图上的名称	Map label	14	Starmap Screen/starmap-star-ui/name-text
+Starmap.Star	Mass	恒星质量	Stellar mass	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (1)/value-text-1
+Starmap.Star	Memo	备忘录输入	Memo input	14	Planet & Star Details/star-detail-ui/memo-group/to-do-list/editor/scroll-view/viewport/content/InputField/Text (Legacy)
+Starmap.Star	Name	天体名称	Body name	18	Planet & Star Details/star-detail-ui/name-input/name-text-over
+Starmap.Star	NameInput	名称输入	Name input	18	Planet & Star Details/star-detail-ui/name-input/name-text
+Starmap.Star	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (1)
+Starmap.Star	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (2)
+Starmap.Star	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (3)
+Starmap.Star	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (4)
+Starmap.Star	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (5)
+Starmap.Star	ParameterLabel	天体参数名	Parameter label	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (6)
+Starmap.Star	Radius	恒星半径	Stellar radius	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (3)/value-text-3
+Starmap.Star	ResourceFilter	资源筛选项	Resource filter choice	13	Planet & Star Details/star-detail-ui/base-info-group/res-group/line/display-combo/Dropdown List ScrollBox/Mask/Content Panel/Item Button/Text
+Starmap.Star	ResourceFilter	资源筛选项	Resource filter choice	13	Planet & Star Details/star-detail-ui/base-info-group/res-group/line/display-combo/Main Button/Text
+Starmap.Star	ResourceName	资源行名称	Resource row name	14	Planet & Star Details/star-detail-ui/base-info-group/res-group/res-entry
+Starmap.Star	ResourceValue	资源行读数	Resource row value	14	Planet & Star Details/star-detail-ui/base-info-group/res-group/res-entry/value-text
+Starmap.Star	RouteCount	该航线关联的物流站数	Stations on this route	28	Planet & Star Details/star-detail-ui/route-group/top-line/scroll-view/viewport/content/route-entry/right-group/count-text
+Starmap.Star	RouteDistance	航线距离	Route distance	12	Planet & Star Details/star-detail-ui/route-group/top-line/scroll-view/viewport/content/route-entry/right-group/distance-text
+Starmap.Star	RouteName	航线目标名	Route destination	14	Planet & Star Details/star-detail-ui/route-group/top-line/scroll-view/viewport/content/route-entry/other-planet-name
+Starmap.Star	SpectralClass	光谱类型	Spectral class	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (2)/value-text-2
+Starmap.Star	Tab	详情页签	Detail tab	14	Planet & Star Details/star-detail-ui/black-bg/detail-tabs/base-info-btn/text
+Starmap.Star	Tab	详情页签	Detail tab	14	Planet & Star Details/star-detail-ui/black-bg/detail-tabs/route-btn/text
+Starmap.Star	Tab	详情页签	Detail tab	14	Planet & Star Details/star-detail-ui/black-bg/detail-tabs/todo-btn/text
+Starmap.Star	Temperature	温度	Temperature	14	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (5)/value-text-5
+Starmap.Star	Type	天体类型	Body type	14	Planet & Star Details/star-detail-ui/type-text
+Starmap.Star	Unit	参数单位标记	Parameter unit marker	11	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (1)/o
+Starmap.Star	Unit	参数单位标记	Parameter unit marker	11	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (3)/o
+Starmap.Star	Unit	参数单位标记	Parameter unit marker	11	Planet & Star Details/star-detail-ui/base-info-group/param-group/label (4)/o
+Statistics.Performance	Camera	相机读数	Camera readout	54	Statistics Window/performance-bg/gpu-panel/sector-graph/camera-text
+Statistics.Performance	Cpu	处理器图读数	CPU chart readout	64	Windows/Statistics Window/performance-bg/cpu-panel/sector-graph/main-text
+Statistics.Performance	Gpu	图形处理器图读数	GPU chart readout	36	Windows/Statistics Window/performance-bg/gpu-panel/sector-graph/main-text
+Statistics.Power	ChargeCapacity	储能容量	Charge capacity	22	Windows/Statistics Window/power-bg/power-entry/item-desc/total-group/charge-capacity-label/charge-capacity-text
+Statistics.Power	Charging	充电功率	Charging rate	22	Statistics Window/power-bg/power-entry/item-desc/charge-group/charge-rate-label/charge-rate-text
+Statistics.Power	Consumption	耗电读数	Consumption rate	22	Windows/Statistics Window/power-bg/power-entry/item-desc/gen-group/consume-rate-label/consume-rate-text
+Statistics.Power	DemandCapacity	用电容量	Consumption capacity	22	Windows/Statistics Window/power-bg/power-entry/item-desc/total-group/consume-capacity-label/consume-capacity-text
+Statistics.Power	Discharging	放电功率	Discharging rate	22	Statistics Window/power-bg/power-entry/item-desc/charge-group/discharge-rate-label/discharge-rate-text
+Statistics.Power	Generation	发电读数	Generation rate	22	Windows/Statistics Window/power-bg/power-entry/item-desc/gen-group/product-rate-label/product-rate-text
+Statistics.Power	Name	电力统计条目名	Power entry name	16	Windows/Statistics Window/power-bg/power-entry/item-desc/item-name
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/export-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/export-storage-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/import-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/import-storage-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/litter-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/ref-consume-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/ref-product-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/storage-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Windows/Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/consume-rate-label
+Statistics.Production	ColumnLabel	产销指标名	Production column labels	10	Windows/Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/product-rate-label
+Statistics.Production	Consumption	实际消耗	Consumption rate	18	Windows/Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/consume-rate-label/consume-rate-text
+Statistics.Production	Export	输出速率	Export rate	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/export-label/export-text
+Statistics.Production	ExportStorage	输出库存	Export storage	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/export-storage-label/export-storage-text
+Statistics.Production	Import	输入速率	Import rate	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/import-label/import-text
+Statistics.Production	ImportStorage	输入库存	Import storage	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/import-storage-label/import-storage-text
+Statistics.Production	Litter	散落数量	Litter count	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/litter-label/litter-text
+Statistics.Production	Name	物品名称	Item name	14	Windows/Statistics Window/product-bg/scroll-view/viewport/content/product-entry/item-group/item-name
+Statistics.Production	Output	实际产量	Production rate	18	Windows/Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/product-rate-label/product-rate-text
+Statistics.Production	ReferenceConsumption	参考消耗	Reference consumption	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/ref-consume-label/ref-consume-text
+Statistics.Production	ReferenceOutput	参考产量	Reference production	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/ref-product-label/ref-product-text
+Statistics.Production	Search	搜索输入	Search input	14	Windows/Statistics Window/product-bg/top/search-filter/search-input/Text
+Statistics.Production	Storage	库存总量	Stored quantity	18	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/storage-label/storage-text
+Statistics.Production	Unit	产销速率单位	Rate units	12	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/consume-rate-label/consume-rate-text/unit-label-2
+Statistics.Production	Unit	产销速率单位	Rate units	12	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/export-label/export-text/unit-label-4
+Statistics.Production	Unit	产销速率单位	Rate units	12	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/import-label/import-text/unit-label-3
+Statistics.Production	Unit	产销速率单位	Rate units	12	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/product-rate-label/product-rate-text/unit-label-1
+Statistics.Production	Unit	产销速率单位	Rate units	12	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/ref-consume-label/ref-consume-text/unit-label
+Statistics.Production	Unit	产销速率单位	Rate units	12	Statistics Window/product-bg/scroll-view/viewport/content/product-entry/production-group/ref-product-label/ref-product-text/unit-label
+Statistics.Research	Consumption	研究消耗读数	Research consumption rate	28	Windows/Statistics Window/research-bg/research-entry/item-desc/consume-rate-text
+Statistics.Research	Name	研究统计条目名	Research entry name	16	Windows/Statistics Window/research-bg/research-entry/item-desc/item-name
+Statistics.Research	Production	研究产出读数	Research production rate	28	Windows/Statistics Window/research-bg/research-entry/item-desc/product-rate-text
+Storage	FilterHint	筛选提示	Filter hint	14	Storage Window/filter-group/filter-button/tip
+Storage	LimitHint	储物格限制提示	Slot limit hint	14	Storage Window/bans-bar/tip
+Storage	Name	仓库名称	Storage title	18	Storage Window/panel-bg/title-text
+Storage	SlotLimit	储物格限制	Slot limit	14	Storage Window/bans-bar/value
+Storage	StackCount	仓储格物品数量	Storage stack count	12	Storage Window/storage/prefab-number-text
+Storage.Mecha	AmmunitionCount	机甲弹药格数量	Mecha ammunition stack count	12	Mecha Window/ammo-group/ammo-set/ammo-storage/prefab-number-text
+Storage.Mecha	BattleBaseCount	战场分析基地主仓格数量	Battlefield base storage stack count	12	Battle Base Window/storage-group/storage/prefab-number-text
+Storage.Mecha	FighterCount	机甲战机格数量	Mecha fighter stack count	12	Mecha Window/fighter-group/fighter-storage/prefab-number-text
+Storage.Mecha	FuelCount	机甲燃料格数量	Mecha fuel stack count	12	Mecha Window/fuel-group/fuel-storage/prefab-number-text
+Storage.Mecha	ThrowableCount	机甲投掷物数量	Mecha throwable stack count	12	Mecha Window/ammo-group/ammo-set/bomb-storage/prefab-number-text
+Storage.Mecha	WarperCount	机甲翘曲器数量	Mecha warper count	12	Mecha Window/fuel-group/warp-storage/prefab-number-text
+Storage.Totals	Calculating	计算状态	Calculation status	16	Storage Amount Tips/storage-amount-tip/calculating-tip
+Storage.Totals	Name	总量名称	Total row name	16	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/name
+Storage.Totals	SourceAmount	各来源储量	Amount per source	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-0/amount
+Storage.Totals	SourceAmount	各来源储量	Amount per source	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-1/amount
+Storage.Totals	SourceAmount	各来源储量	Amount per source	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-2/amount
+Storage.Totals	SourceAmount	各来源储量	Amount per source	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-3/amount
+Storage.Totals	SourceAmount	各来源储量	Amount per source	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-4/amount
+Storage.Totals	SourceName	储量来源名称	Storage source name	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-0/name
+Storage.Totals	SourceName	储量来源名称	Storage source name	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-1/name
+Storage.Totals	SourceName	储量来源名称	Storage source name	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-2/name
+Storage.Totals	SourceName	储量来源名称	Storage source name	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-3/name
+Storage.Totals	SourceName	储量来源名称	Storage source name	12	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/sub-entry-4/name
+Storage.Totals	Total	物品储量总计	Total stored amount	16	Top Tips/Storage Amount Tips/storage-amount-tip/storage-entry/amount
+Tooltip.Button	Description	按钮提示正文	Button tooltip description	14	button-tooltip/sub-text
+Tooltip.Button	Name	按钮提示标题	Button tooltip title	16	button-tooltip/title-text
+Tooltip.Item	Category	物品类别	Item category	14	item-tooltip/category-text
+Tooltip.Item	Description	物品说明	Item description	14	item-tooltip/description-text
+Tooltip.Item	Name	物品名称	Item name	16	item-tooltip/title-text
+Tooltip.Item	Prerequisite	前置科技	Prerequisite technology	14	item-tooltip/pretech-text
+Tooltip.Item	Property	属性名称	Property names	14	item-tooltip/props-text
+Tooltip.Item	SprayDescription	增产效果说明	Proliferator effect details	14	item-tooltip/inc-effect-name-1/inc-effect-desc-1-1
+Tooltip.Item	SprayDescription	增产效果说明	Proliferator effect details	14	item-tooltip/inc-effect-name-1/inc-effect-desc-2-1
+Tooltip.Item	SprayDescription	增产效果说明	Proliferator effect details	14	item-tooltip/inc-effect-name-2/inc-effect-desc-1-2
+Tooltip.Item	SprayDescription	增产效果说明	Proliferator effect details	14	item-tooltip/inc-effect-name-2/inc-effect-desc-2-2
+Tooltip.Item	SprayDescription	增产效果说明	Proliferator effect details	14	item-tooltip/inc-effect-name-3/inc-effect-desc-1-3
+Tooltip.Item	SprayDescription	增产效果说明	Proliferator effect details	14	item-tooltip/inc-effect-name-3/inc-effect-desc-2-3
+Tooltip.Item	SprayEffect	增产效果名称	Proliferator effect name	14	item-tooltip/inc-effect-name-1
+Tooltip.Item	SprayEffect	增产效果名称	Proliferator effect name	14	item-tooltip/inc-effect-name-2
+Tooltip.Item	SprayEffect	增产效果名称	Proliferator effect name	14	item-tooltip/inc-effect-name-3
+Tooltip.Item	SprayNote	增产附注	Proliferator notes	14	item-tooltip/inc-extra-desc-0
+Tooltip.Item	SprayNote	增产附注	Proliferator notes	14	item-tooltip/inc-extra-desc-1
+Tooltip.Item	SprayNote	增产附注	Proliferator notes	14	item-tooltip/inc-extra-desc-2
+Tooltip.Item	SprayNote	增产附注	Proliferator notes	14	item-tooltip/inc-extra-desc-3
+Tooltip.Item	SprayPoints	增产点数	Proliferator points	14	item-tooltip/inc-point-text
+Tooltip.Item	Value	属性数值	Property values	14	item-tooltip/values-text
+Tooltip.Recipe	IngredientCount	配方图标数量（原料与产物）	Recipe icon quantity (inputs and outputs)	12	item-tooltip/recipe/icon/count
+Tooltip.Recipe	Time	配方时间或概率	Recipe time or probability	12	item-tooltip/recipe/arrow/time
+World.Resource	Amount	资源数量（单矿、植被或矿机选址预览）	Resource quantity (vein, vegetation, or miner preview)	12	Resource Tip/bg/count-text
+World.Veins	CursorInfo	光标矿脉群信息	Vein group under cursor	12	Vein Marks/vein-tip-cursor/info-text
+World.Veins	GroupInfo	矿脉群信息	Vein group readout	12	Vein Marks/vein-tips/vein-tip-prefab/info-text

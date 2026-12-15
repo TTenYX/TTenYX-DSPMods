@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>0649</NoWarn>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <PackageReference Include="BepInEx.Core" Version="5.4.17" />
+    <Reference Include="Assembly-CSharp" HintPath="$(DspManaged)/Assembly-CSharp.dll" Private="true" />
+    <Reference Include="UnityEngine" HintPath="$(DspManaged)/UnityEngine.dll" Private="true" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(DspManaged)/UnityEngine.CoreModule.dll" Private="true" />
+    <Reference Include="UnityEngine.UI" HintPath="$(DspManaged)/UnityEngine.UI.dll" Private="true" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(DspManaged)/UnityEngine.UIModule.dll" Private="true" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(DspManaged)/UnityEngine.TextRenderingModule.dll" Private="true" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(DspManaged)/UnityEngine.ImageConversionModule.dll" Private="true" />
+    <Reference Include="UnityEngine.AssetBundleModule" HintPath="$(DspManaged)/UnityEngine.AssetBundleModule.dll" Private="true" />
+    <None Include="../bin/Release/netstandard2.1/SmartWarningIcons.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckGameReference" BeforeTargets="ResolveReferences" Condition="!Exists('$(DspManaged)/Assembly-CSharp.dll')">
+    <Error Text="Set DspManaged to DSPGAME_Data/Managed." />
+  </Target>
+</Project>

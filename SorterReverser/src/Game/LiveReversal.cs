@@ -10,7 +10,6 @@ internal sealed class LiveReversal : IReversalState
     private static readonly Quaternion OutputRole = new Quaternion(0f, 1f, 0f, 0f);
     private static readonly Quaternion InverseOutputRole = new Quaternion(0f, -1f, 0f, 0f);
     private readonly SorterSelection selection;
-    private readonly bool discard;
     private readonly Func<bool> canWrite;
     private readonly LiveDerivedState derived;
     private readonly EntityData before, after;
@@ -20,11 +19,10 @@ internal sealed class LiveReversal : IReversalState
     private readonly AnimData oldAnim, newAnim;
     private bool cargoAttempted;
 
-    private LiveReversal(SorterSelection selection, bool discard, Func<bool> canWrite, LiveDerivedState derived,
+    private LiveReversal(SorterSelection selection, Func<bool> canWrite, LiveDerivedState derived,
         EntityData before, EntityData after, InserterPose oldPose, InserterPose newPose, InserterComponent oldSorter)
     {
         this.selection = selection;
-        this.discard = discard;
         this.canWrite = canWrite;
         this.derived = derived;
         (this.before, this.after, this.oldPose, this.newPose, this.oldSorter) = (before, after, oldPose, newPose, oldSorter);
@@ -40,26 +38,20 @@ internal sealed class LiveReversal : IReversalState
         oldAnim = animations[selection.EntityId];
         newAnim = oldAnim;
         newSorter = newTargets;
-        if (discard)
-        {
-            newSorter.itemId = 0;
-            newSorter.itemCount = 0;
-            newSorter.itemInc = 0;
-            newSorter.stackCount = 0;
-            newSorter.stage = EInserterStage.Picking;
-            newSorter.time = 0;
-        }
-        // The default gate already requires an idle/empty hand. Bidirectional animation can
-        // still show the item just delivered in this tick; don't render it in reverse.
+        // A reversal always clears the hand: the cargo was picked from the old source, so after
+        // the swap it would be delivered to the wrong place. Filter and grading stay untouched.
+        newSorter.itemId = 0;
+        newSorter.itemCount = 0;
+        newSorter.itemInc = 0;
+        newSorter.stackCount = 0;
+        newSorter.stage = EInserterStage.Picking;
+        newSorter.time = 0;
         newAnim.state = 0;
         newAnim.time = 0f;
         if (oldSorter.bidirectional) newAnim.prepare_length = 0f;
     }
 
-    internal static bool IsReady(InserterComponent s) => VanillaRules.AtSafePoint(s.bidirectional,
-        s.stage == EInserterStage.Picking, s.time, s.itemId, s.itemCount, s.itemInc, s.stackCount);
-
-    internal static bool TryPrepare(SorterSelection choice, bool discard, Func<bool> canWrite,
+    internal static bool TryPrepare(SorterSelection choice, Func<bool> canWrite,
         out LiveReversal? state, out string reason)
     {
         state = null;
@@ -67,7 +59,7 @@ internal sealed class LiveReversal : IReversalState
         PlanetFactory f = choice.Factory;
         int id = choice.EntityId;
         InserterComponent s = choice.System.inserterPool[choice.InserterId];
-        if ((!discard && !IsReady(s)) || (uint)s.stage > (uint)EInserterStage.Returning || !Endpoint.Has(f.entityAnimPool, id))
+        if ((uint)s.stage > (uint)EInserterStage.Returning || !Endpoint.Has(f.entityAnimPool, id))
         { reason = "sorter is not at a safe point"; return false; }
         EntityData before = f.entityPool[id];
         InserterPose oldPose = choice.System.inserterPosePool[choice.InserterId];
@@ -83,7 +75,7 @@ internal sealed class LiveReversal : IReversalState
         newPose.t2 = choice.Pick.PoseType;
         if (!LiveDerivedState.TryPrepare(f, id, s, before, after, oldPose, newPose, out var derived, out reason) || derived is null)
             return false;
-        state = new LiveReversal(choice, discard, canWrite, derived, before, after, oldPose, newPose, s);
+        state = new LiveReversal(choice, canWrite, derived, before, after, oldPose, newPose, s);
         return true;
     }
 
@@ -129,7 +121,7 @@ internal sealed class LiveReversal : IReversalState
             !Sorter.Equals(newTargets) || !Animation.Equals(oldAnim) || !Pose.Equals(newPose) || !derived.MatchesAfter())
             throw new InvalidOperationException("new state changed before cargo and rendering commit");
         cargoAttempted = true;
-        if (discard) WriteCargo(ref Sorter, newSorter);
+        WriteCargo(ref Sorter, newSorter);
         WriteAnimation(ref Animation, newAnim);
         derived.Refresh();
     }
@@ -164,7 +156,7 @@ internal sealed class LiveReversal : IReversalState
         s.careNeeds = oldSorter.careNeeds;
         if (cargoAttempted)
         {
-            if (discard) WriteCargo(ref s, oldSorter);
+            WriteCargo(ref s, oldSorter);
             WriteAnimation(ref Animation, oldAnim);
         }
         return derived.Restore();

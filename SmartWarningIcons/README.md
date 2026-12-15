@@ -8,7 +8,9 @@
 
 设置界面（选项 → 其他设置）有红、黄两个独立开关，只控制建筑的告警图标。顶部汇总是否计入某建筑，由该建筑自己的「警报开关」控制。
 
-- 已验证游戏版本：0.10.35.29151（BepInEx 5）。MOD 不影响存档。
+建筑顶图标提供三档尺寸，在配置文件 `Icons / Size` 中选择：**Small**（图案缩小 37%）/ **Medium**（默认，较 1.1.1 略微缩小）/ **Large**（撑满画布）。整个配置文件支持热重载：编辑保存后约 1 秒自动生效，无需重启游戏。
+
+- 游戏版本：0.10.35.29659（1.2.1 构建目标；线上 1.2.0 验证于 29151）。MOD 不影响存档。
 - **不要与 Raptor 的 BetterWarningIcons 同时安装**：两者接管同一套警告逻辑，同时装会互相覆盖。
 
 ## 配置
@@ -21,7 +23,8 @@
 | OutputPile / Enable | true | 启用黄色「产物堆砌」专用图标（制造台 + 生产模式研究站） |
 | VeinDepletion / Enable | true | 接管矿脉枯竭警告（阈值与判断方式按下面两项生效） |
 | VeinDepletion / UseTotalVeinAmount | true | true = 按矿机覆盖的所有矿点总量判断；false = 按单个最小矿点的量判断 |
-| VeinDepletion / WarnThreshold | 1000 | 判断量低于该值时显示「即将减产」 |
+| VeinDepletion / FollowVanillaThreshold | true | 跟随原版动态阈值（随存档资源倍率与「矿物利用」缩放） |
+| VeinDepletion / WarnThreshold | 1000 | 仅关闭 FollowVanillaThreshold 时生效：判断量低于该值时显示「即将减产」 |
 | VeinDepletion / HideAtHighUtilization | true | 矿物利用达到 390 级或资源无限时，不再显示「即将减产」 |
 | Icons / Size | Medium | 建筑顶警告图标尺寸：Small / Medium / Large，默认中等 |
 
@@ -43,7 +46,9 @@ Splits Dyson Sphere Program's generic "not working" warning into two instantly d
 
 The options window (Options → Other) has separate red and yellow toggles that control only the warning icons above buildings. Whether a building counts toward the warning summary at the top of the screen is decided by that building's own alarm switch.
 
-- Verified on game version 0.10.35.29151 (BepInEx 5). The mod does not affect saves.
+The overhead sign icons come in three sizes selected via the `Icons / Size` config entry: **Small** (pattern shrunk 37%) / **Medium** (default, slightly smaller than 1.1.1) / **Large** (fills the atlas cell). The whole config file hot-reloads: edits apply about a second after saving, no restart needed.
+
+- Game version: 0.10.35.29659 (1.2.1 build target; the published 1.2.0 was verified on 29151). The mod does not affect saves.
 - **Do not install together with Raptor's BetterWarningIcons**: both mods take over the same warning logic and would overwrite each other.
 
 ## Config
@@ -56,7 +61,8 @@ Config file `BepInEx\\config\\TTenYX.DSP.SmartWarningIcons.cfg`, changes apply a
 | OutputPile / Enable | true | Yellow output-piled-up sign (assemblers + labs in production mode) |
 | VeinDepletion / Enable | true | Take over the vein-depletion warning (threshold and mode follow the two entries below) |
 | VeinDepletion / UseTotalVeinAmount | true | true = judge by the total amount over all vein spots the miner covers; false = by the smallest single spot |
-| VeinDepletion / WarnThreshold | 1000 | Show "cut production soon" when the compared amount falls below this value |
+| VeinDepletion / FollowVanillaThreshold | true | Follow the game's dynamic threshold (scales with resource multiplier and Vein Utilization) |
+| VeinDepletion / WarnThreshold | 1000 | Only with FollowVanillaThreshold off: show "cut production soon" below this value |
 | VeinDepletion / HideAtHighUtilization | true | Hide the vein-depletion sign at Vein Utilization level 390+ or with infinite resources |
 | Icons / Size | Medium | Overhead sign icon size: Small / Medium / Large (default Medium) |
 

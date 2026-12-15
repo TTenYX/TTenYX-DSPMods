@@ -4,9 +4,9 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "BpFieldDragSort"
-versionNumber = "0.1.0"
+versionNumber = "0.1.2"
 description = "Drag blueprint properties to reorder them in the Blueprint Browser. / 在蓝图库中拖动蓝图属性行调整顺序，保存沿用原版「保存更改」。"
-websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/bpfielddragsort-v0.1.0/BpFieldDragSort"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/bpfielddragsort-v0.1.2/BpFieldDragSort"
 containsNsfwContent = false
 
 [package.dependencies]

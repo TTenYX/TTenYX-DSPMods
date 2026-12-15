@@ -11,6 +11,7 @@ namespace AutoMiner;
 internal static class MinerSpeed
 {
     internal const int Boost = 30000;
+    internal const int Vanilla = 10000;
     private const int PendingLimit = 64;
 
     // Entity ids come from their own pool: vanilla BuildFinally may hand out an
@@ -61,20 +62,31 @@ internal static class MinerSpeed
     // too. Only built entities are touched; ghosts keep their itemRequired state.
     private static void Sweep(PlanetFactory factory)
     {
-        if (!Enabled || factory?.factorySystem?.minerPool == null) return;
+        if (factory?.factorySystem?.minerPool == null) return;
         var now = Time.unscaledTime;
         if (now < nextSweep) return;
         nextSweep = now + 2f;
         var miners = factory.factorySystem.minerPool;
         var entities = factory.entityPool;
         if (entities == null) return;
+        var enabled = Enabled;
         for (var i = 1; i < factory.factorySystem.minerCursor && i < miners.Length; ++i)
         {
             ref var miner = ref miners[i];
-            if (miner.id != i || miner.type != EMinerType.Vein || miner.entityId <= 0 || miner.speed == Boost) continue;
+            if (miner.id != i || miner.type != EMinerType.Vein || miner.entityId <= 0) continue;
             if (miner.entityId >= entities.Length || entities[miner.entityId].id != miner.entityId) continue;
             if (entities[miner.entityId].protoId != WorldOps.Large) continue;
-            miner.speed = Boost;
+            if (enabled)
+            {
+                if (miner.speed != Boost) miner.speed = Boost;
+            }
+            else if (miner.speed == Boost)
+            {
+                // Turning the option off must return the advanced miners this mod raised to
+                // vanilla speed, including hand-built ones and saves made before the revert
+                // path existed. Vanilla only writes 10000 here, so 30000 is this mod's boost.
+                miner.speed = Vanilla;
+            }
         }
     }
 

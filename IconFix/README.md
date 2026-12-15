@@ -27,6 +27,7 @@
 | UI / IncludeNameWhenPick | false | 勾选框默认状态：开启时选取图标附带名称文本，关闭则仅插入图标 |
 | UI / ShiftClickInsertName | true | 开启后，Shift+左键点击图标临时取反勾选框状态（未勾选时 Shift+点击插入带名称文本；已勾选时插入纯图标） |
 | UI / ShiftClickUpgradeIconInText | true | 开启后，Shift+左键点击文本框中的纯图标会原地替换为带名称图标（`\meik;` → `\meik-;`） |
+| UI / DebugLog | false | Shift+点击升级尝试的逐条日志，排障时再打开 |
 
 ---
 

@@ -81,8 +81,14 @@ namespace IconFix
             {
                 return false;
             }
-            var tr = Traverse.Create(__instance);
-            if (tr.Field("_event_lock").GetValue<bool>())
+            MarkerReflection.Probe();
+            if (!MarkerReflection.Ready)
+            {
+                // Unknown UIMarkerDesc internals: let vanilla insert its icon-only tag instead of
+                // mutating the text without being able to refresh the window.
+                return true;
+            }
+            if (MarkerReflection.EventLocked(__instance))
             {
                 return false;
             }
@@ -99,15 +105,7 @@ namespace IconFix
             // 原版随后：AdaptiveWindowRect(advancedSettingsOpened, out _, out _); HandleTodoInputFieldHeight();
             try
             {
-                object[] args =
-                {
-                    tr.Property("advancedSettingsOpened").GetValue<bool>(),
-                    0,
-                    0,
-                    true
-                };
-                AccessTools.Method(typeof(UIMarkerDesc), "AdaptiveWindowRect").Invoke(__instance, args);
-                tr.Method("HandleTodoInputFieldHeight").GetValue();
+                MarkerReflection.RefreshLayout(__instance);
             }
             catch (Exception e)
             {

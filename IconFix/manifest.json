@@ -1,7 +1,7 @@
 {
   "name": "IconFix",
   "description": "Icon picker checkbox: when on, picking an icon also inserts its name text. Shift+Click inverts it or upgrades a plain icon in place. 图标选取勾选框：选图标附带名称文本，Shift+点击取反或原地补名称。",
-  "version_number": "1.0.0",
+  "version_number": "1.0.2",
   "website_url": "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/IconFix",
   "dependencies": [ "xiaoye97-BepInEx-5.4.17" ]
 }

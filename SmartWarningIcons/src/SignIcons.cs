@@ -51,7 +51,7 @@ namespace SmartWarningIcons
                 var path = _config.ConfigFilePath;
                 _cfgWatcher = new FileSystemWatcher(Path.GetDirectoryName(path) ?? ".", Path.GetFileName(path))
                 {
-                    NotifyFilter = NotifyFilters.LastWrite,
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.CreationTime,
                     IncludeSubdirectories = false
                 };
                 _cfgWatcher.Changed += (_, _) => MarkCfgChanged();
@@ -90,12 +90,15 @@ namespace SmartWarningIcons
                 return;
             try
             {
-                LoadTexture(_redCell, AtlasAssetName("InsufficientInput.png"), AtlasCell);
-                LoadTexture(_yellowCell, AtlasAssetName("OutputPile.png"), AtlasCell);
+                LoadCellWithFallback(_redCell, "InsufficientInput.png");
+                LoadCellWithFallback(_yellowCell, "OutputPile.png");
             }
             catch (Exception ex)
             {
                 SmartWarningIconsPlugin.Log?.LogWarning($"Icon size switch failed: {ex.Message}");
+                // Keeping the old _loadedSize would retry (and re-log) on every cfg save while the
+                // requested size is unavailable. Accept the state; the warning tells the user why.
+                _loadedSize = _size.Value;
                 return;
             }
             if (_patchedAtlas != null)
@@ -106,6 +109,22 @@ namespace SmartWarningIcons
             }
             SmartWarningIconsPlugin.Log?.LogInfo($"Icon size switched to {_size.Value}.");
             _loadedSize = _size.Value;
+        }
+
+        /// <summary>Loads the requested size cell, falling back to the always-shipped medium asset.</summary>
+        private static void LoadCellWithFallback(Texture2D texture, string baseName)
+        {
+            string variant = AtlasAssetName(baseName);
+            try
+            {
+                LoadTexture(texture, variant, AtlasCell);
+            }
+            catch (Exception ex) when (variant != baseName)
+            {
+                SmartWarningIconsPlugin.Log?.LogWarning(
+                    $"Icon asset {variant} unavailable ({ex.Message}); using medium {baseName}.");
+                LoadTexture(texture, baseName, AtlasCell);
+            }
         }
 
         private static void LoadTexture(Texture2D texture, string name, int size)

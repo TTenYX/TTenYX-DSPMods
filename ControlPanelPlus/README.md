@@ -56,7 +56,8 @@
 三个可选的粘贴策略（默认均关闭）：
 
 - **强制粘贴**（`StationCopy/ForcePaste`）：目标槽位已有其他物品时直接覆盖，替换发生在原槽位（物流塔输入/输出口的槽位绑定保持不变）；被替换的物品默认取回背包。
-- **直接销毁**（`StationCopy/DestroyReplacedItems`）：强制粘贴覆盖槽位或远程清空有物品的槽位时，直接销毁原有物品，而不是取回背包。
+- **直接销毁**（`StationCopy/DestroyReplacedItems`）：强制粘贴覆盖槽位时直接销毁原有物品，而不是取回背包。
+- **远程清空销毁**（`Station/RemoteClearDestroys`，默认关闭）：清空远程有物品的槽位时直接销毁，而不是取回背包；每次销毁前会弹确认框。
 - **采矿机溢出**（`StationCopy/AllowMinerOverflow`）：大型采矿机 / 轨道采集器保留来源塔的原始槽位上限（不再缩减到目标塔容量），即允许物品溢出。
 
 ### F4 物品筛选并集 → 交集
@@ -124,9 +125,10 @@
 | `Expand/ExpandDefaultSingle` | true | 单星球结果默认展开 |
 | `Locate/EnableStarmapButton` | true | 星球条目「定位」按钮 |
 | `Station/AllowRemoteItemTransfer` | false | 允许从非本地星球取放物品（CheatEnabler 优先） |
+| `Station/RemoteClearDestroys` | false | 远程清空时销毁物品（默认取回，销毁前弹确认） |
 | `SlotDrag/Enable` | true | 空手左键拖动槽位图标互换位置（Station Slot Swap 优先） |
 | `StationCopy/ForcePaste` | false | 强制粘贴：覆盖已有其他物品的槽位（原槽位绑定保持） |
-| `StationCopy/DestroyReplacedItems` | false | 强制粘贴/远程清空时直接销毁被替换物品 |
+| `StationCopy/DestroyReplacedItems` | false | 强制粘贴时直接销毁被替换物品 |
 | `StationCopy/AllowMinerOverflow` | false | 大型采矿机/轨道采集器保留原上限并允许溢出 |
 | `StationCopy/CopyKey` | Comma | 复制键（`<`） |
 | `StationCopy/PasteKey` | Period | 粘贴键（`>`） |
@@ -162,7 +164,7 @@ Requirements: BepInEx 5.4.17+. Drop `ControlPanelPlus.dll` into `BepInEx/plugins
 
 - **F1 Expand / collapse** — Multi-planet results collapse by default, single-planet results expand by default; a title-bar toggle button switches all rows; reopening the panel keeps the previous state (stored in the game's `astroExpands`).
 - **F2 Locate button** — A small "Locate" text button left of each planet row's navigation button (the label follows the game language); hovering it shows a three-line tooltip (width adapts to the language) with the three click modes. Left click opens the star map and keeps the panel; right click closes the panel; Shift+right click also points the navigation line at the planet.
-- **F3 Copy / paste station & dispenser settings** — `<` copies the selected station or logistics dispenser, `>` pastes. `Ctrl`+click multi-selects, `Shift`+click selects a range (across planets), `Shift`+`>` batch-pastes onto all stations on the current planet with identical slot layout. For stations, data is split into three independently switchable blocks (slots, station settings, priority), and the first two blocks have per-item switches (`Slot1`–`Slot5`, nine `Set*` toggles). A dispenser copies only its own settings: charging power, item filter, deliver-to-player / deliver-to-box modes, and courier auto-replenish (no slots or priority). Charging power is always pasted exactly as copied, never clamped by the vanilla range. By default it never moves items or clears inventories; incompatible occupied slots are skipped. Optional strategies (all off by default): `ForcePaste` overwrites a slot that holds a different item in place (keeping the station's input/output slot binding; replaced items go back to the player), `DestroyReplacedItems` destroys those items instead (also for clearing remote slots), and `AllowMinerOverflow` keeps the original slot max for vein collectors / orbital collectors and allows overflow.
+- **F3 Copy / paste station & dispenser settings** — `<` copies the selected station or logistics dispenser, `>` pastes. `Ctrl`+click multi-selects, `Shift`+click selects a range (across planets), `Shift`+`>` batch-pastes onto all stations on the current planet with identical slot layout. For stations, data is split into three independently switchable blocks (slots, station settings, priority), and the first two blocks have per-item switches (`Slot1`–`Slot5`, nine `Set*` toggles). A dispenser copies only its own settings: charging power, item filter, deliver-to-player / deliver-to-box modes, and courier auto-replenish (no slots or priority). Charging power is always pasted exactly as copied, never clamped by the vanilla range. By default it never moves items or clears inventories; incompatible occupied slots are skipped. Optional strategies (all off by default): `ForcePaste` overwrites a slot that holds a different item in place (keeping the station's input/output slot binding; replaced items go back to the player), `DestroyReplacedItems` destroys those items instead, `RemoteClearDestroys` destroys items cleared from a remote slot after a confirmation (off returns them to the player), and `AllowMinerOverflow` keeps the original slot max for vein collectors / orbital collectors and allows overflow.
 - **F4 Item filter intersection** — Turns the vanilla union filter into an intersection; a title-bar button toggles it instantly.
 - **F5 Astro list sorting / hotkeys** — Sorts the location dropdown by star name (first two entries pinned), adds a "current star system" scope as the third entry, stars yellow and planets indented; `PageUp`/`PageDown` step the list (Ctrl = stars only), `←`/`→` jump to the previous/next planet, `↑`/`↓` step through the result list.
 - **F6 Filter shortcuts** — Auto-filters by the item under the mouse when the panel opens; right-click a station item icon to replace the filter, `Shift`+right-click to append (max 5).
@@ -184,7 +186,8 @@ Requirements: BepInEx 5.4.17+. Drop `ControlPanelPlus.dll` into `BepInEx/plugins
 | `StationCopy/EnableSlots` | true | Block 1: slot settings |
 | `StationCopy/Slot1` … `Slot5` | true | Paste gate for slot 1–5 |
 | `StationCopy/ForcePaste` | false | Force paste: overwrite slots holding another item |
-| `StationCopy/DestroyReplacedItems` | false | Destroy replaced items instead of returning them |
+| `StationCopy/DestroyReplacedItems` | false | Destroy force-pasted items instead of returning them |
+| `Station/RemoteClearDestroys` | false | Destroy items when clearing a remote slot (confirm first; default returns them) |
 | `StationCopy/AllowMinerOverflow` | false | Keep the original max on miners/collectors and allow overflow |
 | `StationCopy/EnableSettings` | true | Block 2: station settings |
 | `StationCopy/SetChargePower` | true | Paste charging power |

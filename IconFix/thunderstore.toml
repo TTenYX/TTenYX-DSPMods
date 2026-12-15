@@ -4,13 +4,26 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "IconFix"
-versionNumber = "1.0.0"
+versionNumber = "1.0.2"
 description = "Icon picker checkbox: when on, picking an icon also inserts its name text. Shift+Click inverts it or upgrades a plain icon in place. 图标选取勾选框：选图标附带名称文本，Shift+点击取反或原地补名称。"
 websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/IconFix"
 containsNsfwContent = false
 
 [package.dependencies]
 xiaoye97-BepInEx = "5.4.17"
+
+[build]
+icon = "./icon.png"
+readme = "./README.md"
+outdir = "./dist"
+
+[[build.copy]]
+source = "./bin/Release/netstandard2.1/IconFix.dll"
+target = "IconFix.dll"
+
+[[build.copy]]
+source = "./CHANGELOG.md"
+target = "CHANGELOG.md"
 
 [publish]
 repository = "https://thunderstore.io"

@@ -26,7 +26,7 @@
 ## 当前部署
 
 - `TEST` 主插件：`b9031761…`（1.0.0，适配 0.10.35.29642，含二次确认竞态修复），备份 `SorterReverser.dll.bak-20261205-110127`；以 `-AcceptUnverifiedBuild` 部署，随后由 `TEST` 档真机自测 18/19 项两轮通过验证。
-- 配置：`DiscardHeldCargoOnReverse = false`（默认关闭）。
+- 配置：`DiscardHeldCargoOnReverse = false`（v1.0.2 起已移除；确认反转会直接清空手持货物，见 `总纲-SorterReverser.md`）。
 - 自测插件：`SorterReverser.SelfTest` 保留在 `TEST`，无 `RUN_TESTS` 标记时自我空闲；不进发布包。
 
 [29642 复验证据](<logs/2026-12-05-29642-basic-report.log>)、[含存档重载](<logs/2026-12-05-29642-fixture-report.log>)。

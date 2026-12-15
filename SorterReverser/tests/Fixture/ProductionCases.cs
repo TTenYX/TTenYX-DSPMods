@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using PowerNetworkStructures;
+using SorterReverser.Core;
 using SorterReverser.Game;
 using UnityEngine;
 using static SorterReverser.Tests.NativeFixture;
@@ -22,7 +23,10 @@ internal static partial class NativeCases
         f.Sorter.itemInc = 2;
         f.Sorter.stackCount = 1;
         f.Sorter.stage = EInserterStage.Inserting;
-        Need(selection.IsCurrent() && !LiveReversal.IsReady(f.Sorter), "ordinary cargo motion invalidated the request or passed the safe gate");
+        Need(selection.IsCurrent() && !VanillaRules.AtSafePoint(f.Sorter.bidirectional,
+                f.Sorter.stage == EInserterStage.Picking, f.Sorter.time, f.Sorter.itemId, f.Sorter.itemCount,
+                f.Sorter.itemInc, f.Sorter.stackCount),
+            "ordinary cargo motion invalidated the request or passed the safe gate");
         f.Sorter.insertOffset--;
         Need(!selection.IsCurrent(), "new landing sample did not invalidate confirmation");
         f.Sorter.insertOffset++;

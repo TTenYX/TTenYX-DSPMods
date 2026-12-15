@@ -38,9 +38,9 @@ done
 
 `ilspycmd -o` 生成 UTF-8 文件。Windows 直接重定向控制台输出时，非 ASCII 字符可能以控制台代码页写出，不能用于 UTF-8 文本工具。
 
-## 丢弃模式配置
+## 反转即清空（v1.0.2）
 
-BepInEx 加载后在当前档的 `BepInEx/config/com.ttenyx.sorterreverser.cfg` 绑定 `[General]` 下的 `DiscardHeldCargoOnReverse`。默认值为 `false`。手工改文件后重启；不监视配置文件。若配置管理器在会话中改变已载入的值，旧确认失效，需重新点击面板。用隔离存档测试丢弃模式。
+确认反转后立即交换取放端；分拣器手里已抓取的货物与增产点数会被直接删除（不退回背包或任何容器），筛选条件、等级与其他设置保留。确认框在有手持货时显示将丢弃的件数。v1.0.2 起不再等待搬运，也移除了 `[General] DiscardHeldCargoOnReverse` 配置；旧 cfg 中的残留键会被忽略。用隔离存档测试。
 
 ## TEST 档自测（今后默认）
 

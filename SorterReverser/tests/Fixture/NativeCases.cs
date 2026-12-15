@@ -23,10 +23,10 @@ internal static partial class NativeCases
         Case("T10 reject stale path, mismatched owner, and attached factory with zero writes", Reject);
         Case("T11 restore native target and pose after injected stages", Restore);
         Case("T12 native InserterComponent and InserterPose binary round-trip", Serialize);
-        Case("T19 real BepInEx configuration defaults off, persists and opts in", DiscardConfig);
+        Case("T19 non-discard detached gate refuses a loaded hand and leaves cargo intact", DetachedSafeGate);
         Case("T19 ordinary/stacking sorters discard only held cargo, keep filter and keep shipping", DiscardWhileLoaded);
         Case("T19 recurring two-cargo backlog reverses without waiting for a naturally empty tick", DiscardStickyCycle);
-        Case("T19 invalid/stale plans and a disabled option never discard cargo", DiscardRejectsStale);
+        Case("T19 invalid/stale plans never discard cargo", DiscardRejectsStale);
         Case("T19/T11 failures after discard restore cargo, proliferation, animation and old flow", DiscardRollback);
         Case("T02 production selection allows cargo progress but rejects changed endpoints and replaced pools", ProductionSelection);
         Case("T14 power follows first covering network and restores exact membership", ProductionPower);

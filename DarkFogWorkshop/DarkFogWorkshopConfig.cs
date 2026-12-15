@@ -96,12 +96,12 @@ namespace DarkFogWorkshop
                 "详细诊断日志：每次真正发生兑换时，逐槽位打印 物品/数量/上限/单价/配额/本帧产出。\n" +
                 "**默认关闭**（会把日志刷满）。排查「某些材料不产出」时临时改成 true。", null));
 
-            ElectromagneticMatrixPoints = BindPoints(config, matrices, "ElectromagneticMatrix", 50, "电磁矩阵 (1201)");
-            EnergyMatrixPoints = BindPoints(config, matrices, "EnergyMatrix", 100, "能量矩阵 (1202)");
-            StructureMatrixPoints = BindPoints(config, matrices, "StructureMatrix", 250, "结构矩阵 (1203)");
-            InformationMatrixPoints = BindPoints(config, matrices, "InformationMatrix", 750, "信息矩阵 (1204)");
-            GravityMatrixPoints = BindPoints(config, matrices, "GravityMatrix", 1500, "引力矩阵 (1205)");
-            UniverseMatrixPoints = BindPoints(config, matrices, "UniverseMatrix", 3000, "宇宙矩阵 (1206)");
+            ElectromagneticMatrixPoints = BindPoints(config, matrices, "ElectromagneticMatrix", 50, "电磁矩阵 (6001)");
+            EnergyMatrixPoints = BindPoints(config, matrices, "EnergyMatrix", 100, "能量矩阵 (6002)");
+            StructureMatrixPoints = BindPoints(config, matrices, "StructureMatrix", 250, "结构矩阵 (6003)");
+            InformationMatrixPoints = BindPoints(config, matrices, "InformationMatrix", 750, "信息矩阵 (6004)");
+            GravityMatrixPoints = BindPoints(config, matrices, "GravityMatrix", 1500, "引力矩阵 (6005)");
+            UniverseMatrixPoints = BindPoints(config, matrices, "UniverseMatrix", 3000, "宇宙矩阵 (6006)");
 
             EnergyFragmentPoints = BindPoints(config, materials, "EnergyFragment", 50, "能量碎片 (5206)");
             DarkFogMatrixPoints = BindPoints(config, materials, "DarkFogMatrix", 150, "黑雾矩阵 (5201)");

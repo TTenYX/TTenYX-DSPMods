@@ -12,7 +12,7 @@ namespace DarkFogWorkshop
     /// 触发条件（三个都满足）：
     ///   1. 第 1 格放的是科学矩阵（电磁/能量/结构/信息/引力/宇宙）；
     ///   2. 第 1 格的【本地需求】已勾选（StationStore.localLogic == Demand）；
-    ///   3. 第 2/3/4 格中至少有一格放了黑雾材料。
+    ///   3. 第 2 格起（受 `OutputSlotLimit` 限制）至少有一格放了黑雾材料。
     ///
     /// 兑换规则：
     ///   每帧每个材料槽位各自拿到 `U × Y × 倍率` 点算力（**每种材料独立一份，互不挤占**），
@@ -20,8 +20,9 @@ namespace DarkFogWorkshop
     ///   一帧花不完的算力不结转。
     ///   例：3 种材料同时在换，每种都是单种材料时的 1 倍速，矩阵消耗量也是 3 倍。
     ///
-    /// 耗电：
-    ///   每有一种材料在进行兑换，该塔的耗电功率就乘一倍，倍率 = 正在兑换的材料种数。
+    /// 强度与代价：
+    ///   兑换本身不额外耗电，也不改塔的功率；速率受「研究速度」放大，
+    ///   并可勾选用元数据直接换矩阵。这是强力/偏作弊向的设计，README 已注明。
     /// </summary>
     [HarmonyPatch]
     public static class DarkFogWorkshopPatch
@@ -98,9 +99,14 @@ namespace DarkFogWorkshop
             internal long lastDiagTick;
         }
 
-        private static readonly ConditionalWeakTable<StationComponent, State> states =
+        private static ConditionalWeakTable<StationComponent, State> states =
             new ConditionalWeakTable<StationComponent, State>();
         private static readonly HashSet<StationComponent> metadataStations = new HashSet<StationComponent>();
+        private static long lastMetadataExchangeTick;
+        // GameTick can run per planet on worker threads; keep the scratch buffers thread-local.
+        [ThreadStatic] private static double[] _unitCost;
+        [ThreadStatic] private static double[] _materialPoints;
+        private static bool Diag => ModConfig.DiagnosticLog.Value;
 
         internal static void SetMetadataExchangeEnabled(StationComponent station, bool enabled)
         {
@@ -146,13 +152,28 @@ namespace DarkFogWorkshop
                 return;
             }
 
+            // 元数据兑换按逻辑帧结算，而不是渲染帧：60 UPS 下每 tick /3600 才等于配置的每分钟值。
+            // 暂停时 GameMain.gameTick 不前进，这里自然停止；变速/低 UPS 也不改变游戏时间口径。
+            long tick = GameMain.gameTick;
+            if (tick <= 0)
+            {
+                return;
+            }
+            long delta = tick - lastMetadataExchangeTick;
+            lastMetadataExchangeTick = tick;
+            if (delta <= 0 || delta > 600)
+            {
+                return; // same render frame, or a reset/loaded jump
+            }
+            double ticks = delta;
+
             List<StationComponent> remove = null;
             foreach (StationComponent station in metadataStations)
             {
                 if (station == null || !states.TryGetValue(station, out State state)
                     || !state.metadataExchangeEnabled
                     || !IsMetadataExchangeEligible(station)
-                    || !TryExchangeMetadataMatrix(station))
+                    || !TryExchangeMetadataMatrix(station, ticks))
                 {
                     if (remove == null)
                     {
@@ -166,17 +187,13 @@ namespace DarkFogWorkshop
                 for (int i = 0; i < remove.Count; i++)
                 {
                     StationComponent station = remove[i];
-                    metadataStations.Remove(station);
-                    if (station != null && states.TryGetValue(station, out State state))
-                    {
-                        state.metadataExchangeEnabled = false;
-                        state.metadataPartial = 0.0;
-                    }
+                    if (station != null) ResetState(station);
+                    else metadataStations.Remove(station);
                 }
             }
         }
 
-        private static bool TryExchangeMetadataMatrix(StationComponent station)
+        private static bool TryExchangeMetadataMatrix(StationComponent station, double ticks)
         {
             State state = GetState(station);
             StationStore[] storage = station.storage;
@@ -201,8 +218,8 @@ namespace DarkFogWorkshop
                 return true;
             }
 
-            double perFrame = Math.Max(1, ModConfig.MetadataMatrixPerMinute.Value) / 3600.0;
-            state.metadataPartial += perFrame;
+            double perTick = Math.Max(1, ModConfig.MetadataMatrixPerMinute.Value) / 3600.0;
+            state.metadataPartial += perTick * ticks;
             int take = (int)Math.Min(Math.Floor(state.metadataPartial), Math.Min((long)room, available));
             if (take <= 0)
             {
@@ -243,6 +260,21 @@ namespace DarkFogWorkshop
                     state.materialPartialItem[i] = 0;
                 }
             }
+        }
+
+        /// <summary>新游戏/读档：丢掉上一局的运行时状态与旧塔强引用，避免给已脱离工厂的塔继续兑换。</summary>
+        internal static void ResetSession()
+        {
+            metadataStations.Clear();
+            states = new ConditionalWeakTable<StationComponent, State>();
+            lastMetadataExchangeTick = 0;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(GameMain), "Begin")]
+        private static void OnGameBegin()
+        {
+            ResetSession();
         }
 
         [HarmonyPostfix]
@@ -297,7 +329,7 @@ namespace DarkFogWorkshop
 
             if (storage == null || storage.Length <= OutputSlotFirst)
             {
-                SettleDbg(station, state, "槽位不足", "");
+                if (Diag) SettleDbg(station, state, "槽位不足", "");
                 return;
             }
 
@@ -305,7 +337,7 @@ namespace DarkFogWorkshop
                 && storage[MatrixSlot].localLogic == ELogisticStorage.None;
             if (storage[MatrixSlot].localLogic != ELogisticStorage.Demand && !metadataMode)
             {
-                SettleDbg(station, state, "未勾本地需求", $"第1格物品={storage[MatrixSlot].itemId} localLogic={storage[MatrixSlot].localLogic}");
+                if (Diag) SettleDbg(station, state, "未勾本地需求", $"第1格物品={storage[MatrixSlot].itemId} localLogic={storage[MatrixSlot].localLogic}");
                 return;
             }
 
@@ -313,7 +345,7 @@ namespace DarkFogWorkshop
             double matrixPoints = MatrixPointsOf(matrixId);
             if (matrixPoints <= 0.0)
             {
-                SettleDbg(station, state, "第1格不是科学矩阵", $"itemId={matrixId}");
+                if (Diag) SettleDbg(station, state, "第1格不是科学矩阵", $"itemId={matrixId}");
                 return;
             }
 
@@ -323,9 +355,10 @@ namespace DarkFogWorkshop
             // `materialPartial` 会带着旧口径参与新矩阵的结算，表现为"换了矩阵就不产出"。
             if (state.matrixPartialItem != matrixId)
             {
-                SettleDbg(station, state, "矩阵类型变化，清空算力累积",
-                    $"旧={state.matrixPartialItem} 新={matrixId} " +
-                    $"旧零头={state.partialPoints:0.##}");
+                if (Diag)
+                    SettleDbg(station, state, "矩阵类型变化，清空算力累积",
+                        $"旧={state.matrixPartialItem} 新={matrixId} " +
+                        $"旧零头={state.partialPoints:0.##}");
                 state.matrixPartialItem = matrixId;
                 state.partialPoints = 0.0;
                 for (int i = 0; i < state.materialPartial.Length; i++)
@@ -342,14 +375,12 @@ namespace DarkFogWorkshop
             state.unusedPoints = 0.0;
             if (creditPerMaterial <= 0.0)
             {
-                SettleDbg(station, state, "本帧算力为0", $"矩阵单价={matrixPoints}");
+                if (Diag) SettleDbg(station, state, "本帧算力为0", $"矩阵单价={matrixPoints}");
                 return;
             }
 
-            double[] budget = new double[OutputSlotCapacity];
-            int[] slotItem = new int[OutputSlotCapacity];
-            double[] unitCost = new double[OutputSlotCapacity];
-            double[] materialPoints = new double[OutputSlotCapacity];
+            double[] unitCost = _unitCost ??= new double[OutputSlotCapacity];
+            double[] materialPoints = _materialPoints ??= new double[OutputSlotCapacity];
             // 增产倍率：第 1 格矩阵带增产点数时 > 1，产出按此放大（矩阵消耗不变）。
             double incMulti = IncOutputMultiplier(station);
             if (incMulti < 1.0)
@@ -363,7 +394,6 @@ namespace DarkFogWorkshop
                 int idx = s - OutputSlotFirst;
                 int itemId = storage[s].itemId;
                 double cost = MaterialPointsOf(itemId);
-                slotItem[idx] = itemId;
                 unitCost[idx] = cost;
                 if (cost <= 0.0)
                 {
@@ -371,44 +401,25 @@ namespace DarkFogWorkshop
                     state.materialPartialItem[idx] = 0;
                     continue;
                 }
-                budget[idx] = creditPerMaterial;
                 activeCount++;
+
+                // 换物品时清掉旧口径的累积；配额只在本帧实付之后发放。
+                if (state.materialPartialItem[idx] != itemId)
+                {
+                    state.materialPartial[idx] = 0.0;
+                    state.materialPartialItem[idx] = itemId;
+                }
 
                 // 槽位是否还有空间。全满时不该再扣矩阵（否则矩阵白掉）。
                 double room = storage[s].max - storage[s].count;
-                bool hasRoom = room > 0.0;
-                if (hasRoom)
+                if (room > 0.0)
                 {
                     roomyCount++;
                 }
-
-                // 每个槽位自己攒进度：本帧配额买不起 1 个时不清零，
-                // 攒够 1 个材料的点数再产出（否则 floor(97/300)=0，核心素永远产不出）。
-                if (ModConfig.AccumulatePartialPoints.Value)
-                {
-                    if (state.materialPartialItem[idx] != itemId)
-                    {
-                        state.materialPartial[idx] = 0.0;
-                        state.materialPartialItem[idx] = itemId;
-                    }
-                    state.materialPartial[idx] += creditPerMaterial;
-                }
-                else
-                {
-                    state.materialPartial[idx] = creditPerMaterial;
-                }
-                // 进度上限：槽位空着允许攒 64 个，满了只留 1 个，
-                // 否则长期堵塞会把累积点数堆到几百万（实测出现过 300 万）。
-                double cap = cost * (hasRoom ? PartialCapUnits : 1.0);
-                if (state.materialPartial[idx] > cap)
-                {
-                    state.materialPartial[idx] = cap;
-                }
-                materialPoints[idx] = state.materialPartial[idx];
             }
             if (activeCount == 0)
             {
-                SettleDbg(station, state, "第2/3/4格没有黑雾材料", $"第1格={matrixId} 数量={storage[MatrixSlot].count}");
+                if (Diag) SettleDbg(station, state, "第2/3/4格没有黑雾材料", $"第1格={matrixId} 数量={storage[MatrixSlot].count}");
                 return;
             }
 
@@ -419,46 +430,37 @@ namespace DarkFogWorkshop
                 // 所有材料槽位都满了：没有产出可放，**不要扣矩阵**。
                 state.consumedMatrices = 0;
                 state.producedTotal = 0;
-                SettleDbg(station, state, "材料槽位全满，跳过消耗",
-                    $"材料种数={activeCount} 第1格={matrixId} 存量={storage[MatrixSlot].count}");
+                if (Diag)
+                    SettleDbg(station, state, "材料槽位全满，跳过消耗",
+                        $"材料种数={activeCount} 第1格={matrixId} 存量={storage[MatrixSlot].count}");
                 return;
             }
 
-            // 各槽位的配额之和就是要花掉的矩阵点数。
-            double requiredPoints = activeCount * creditPerMaterial;
+            // 每种有空位的材料按本帧配额计费；只有实际扣掉的矩阵点数才发放给槽位。
+            double requiredPoints = roomyCount * creditPerMaterial;
             state.activeKinds = activeCount;
 
             int consumed = 0;
-            int[] producedByItem = null;
             double usedTotal = 0.0;
 
             lock (storage)
             {
                 int available = storage[MatrixSlot].count;
-                double points = requiredPoints;
-                if (points > available * matrixPoints)
+                double payable = Math.Min(requiredPoints, available * matrixPoints);
+                double paidPoints = 0.0;
+                if (payable > 0.0)
                 {
-                    // 矩阵不够：按比例削减各材料槽位的配额。
-                    points = available * matrixPoints;
-                    double scale = requiredPoints > 0.0 ? points / requiredPoints : 0.0;
-                    for (int i = 0; i < budget.Length; i++)
-                    {
-                        budget[i] *= scale;
-                    }
-                }
-
-                if (points > 0.0)
-                {
-                    // 整场只扣整数个矩阵；不足 1 个矩阵的零头靠 partialPoints 攒，等效吞吐 = 材料种数 × U×Y。
-                    int wholeSpend = (int)Math.Floor(points / matrixPoints);
+                    // 整颗矩阵只按实数扣；不足 1 个矩阵的零头靠 partialPoints 攒。
+                    int wholeSpend = (int)Math.Floor(payable / matrixPoints);
                     if (wholeSpend >= 1)
                     {
                         state.partialPoints = 0.0;
                         consumed = Math.Min(wholeSpend, available);
+                        paidPoints = consumed * matrixPoints;
                     }
                     else if (ModConfig.AccumulatePartialPoints.Value && available > 0)
                     {
-                        state.partialPoints += points;
+                        state.partialPoints += payable;
                         if (state.partialPoints >= matrixPoints)
                         {
                             state.partialPoints -= matrixPoints;
@@ -467,12 +469,45 @@ namespace DarkFogWorkshop
                                 state.partialPoints = 0.0;
                             }
                             consumed = 1;
+                            paidPoints = matrixPoints;
                         }
                     }
                     else
                     {
                         state.partialPoints = 0.0;
                     }
+                }
+
+                // 配额只按实付点数发放；矩阵断供期间不再累积，避免“断料攒算力、补一颗矩阵白产”。
+                // 只发给还有空位的槽位；满槽冻结已有配额，等腾出空间再用。
+                double scale = requiredPoints > 0.0 ? paidPoints / requiredPoints : 0.0;
+                bool accumulate = ModConfig.AccumulatePartialPoints.Value;
+                for (int s = OutputSlotFirst; s <= lastOutput; s++)
+                {
+                    int idx = s - OutputSlotFirst;
+                    double cost = unitCost[idx];
+                    if (cost <= 0.0)
+                    {
+                        continue;
+                    }
+                    double room = storage[s].max - storage[s].count;
+                    if (room <= 0.0)
+                    {
+                        if (!accumulate) state.materialPartial[idx] = 0.0;
+                        materialPoints[idx] = state.materialPartial[idx];
+                        continue;
+                    }
+                    if (accumulate)
+                    {
+                        state.materialPartial[idx] += creditPerMaterial * scale;
+                        double cap = cost * PartialCapUnits;
+                        if (state.materialPartial[idx] > cap) state.materialPartial[idx] = cap;
+                    }
+                    else
+                    {
+                        state.materialPartial[idx] = creditPerMaterial * scale;
+                    }
+                    materialPoints[idx] = state.materialPartial[idx];
                 }
 
                 int produced = 0;
@@ -482,55 +517,43 @@ namespace DarkFogWorkshop
                     // 先扣矩阵、再花点数，顺序不能反：否则本帧的结算会算少。
                     ref StationStore matrixSlot = ref storage[MatrixSlot];
                     ConsumeMatrixWithInc(ref matrixSlot, consumed);
+                }
 
-                    // —— 产出：**只按各槽位自己累积的算力**结算，不再用"共享池 ÷ 种数"封顶 ——
-                    //
-                    // ⚠️ 这里曾经把每槽上限写成 `pool ÷ 材料种数`（pool = consumed × 矩阵算力），
-                    // 于是产出隐含要求 **`矩阵算力 ÷ 材料种数 ≥ 材料单价`**：
-                    //   宇宙矩阵 3000 ÷ 3 = 1000 ≥ 50  ⇒ 正常；
-                    //   电磁矩阵   50 ÷ 3 = 16.7 < 50  ⇒ `byShare = 0`，**一颗都产不出，永久卡死**。
-                    // 玩家"换成电磁矩阵后兑换就停了"就是这个原因，而且已经付出去的
-                    // `materialPartial` 累积永远花不掉。
-                    //
-                    // 正确做法：`materialPartial[idx]` 就是该槽位的预算（由每帧 grant 累积而来），
-                    // 直接用它算能产几个；矩阵侧消耗由 `requiredPoints` 驱动，本来就已经
-                    // 按 `材料种数 × 每帧算力` 扣过矩阵了，两边天然平衡，不需要额外的池子。
-                    for (int s = OutputSlotFirst; s <= lastOutput; s++)
+                // 产出只花各槽位已经实付的配额；本帧是否再付矩阵不影响这些点数的归属。
+                for (int s = OutputSlotFirst; s <= lastOutput; s++)
+                {
+                    int idx = s - OutputSlotFirst;
+                    double costPerUnit = unitCost[idx];
+                    if (costPerUnit <= 0.0)
                     {
-                        int idx = s - OutputSlotFirst;
-                        double costPerUnit = unitCost[idx];
-                        if (costPerUnit <= 0.0)
-                        {
-                            continue;
-                        }
-                        ref StationStore slot = ref storage[s];
-                        double room = slot.max - slot.count;
-                        if (room <= 0.0)
-                        {
-                            continue;
-                        }
-
-                        // 增产：同一份算力多产出材料（矩阵消耗不变）。
-                        // 等价于「每个材料的实际计费成本 = 成本 / 增产倍率」。
-                        double effectiveCost = costPerUnit / incMulti;
-
-                        double want = Math.Floor(state.materialPartial[idx] / effectiveCost);
-                        if (want > room)
-                        {
-                            want = room;
-                        }
-                        if (want <= 0.0)
-                        {
-                            continue;
-                        }
-                        int add = (int)want;
-                        slot.count += add;
-                        double spent = add * effectiveCost;
-                        state.materialPartial[idx] = Math.Max(0.0, state.materialPartial[idx] - spent);
-                        produced += add;
-                        producedByItem = AddCount(producedByItem, slot.itemId, add);
-                        usedPoints += spent;
+                        continue;
                     }
+                    ref StationStore slot = ref storage[s];
+                    double room = slot.max - slot.count;
+                    if (room <= 0.0)
+                    {
+                        continue;
+                    }
+
+                    // 增产：同一份算力多产出材料（矩阵消耗不变）。
+                    double effectiveCost = costPerUnit / incMulti;
+                    double want = Math.Floor(state.materialPartial[idx] / effectiveCost);
+                    if (want > room)
+                    {
+                        want = room;
+                    }
+                    if (want <= 0.0)
+                    {
+                        continue;
+                    }
+                    int add = (int)want;
+                    slot.count += add;
+                    double spent = add * effectiveCost;
+                    state.materialPartial[idx] = Math.Max(0.0, state.materialPartial[idx] - spent);
+                    materialPoints[idx] = state.materialPartial[idx];
+                    produced += add;
+                    RegisterProduce(productRegister, slot.itemId, add);
+                    usedPoints += spent;
                 }
 
                 // 买整颗矩阵花出去、但本帧没花在材料上的点数（找零），仅用于诊断。
@@ -543,21 +566,14 @@ namespace DarkFogWorkshop
                 {
                     RegisterConsume(consumeRegister, matrixId, consumed);
                 }
-                if (produced > 0 && producedByItem != null && productRegister != null)
-                {
-                    for (int i = 0; i < producedByItem.Length; i += 2)
-                    {
-                        RegisterProduce(productRegister, producedByItem[i], producedByItem[i + 1]);
-                    }
-                }
-
                 state.active = true;
             }
 
-            SettleDbg(station, state, "已结算",
-                $"第1格={matrixId} 槽内存量={storage[MatrixSlot].count} 单价={matrixPoints:0.##} " +
-                $"需算力={requiredPoints:0.##} 用掉算力={usedTotal:0.##} 材料种数={state.activeKinds} " +
-                $"本帧消耗={consumed} 本帧产出={state.producedTotal}");
+            if (Diag)
+                SettleDbg(station, state, "已结算",
+                    $"第1格={matrixId} 槽内存量={storage[MatrixSlot].count} 单价={matrixPoints:0.##} " +
+                    $"需算力={requiredPoints:0.##} 用掉算力={usedTotal:0.##} 材料种数={state.activeKinds} " +
+                    $"本帧消耗={consumed} 本帧产出={state.producedTotal}");
             if (ModConfig.VerboseLog.Value && (consumed > 0 || state.producedTotal > 0))
             {
                 LogSlotDetail(station, storage, lastOutput, materialPoints, unitCost, consumed, state);
@@ -604,27 +620,6 @@ namespace DarkFogWorkshop
             DarkFogWorkshop.Log.LogInfo(
                 $"[诊断] 塔{station.id} 阶段={stage} {extra} 每分钟算力={CreditPerMinute():0.##} " +
                 $"消耗矩阵={state.consumedMatrices} 产出={state.producedTotal} 材料种数={state.activeKinds}");
-        }
-
-        private static int[] AddCount(int[] pairs, int itemId, int count)
-        {
-            if (pairs == null)
-            {
-                return new[] { itemId, count };
-            }
-            for (int i = 0; i < pairs.Length; i += 2)
-            {
-                if (pairs[i] == itemId)
-                {
-                    pairs[i + 1] += count;
-                    return pairs;
-                }
-            }
-            var next = new int[pairs.Length + 2];
-            Array.Copy(pairs, next, pairs.Length);
-            next[pairs.Length] = itemId;
-            next[pairs.Length + 1] = count;
-            return next;
         }
 
         private static void RegisterConsume(int[] consumeRegister, int itemId, int count)
@@ -915,7 +910,9 @@ namespace DarkFogWorkshop
             {
                 return false;
             }
-            int lastOutput = Math.Min(OutputSlotLast, storage.Length - 1);
+            // Must follow OutputSlotLimit like the exchange loop; otherwise a material in the 5th
+            // slot keeps converting while the hover panel thinks this is not a workshop.
+            int lastOutput = OutputSlotLastIndex(storage);
             for (int s = OutputSlotFirst; s <= lastOutput; s++)
             {
                 if (IsDarkFogMaterial(storage[s].itemId))

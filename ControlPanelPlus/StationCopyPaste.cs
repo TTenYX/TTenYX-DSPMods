@@ -19,6 +19,7 @@ namespace ControlPanelPlus
         public bool isStellar;
         public bool isCollector;
         public bool isVeinCollector;
+        public long saveSeedKey;
         public int planetId;
         public string name = "";
 
@@ -80,6 +81,7 @@ namespace ControlPanelPlus
     /// <summary>F3 clipboard for a delivery dispenser (its parameters, never its cargo).</summary>
     public sealed class DispenserSnapshot
     {
+        public long saveSeedKey;
         public int planetId;
         public string name = "";
         public long workEnergyPerTick;
@@ -185,6 +187,14 @@ namespace ControlPanelPlus
 
         public static void OnWindowClosed()
         {
+            Multi.Clear();
+            _filterSignature = null;
+        }
+
+        /// <summary>New game / load: a clipboard or multi-select from the previous save must not leak.</summary>
+        public static void OnGameBegin()
+        {
+            ClearClipboard();
             Multi.Clear();
             _filterSignature = null;
         }
@@ -364,6 +374,7 @@ namespace ControlPanelPlus
         private static DispenserSnapshot CaptureDispenser(DispenserComponent dispenser, PlanetFactory factory)
         {
             DispenserSnapshot snap = new DispenserSnapshot();
+            snap.saveSeedKey = CurrentSeedKey();
             snap.planetId = factory.planetId;
             snap.name = SafeExtraInfo(factory, dispenser.entityId);
             if (dispenser.pcId > 0 && dispenser.pcId < factory.powerSystem.consumerPool.Length)
@@ -380,6 +391,7 @@ namespace ControlPanelPlus
         private static StationSnapshot Capture(StationComponent station, PlanetFactory factory)
         {
             StationSnapshot snap = new StationSnapshot();
+            snap.saveSeedKey = CurrentSeedKey();
             snap.isStellar = station.isStellar;
             snap.isCollector = station.isCollector;
             snap.isVeinCollector = station.isVeinCollector;
@@ -461,12 +473,49 @@ namespace ControlPanelPlus
             return partners.Count > 0 ? partners.ToArray() : null;
         }
 
+        private static long CurrentSeedKey()
+        {
+            try { return GameMain.data != null ? GameMain.data.GetClusterSeedKey() : 0; }
+            catch (Exception) { return 0; }
+        }
+
+        private static bool ClipboardFromThisSave()
+        {
+            long seed = CurrentSeedKey();
+            long saved = _dispenserClipboard != null
+                ? _dispenserClipboard.saveSeedKey
+                : (_clipboard != null ? _clipboard.saveSeedKey : 0);
+            if (seed == 0 || saved == 0 || saved == seed) return true;
+            ClearClipboard();
+            Multi.Clear();
+            Tip(Lang.T("剪贴板来自另一份存档，已清空", "The clipboard came from a different save and was cleared"));
+            return false;
+        }
+
+        /// <summary>Multi-select can mix stations and dispensers; copy/paste only handles one kind at a time.</summary>
+        private static bool MultiSelectionKindValid()
+        {
+            if (Multi.Count == 0) return true;
+            int stations = 0, dispensers = 0;
+            foreach (long key in Multi)
+            {
+                if (ResolveStation(KeyAstro(key), KeyObj(key)) != null) stations++;
+                else if (ResolveDispenser(KeyAstro(key), KeyObj(key)) != null) dispensers++;
+            }
+            if (stations == 0 || dispensers == 0) return true;
+            Tip(Lang.T("多选里混有物流塔和配送器；复制/粘贴只支持同一类目标，请重新选择",
+                       "The selection mixes stations and dispensers; copy/paste needs a single kind of target"));
+            return false;
+        }
+
         // ------------------------------------------------------------------ paste
 
         public static void Paste(UIControlPanelWindow w, bool batch)
         {
+            if (!ClipboardFromThisSave()) return;
             if (_dispenserClipboard != null)
             {
+                if (!MultiSelectionKindValid()) return;
                 PasteDispensers(w);
                 return;
             }
@@ -475,6 +524,7 @@ namespace ControlPanelPlus
                 Tip(Lang.T("剪贴板为空：先选中物流塔按复制键", "Clipboard is empty: select a station and press the copy key first"));
                 return;
             }
+            if (!MultiSelectionKindValid()) return;
 
             try
             {
@@ -766,6 +816,9 @@ namespace ControlPanelPlus
                 {
                     // Miner / orbit collector: only max + supply/demand, never the item type.
                     if (targetSlot.itemId <= 0) continue;
+                    // An empty source slot has max=0 and logic=None. Copying that onto a collector or
+                    // miner slot would stop its collection/production, so only copy configured slots.
+                    if (source.itemId <= 0 || source.max <= 0) continue;
                     factory.transport.SetStationStorage(target.id, i, targetSlot.itemId, source.max,
                         source.localLogic, source.remoteLogic, player);
                     if (Cfg.AllowMinerOverflow.Value && source.max > 0)
@@ -802,17 +855,12 @@ namespace ControlPanelPlus
                 }
 
                 // Force paste: replaced items go to the player unless the destroy switch is on; the
-                // station's input/output slot order (port binding) is preserved.
-                int localOrder = targetSlot.localOrder;
-                int remoteOrder = targetSlot.remoteOrder;
+                // station's input/output slot order (port binding) is preserved. The engine clears
+                // count/inc/localOrder/remoteOrder when the item changes; putting the old item's
+                // in-flight counters back would leave the new item permanently under-ordered.
                 Player receiver = forceReplace && Cfg.DestroyReplacedItems.Value ? null : player;
                 factory.transport.SetStationStorage(target.id, i, source.itemId, source.max,
                     source.localLogic, source.remoteLogic, receiver);
-                if (forceReplace)
-                {
-                    target.storage[i].localOrder = localOrder;
-                    target.storage[i].remoteOrder = remoteOrder;
-                }
                 result.slotsApplied++;
             }
 
@@ -889,11 +937,9 @@ namespace ControlPanelPlus
         private static void ApplyPriority(StationComponent target, PlanetFactory factory, PasteResult result)
         {
             string targetName = SafeExtraInfo(factory, target.entityId);
-            bool renamed = false;
             if (!string.IsNullOrEmpty(_clipboard.name) && _clipboard.name != targetName)
             {
                 factory.WriteExtraInfoOnEntity(target.entityId, _clipboard.name);
-                renamed = true;
                 CppLog.Debug($"  named target station as \"{_clipboard.name}\"");
             }
 
@@ -913,7 +959,9 @@ namespace ControlPanelPlus
                 target.routePriority = _clipboard.routePriority;
                 target.remoteGroupMask = _clipboard.remoteGroupMask;
 
-                if (renamed && target.gid > 0 && _clipboard.p2pPartners != null)
+                // Copy the partner set even when the target keeps its own name: a station cloned
+                // with Designated priority otherwise ends up with the priority but no routes.
+                if (target.gid > 0 && _clipboard.p2pPartners != null)
                 {
                     GalacticTransport transport = GameMain.data != null ? GameMain.data.galacticTransport : null;
                     if (transport != null)
@@ -922,7 +970,9 @@ namespace ControlPanelPlus
                         {
                             int partner = _clipboard.p2pPartners[i];
                             if (partner <= 0 || partner == target.gid) continue;
-                            if (partner >= transport.stationPool.Length || transport.stationPool[partner] == null) continue;
+                            if (partner >= transport.stationPool.Length) continue;
+                            StationComponent partnerStation = transport.stationPool[partner];
+                            if (partnerStation == null || partnerStation.id != partner || partnerStation.gid != partner) continue;
                             // add straight into the route set; the caller refreshes traffic once for the whole paste
                             long key = transport.CalculateStation2StationKey(target.gid, partner);
                             if (transport.station2stationRoutes.Add(key))
@@ -1047,6 +1097,16 @@ namespace ControlPanelPlus
             {
                 CppLog.Error("dispenser highlight failed: " + e);
             }
+        }
+    }
+
+    [HarmonyPatch(typeof(GameMain), "Begin")]
+    internal static class GameBeginClipboardResetPatch
+    {
+        [HarmonyPostfix]
+        public static void Postfix()
+        {
+            StationCopyPaste.OnGameBegin();
         }
     }
 }

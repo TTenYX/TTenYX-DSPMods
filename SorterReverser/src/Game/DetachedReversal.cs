@@ -25,7 +25,6 @@ internal sealed class DetachedReversal : IReversalState
     private readonly InserterPose oldPose;
     private readonly InserterPose nextPose;
     private readonly Func<int, PrefabDesc?> resolveModel;
-    private readonly ReversalSettings? settings;
     private readonly bool discardHeldCargo;
     private readonly AnimData[]? animPool;
     private readonly AnimData oldAnimation;
@@ -36,10 +35,9 @@ internal sealed class DetachedReversal : IReversalState
     internal Endpoint Insert { get; }
 
     internal static bool TryPrepare(PlanetFactory factory, int sorter, Func<int, PrefabDesc?> resolveModel,
-        out DetachedReversal? plan, out string reason, ReversalSettings? settings = null)
+        out DetachedReversal? plan, out string reason, bool discardHeldCargo = false)
     {
         plan = null;
-        bool discardHeldCargo = settings?.DiscardHeldCargoOnReverse == true;
         if (!IsDetached(factory)) { reason = "live factory writes are not enabled in this build"; return false; }
         FactorySystem? system = factory.factorySystem;
         if (system is null || !ReferenceEquals(system.factory, factory) || !ReferenceEquals(system.planet, factory.planet) ||
@@ -72,7 +70,7 @@ internal sealed class DetachedReversal : IReversalState
             current.careNeeds != insert.CareNeeds || pose.t1 != pick.PoseType || pose.t2 != insert.PoseType)
         { reason = "connections disagree with native targets, target types, needs or pose flags"; return false; }
 
-        plan = new DetachedReversal(factory, system, graph, pick, insert, resolveModel, settings, discardHeldCargo);
+        plan = new DetachedReversal(factory, system, graph, pick, insert, resolveModel, discardHeldCargo);
         reason = string.Empty;
         return true;
     }
@@ -88,12 +86,11 @@ internal sealed class DetachedReversal : IReversalState
     }
 
     private DetachedReversal(PlanetFactory factory, FactorySystem system, ConnectionPlan graph,
-        Endpoint pick, Endpoint insert, Func<int, PrefabDesc?> resolveModel, ReversalSettings? settings, bool discardHeldCargo)
+        Endpoint pick, Endpoint insert, Func<int, PrefabDesc?> resolveModel, bool discardHeldCargo)
     {
         this.factory = factory;
         this.system = system;
         this.resolveModel = resolveModel;
-        this.settings = settings;
         this.discardHeldCargo = discardHeldCargo;
         Connections = graph;
         Pick = pick;
@@ -125,10 +122,7 @@ internal sealed class DetachedReversal : IReversalState
         nextPose.t2 = pick.PoseType;
     }
 
-    internal CommitResult Commit() => CargoModeIsCurrent() ? ReversalTransaction.Run(Connections, this) :
-        new CommitResult(CommitStatus.Stale);
-
-    private bool CargoModeIsCurrent() => (settings?.DiscardHeldCargoOnReverse == true) == discardHeldCargo;
+    internal CommitResult Commit() => ReversalTransaction.Run(Connections, this);
 
     private bool SamePools() => IsDetached(factory) && ReferenceEquals(factory.factorySystem, system) &&
         ReferenceEquals(system.factory, factory) && ReferenceEquals(system.planet, factory.planet) &&
@@ -166,7 +160,7 @@ internal sealed class DetachedReversal : IReversalState
     public void ApplyCargoPolicy()
     {
         if (animPool is null) return;
-        if (!CargoModeIsCurrent() || !SamePools() || !Connections.Matches(reversed: true) ||
+        if (!SamePools() || !Connections.Matches(reversed: true) ||
             !entityPool[sorterId].Equals(nextEntity) || !posePool[inserterId].Equals(nextPose) ||
             !animPool[sorterId].Equals(oldAnimation) || !inserterPool[inserterId].Equals(ExpectedTargets()))
             throw new InvalidOperationException("Cargo state or mode changed before discard.");
@@ -185,7 +179,7 @@ internal sealed class DetachedReversal : IReversalState
     {
         InserterComponent expected = ExpectedTargets();
         if (discardHeldCargo) ResetHand(ref expected);
-        return CargoModeIsCurrent() && SamePools() && entityPool[sorterId].Equals(nextEntity) &&
+        return SamePools() && entityPool[sorterId].Equals(nextEntity) &&
             inserterPool[inserterId].Equals(expected) && posePool[inserterId].Equals(nextPose) &&
             (animPool is null || animPool[sorterId].Equals(ExpectedAnimation())) && SameEndpoints();
     }

@@ -28,7 +28,7 @@ internal sealed class LiveFixture : IDisposable
     {
         Title, Load, Power, Baseline, Button, CancelDialog, AfterCancel,
         FirstDialog, Reversed, FirstBatch, SecondBatch, SecondDialog, Restored, FinalFlow,
-        LoadedHand, DefaultWait, CancelWait, FaultRollback, DiscardCommit, DiscardFlow, BeltFlow,
+        LoadedHand, FaultRollback, DiscardCommit, DiscardFlow, BeltFlow,
         AssemblerInput, AssemblerClick, AssemblerConfirm, AssemblerAfter, AssemblerOutput,
         Reload, ReloadFlow, Done
     }
@@ -47,8 +47,6 @@ internal sealed class LiveFixture : IDisposable
     private InserterPose originalPose;
     private InserterComponent originalInserter;
     private readonly bool saveRoundTrip;
-    private ConfigEntry<bool>? discardConfig;
-    private bool priorDiscard;
     private int oldBans;
     private LiveBeltFixture? belt;
     private int assembler = -1;
@@ -122,10 +120,7 @@ internal sealed class LiveFixture : IDisposable
                 worldFactory = f;
                 GameSave.dontSaveToLastExit = true;
                 log($"LIVE WORKERS enabled={GameMain.logic.threadController.threadManager.enabledWorkerThreadCount}");
-                var plugin = Chainloader.PluginInfos[Plugin.Guid].Instance as Plugin ?? throw Error("main plugin not loaded");
-                discardConfig = (ConfigEntry<bool>)plugin.Config[ReversalSettings.Section, ReversalSettings.DiscardKey];
-                priorDiscard = discardConfig.Value;
-                Require(!priorDiscard, "the isolated profile did not start with discard disabled");
+                _ = Chainloader.PluginInfos[Plugin.Guid].Instance as Plugin ?? throw Error("main plugin not loaded");
                 Construct(f, player);
                 Enter(Stage.Power);
                 return false;
@@ -221,7 +216,7 @@ internal sealed class LiveFixture : IDisposable
                 if (!StorageIs(factory, boxA, Iron, 5, 13) || !HandEmpty(factory)) return false;
                 AssertReverseStock(factory);
                 if (FindButton(factory) is not { } secondButton || UIMessageBox.TopMessage() != null ||
-                    Plugin.HasPendingReversal || Plugin.WaitingForCargo) return false;
+                    Plugin.HasPendingReversal) return false;
                 Pass("REVERSE_BATCH_2_FILTER", $"B→A additional count=3 inc=9; copper 1 remains at B; tick={GameMain.gameTick}");
                 OpenConfirmation(secondButton);
                 Enter(Stage.SecondDialog);
@@ -253,29 +248,9 @@ internal sealed class LiveFixture : IDisposable
                 Enter(Stage.LoadedHand);
                 return false;
             case Stage.LoadedHand:
-                if (!HasBlockedHand(factory) || FindButton(factory) is not { } waitingButton || UIMessageBox.TopMessage() != null) return false;
-                OpenConfirmation(waitingButton);
-                Answer(confirm: true);
-                cancelTick = GameMain.gameTick;
-                Enter(Stage.DefaultWait);
-                return false;
-            case Stage.DefaultWait:
-                AssertDirection(factory, reversed: false);
-                Require(HasBlockedHand(factory), "default confirmation lost blocked cargo");
-                if (GameMain.gameTick - cancelTick < 10 || FindButton(factory) is not { } stopButton) return false;
-                Require(SorterReverser.Plugin.WaitingForCargo, "confirmed wait did not expose cancel");
-                stopButton.onClick.Invoke();
-                cancelTick = GameMain.gameTick;
-                Enter(Stage.CancelWait);
-                return false;
-            case Stage.CancelWait:
-                AssertDirection(factory, reversed: false);
-                Require(HasBlockedHand(factory), "canceling the wait lost blocked cargo");
-                if (GameMain.gameTick - cancelTick < 10 || FindButton(factory) is not { } faultButton || UIMessageBox.TopMessage() != null) return false;
-                Pass("DEFAULT_WAIT_CANCEL", "blocked held item and proliferation retained above and after cancellation");
-                discardConfig!.Value = true;
+                if (!HasBlockedHand(factory) || FindButton(factory) is not { } loadingButton || UIMessageBox.TopMessage() != null) return false;
                 InstallFault(factory);
-                OpenConfirmation(faultButton);
+                OpenConfirmation(loadingButton);
                 AssertDiscardWarning();
                 Answer(confirm: true);
                 Enter(Stage.FaultRollback);
@@ -303,7 +278,6 @@ internal sealed class LiveFixture : IDisposable
                     StorageIs(factory, boxB, Iron, 0, 0) && StorageIs(factory, boxB, Copper, 1, 0),
                     "discard affected cargo beyond the single held stack or did not clear it");
                 Pass("LIVE_DISCARD_COMMIT", "blocked one-item hand (inc=3) cleared with filter and endpoints intact");
-                discardConfig!.Value = priorDiscard;
                 Storage(factory, boxB).SetBans(oldBans);
                 Supply(factory, boxB, Iron, 2, 6);
                 Enter(Stage.DiscardFlow);
@@ -331,7 +305,7 @@ internal sealed class LiveFixture : IDisposable
                 Enter(Stage.AssemblerClick, 60f);
                 return false;
             case Stage.AssemblerClick:
-                if (UIMessageBox.TopMessage() != null || Plugin.HasPendingReversal || Plugin.WaitingForCargo) return false;
+                if (UIMessageBox.TopMessage() != null || Plugin.HasPendingReversal) return false;
                 if (!EnsureAssemblerPanel(factory, out var asmWindow)) return false;
                 if (FindAssemblerButton(asmWindow, factory) is not { } asmButton) return false;
                 asmButton.onClick.Invoke();
@@ -346,7 +320,7 @@ internal sealed class LiveFixture : IDisposable
                 return false;
             }
             case Stage.AssemblerAfter:
-                if (Plugin.HasPendingReversal || Plugin.WaitingForCargo) return false;
+                if (Plugin.HasPendingReversal) return false;
                 AssertAssemblerDirection(factory, reversed: true);
                 Pass("ASSEMBLER_REVERSED", "assembler endpoint swapped, slot and pose preserved");
                 Supply(factory, asmBox, asmIngredient, 2, 0);
@@ -426,7 +400,6 @@ internal sealed class LiveFixture : IDisposable
     {
         RemoveFault();
         DeleteFixtureSave();
-        if (discardConfig is not null && discardConfig.Value != priorDiscard) discardConfig.Value = priorDiscard;
     }
 
     private void SaveAndReload()

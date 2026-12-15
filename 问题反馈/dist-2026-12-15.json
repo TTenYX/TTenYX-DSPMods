@@ -1,0 +1,114 @@
+{
+ "AutoMiner": {
+  "version": "0.4.3",
+  "zip": "AutoMiner\\dist\\TTenYX-AutoMiner-0.4.3.zip",
+  "bytes": 192007,
+  "sha256": "fc316a724f886d9755c7336466953d6bfe4d578e58acb15333f2b5510bb0a723",
+  "entries": [
+   "AutoMiner.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md"
+  ]
+ },
+ "SorterReverser": {
+  "version": "1.0.3",
+  "zip": "SorterReverser\\dist\\TTenYX-SorterReverser-1.0.3.zip",
+  "bytes": 91738,
+  "sha256": "d5365aa637c802826797c90a514d4968b330055d7dee0cd8118e26e0ebb8f5b2",
+  "entries": [
+   "SorterReverser.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md"
+  ]
+ },
+ "ControlPanelPlus": {
+  "version": "1.2.1",
+  "zip": "ControlPanelPlus\\dist\\TTenYX-ControlPanelPlus-1.2.1.zip",
+  "bytes": 77232,
+  "sha256": "5cb3098b5aa32d9a4758ea97a516f7d8871d1dde96ffffe3be97435b8380a7c4",
+  "entries": [
+   "ControlPanelPlus.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md"
+  ]
+ },
+ "DarkFogWorkshop": {
+  "version": "1.1.5",
+  "zip": "DarkFogWorkshop\\dist\\TTenYX-DarkFogWorkshop-1.1.5.zip",
+  "bytes": 149474,
+  "sha256": "8841bed279832b9d528d98ab9b82fd9f1e75219809efca4fa611062a25cdbad4",
+  "entries": [
+   "DarkFogWorkshop.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md"
+  ]
+ },
+ "SmartWarningIcons": {
+  "version": "1.2.2",
+  "zip": "SmartWarningIcons\\dist\\TTenYX-SmartWarningIcons-1.2.2.zip",
+  "bytes": 98569,
+  "sha256": "98098ffeb2af3105a3d27e8e41928609f80fa6eb9635b0eaebff7974f0ec2c51",
+  "entries": [
+   "SmartWarningIcons.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md",
+   "assets/InsufficientInput.Large.png",
+   "assets/InsufficientInput.png",
+   "assets/InsufficientInput.Small.png",
+   "assets/InsufficientInputSmall.png",
+   "assets/OutputPile.Large.png",
+   "assets/OutputPile.png",
+   "assets/OutputPile.Small.png",
+   "assets/OutputPileSmall.png"
+  ]
+ },
+ "IconFix": {
+  "version": "1.0.2",
+  "zip": "IconFix\\dist\\TTenYX-IconFix-1.0.2.zip",
+  "bytes": 21766,
+  "sha256": "693a6d1c38279b084f87647e8f4b8fa464f014b36fc432a37d66f417129a2e26",
+  "entries": [
+   "IconFix.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md"
+  ]
+ },
+ "BpFieldDragSort": {
+  "version": "0.1.2",
+  "zip": "BpFieldDragSort\\dist\\TTenYX-BpFieldDragSort-0.1.2.zip",
+  "bytes": 24964,
+  "sha256": "4f95791bf4b766d43ecc62e89cefecd76c8b785760a1a86031cb7bbad67fac97",
+  "entries": [
+   "BpFieldDragSort.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md"
+  ]
+ },
+ "TextBoost": {
+  "version": "0.0.3",
+  "zip": "TextBoost\\dist\\TTenYX-TextBoost-0.0.3.zip",
+  "bytes": 37736,
+  "sha256": "fb8f711b1f6f6319541d39f60287659d4ed1f5773fc1e5c258790d5af6d8f707",
+  "entries": [
+   "TextBoost.dll",
+   "manifest.json",
+   "icon.png",
+   "README.md",
+   "CHANGELOG.md"
+  ]
+ }
+}
