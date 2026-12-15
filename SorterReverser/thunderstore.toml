@@ -4,7 +4,7 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "SorterReverser"
-versionNumber = "1.0.3"
+versionNumber = "1.0.4"
 description = "Reverse a built sorter in place, keeping its ports, belt position and filter. / 已建成分拣器原地换向，保留原槽口、传送带落点与筛选。"
 websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/SorterReverser"
 containsNsfwContent = false

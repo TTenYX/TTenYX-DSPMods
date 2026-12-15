@@ -13,10 +13,10 @@
   ]
  },
  "SorterReverser": {
-  "version": "1.0.3",
-  "zip": "SorterReverser\\dist\\TTenYX-SorterReverser-1.0.3.zip",
-  "bytes": 91738,
-  "sha256": "d5365aa637c802826797c90a514d4968b330055d7dee0cd8118e26e0ebb8f5b2",
+  "version": "1.0.4",
+  "zip": "SorterReverser\\dist\\TTenYX-SorterReverser-1.0.4.zip",
+  "bytes": 91904,
+  "sha256": "112cc68fa55c7ddcc528b14878210e1dd54c5d04338c3468a149db85fee3c38a",
   "entries": [
    "SorterReverser.dll",
    "manifest.json",

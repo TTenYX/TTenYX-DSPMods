@@ -251,8 +251,11 @@ internal sealed class InserterPanel : IDisposable
             background.sprite = tagSprite;
             background.type = tagSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
         }
-        // Vivid blue at rest, darker while the pointer is over it.
-        background.color = new Color(0.13f, 0.56f, 1f, 0.96f);
+        // Reuse the stock "set filter" background's own tint so the tag matches the
+        // original button exactly instead of a hand-picked blue. Fall back to the old
+        // vivid blue only when the stock Image is missing.
+        Color baseColor = tag != null ? tag.color : new Color(0.13f, 0.56f, 1f, 0.96f);
+        background.color = baseColor;
 
         var button = root.AddComponent<Button>();
         button.targetGraphic = background;
@@ -260,8 +263,10 @@ internal sealed class InserterPanel : IDisposable
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         var colors = ColorBlock.defaultColorBlock;
         colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(0.48f, 0.55f, 0.66f, 1f);
-        colors.pressedColor = new Color(0.36f, 0.42f, 0.52f, 1f);
+        // Stock DSP buttons brighten on hover and settle slightly darker on press; keep
+        // the copied rest tint and only scale luminance so the hue never shifts.
+        colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+        colors.pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f);
         colors.selectedColor = colors.normalColor;
         colors.fadeDuration = 0.08f;
         button.colors = colors;
@@ -313,7 +318,8 @@ internal sealed class InserterPanel : IDisposable
         Debug.Log($"[SorterReverser] Reverse button placed next to the title at x={left:F0}, y={centerY:F0}, size {width:F0}x{height:F0}" +
             $"{(iconOnly ? " (icon only for a long title)" : "")}{(clamped ? " (clamped inside the panel)" : "")}; " +
             $"window={windowRect.width:F0}x{windowRect.height:F0}, " +
-            $"tag={(tagSprite == null ? "plain" : tagSprite.name)}, icon={(iconSprite == null ? "text only" : iconSprite.name)}, {titleInfo}.");
+            $"tag={(tagSprite == null ? "plain" : tagSprite.name)}, tagColor=({baseColor.r:F3},{baseColor.g:F3},{baseColor.b:F3},{baseColor.a:F3}), " +
+            $"icon={(iconSprite == null ? "text only" : iconSprite.name)}, {titleInfo}.");
         return label;
     }
 

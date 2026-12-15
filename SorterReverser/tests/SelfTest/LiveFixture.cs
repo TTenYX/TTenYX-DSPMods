@@ -41,6 +41,7 @@ internal sealed class LiveFixture : IDisposable
     private Stage stage;
     private float deadline;
     private long cancelTick;
+    private long confirmTick;
     private int boxA, boxB, slotA, slotB, sorter, inserter, consumer;
     private int[][]? originalRows;
     private EntityData originalEntity;
@@ -252,6 +253,8 @@ internal sealed class LiveFixture : IDisposable
                 InstallFault(factory);
                 OpenConfirmation(loadingButton);
                 AssertDiscardWarning();
+                AssertDiscardCount();
+                Pass("DEFAULT_DISCARD_WARNING", "confirmation shows the held count and warns about permanent discard");
                 Answer(confirm: true);
                 Enter(Stage.FaultRollback);
                 return false;
@@ -267,6 +270,7 @@ internal sealed class LiveFixture : IDisposable
                 OpenConfirmation(discardButton);
                 AssertDiscardWarning();
                 Answer(confirm: true);
+                confirmTick = GameMain.gameTick;
                 Enter(Stage.DiscardCommit);
                 return false;
             case Stage.DiscardCommit:
@@ -278,6 +282,10 @@ internal sealed class LiveFixture : IDisposable
                     StorageIs(factory, boxB, Iron, 0, 0) && StorageIs(factory, boxB, Copper, 1, 0),
                     "discard affected cargo beyond the single held stack or did not clear it");
                 Pass("LIVE_DISCARD_COMMIT", "blocked one-item hand (inc=3) cleared with filter and endpoints intact");
+                Require(ReadSorter(factory).filter == Iron, "discard reversal changed the filter");
+                Pass("LIVE_DISCARD_FILTER", "filter stayed on the original item after the hand was cleared");
+                Require(GameMain.gameTick - confirmTick <= 30, "reversal did not finish immediately after confirmation");
+                Pass("LIVE_DISCARD_IMMEDIATE", "reversal completed without the old 10 second wait state");
                 Storage(factory, boxB).SetBans(oldBans);
                 Supply(factory, boxB, Iron, 2, 6);
                 Enter(Stage.DiscardFlow);
@@ -362,6 +370,13 @@ internal sealed class LiveFixture : IDisposable
     {
         string? text = dialog?.m_MessageText?.text;
         Require(text != null && (text.Contains("永久丢弃") || text.Contains("permanently discarded")), "discard confirmation has no warning");
+    }
+
+    private void AssertDiscardCount()
+    {
+        string? text = dialog?.m_MessageText?.text;
+        Require(text != null && (text.Contains("1 件") || text.Contains("1 held item")),
+            "discard confirmation has no held-item count");
     }
 
     private void VerifyPowerPlug(PlanetFactory f, Vector3 expected)
@@ -699,14 +714,23 @@ internal sealed class LiveFixture : IDisposable
     {
         var ui = UIRoot.instance.uiGame;
         window = ui.inserterWindow;
-        if (!window.active)
+        if (!window.active || window.inserterId != asmInserter || !ReferenceEquals(window.factory, f))
         {
+            if (window.active)
+            {
+                // The stock panel is still showing another sorter; close it first so the
+                // next tick can open the assembler sorter instead of reusing the old one.
+                AccessTools.Field(typeof(UIGame), "inspectInserterId")?.SetValue(ui, 0);
+                window.inserterId = 0;
+                window.gameObject.SetActive(false);
+                return false;
+            }
             AccessTools.Field(typeof(UIGame), "inspectInserterId")?.SetValue(ui, asmInserter);
             window.inserterId = asmInserter;
             ui.OpenInserterWindow();
             return false;
         }
-        return window.inserterId == asmInserter && ReferenceEquals(window.factory, f);
+        return true;
     }
 
     private Button? FindAssemblerButton(UIInserterWindow window, PlanetFactory f)

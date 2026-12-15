@@ -83,3 +83,11 @@
 
 - **发布** → Thunderstore（本记录第 1 节）。
 - **部署 / 导入** → R2 profile（本记录第 3 节）。
+
+## 7. 补充：SorterReverser 1.0.4（2026-12-15）
+
+- **触发**：用户实机截图反馈反转按钮与原版「设置过滤器」按钮存在色差，且悬停方向反了（原版变亮、反转按钮变暗）。
+- **修复**：按钮底色改为直接复制原版标签 `Image.color`；悬停改为同色系变亮（×1.12），按下轻微变暗（×0.92）。不再使用手写亮蓝。
+- **实机自测**：TEST 档 `run-test-profile.py` **PASS**，`SUMMARY PASS=41 FAIL=0`（live_pass=23），包含新增的 `DEFAULT_DISCARD_WARNING`、`LIVE_DISCARD_COMMIT`、`LIVE_DISCARD_FILTER`、`LIVE_DISCARD_IMMEDIATE`；测试机装配器/传送带全部通过。自测日志：`SorterReverser/artifacts/selftest-20261215-1.0.4.log`。
+- **发布**：Thunderstore `TTenYX/SorterReverser/1.0.4` 已上线；线上下载包与本地 dist SHA-256 一致 `112cc68fa55c7ddcc528b14878210e1dd54c5d04338c3468a149db85fee3c38a`（91,904 字节）。
+- **部署**：R2 TEST 档 cache/profile 已替换为 1.0.4（五件套逐文件哈希一致），`mods.yml` patch=4。

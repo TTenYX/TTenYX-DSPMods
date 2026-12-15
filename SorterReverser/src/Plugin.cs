@@ -19,7 +19,7 @@ public sealed class Plugin : BaseUnityPlugin
     public const string Guid = "com.ttenyx.sorterreverser";
     // 与 SorterReverser.csproj / manifest.json / thunderstore.toml 保持一致；
     // 以前这里写死 "0.1.0"，导致游戏日志与发布版本对不上。
-    public const string Version = "1.0.3";
+    public const string Version = "1.0.4";
     internal const int VerifiedGameBuild = 29659;
     internal const string VerifiedAssemblySha256 = "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c";
 
