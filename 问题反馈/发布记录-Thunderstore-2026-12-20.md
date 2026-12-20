@@ -70,3 +70,22 @@
 - 源码提交：`b08ab1208b8c95633ddaf4437b6bbaff59383d9e`（`BpToolOpt 0.1.1: make DSPCore an optional integration`），已推 `origin/main`。
 - `tcli publish` 返回 `Successfully published TTenYX-BpToolOpt`；版本页与直链均 HTTP 200，线上下载 ZIP/DLL SHA-256 与本地 dist/构建件一致，包内 manifest 依赖仅为 `xiaoye97-BepInEx-5.4.17`。
 - 记录时 `api/experimental/package/TTenYX/BpToolOpt/` 的 latest 仍指向 0.1.0（新版本索引延迟），`thunderstore_latest_evidence` 暂报 mismatch；版本页 0.1.1 已 200 且直链哈希已核。
+
+## 7. BpToolOpt 0.1.2：修复无 DSPCore 时启动失败（2026-12-21）
+
+- 0.1.1 发布后复测发现：未安装 DSPCore 的档里，`BpToolOptPlugin.Awake` 抛 `FileNotFoundException: Could not load file or assembly 'DSPCore'`，插件无法进入 ready。0.1.0 同样有此问题；`[BepInDependency(...SoftDependency)]` 只免去硬依赖检查，运行期仍应降级。
+- 修复：`DspCoreBridge.TryRegister` 只保留 BepInEx 检测并调用 `NoInlining` 的 `Register`；DSPCore 类型不再出现在该方法体，缺 DSPCore 会打 Info 日志并返回；旧版 DSPCore 的 `ModKind` 缺失只打 Warning。
+- 用户确认后发布 0.1.2。版本同步：`manifest.json`、`BpToolOpt.csproj`、`thunderstore.toml`、`CHANGELOG.md`、`BpToolOptPlugin.PluginVersion`；依赖仍仅 `xiaoye97-BepInEx-5.4.17`。
+- 验证：Release Rebuild 0 警告 0 错误；逻辑测试 `SUMMARY PASS=13 FAIL=0`；`release_check.py --mod BpToolOpt` OK；`plugin_version_literals` consistent。隔离 `SOFTDEP-Smoke` 档：无 DSPCore、旧版 DSPCore（无 `ModKind`）都只记日志并 `BpToolOpt 0.1.2 ready`；最新 DSPCore 0.2.0 下 31/31 选项、9/9 热键，设置页写回往返通过。
+- 发布包：154,729 字节；ZIP SHA-256 `a011b11a6c5f0187ddc7ab1149106de3085eb6ce55ca29abbfaf5578efdbebd1`；DLL SHA-256 `353985b118a7a77371ba5110619f06ea85bdfb90d17be3f5a564f6438b3ccbd7`。
+- 源码提交：`f31f2826fdd9346f7950951c00417d95369ab045`；随 `Main` 推送成功。
+- `tcli publish` 返回 `Successfully published TTenYX-BpToolOpt`；版本页 0.1.2 与直链均 200，直链 ZIP 与本地 dist 哈希一致，`latest` 为 0.1.2、依赖仅 BepInEx。0.1.1 不可覆盖，保留在历史版本。
+
+## 8. DarkFogWorkshop 1.1.7：软适配 DSPCore 0.2.0（2026-12-21）
+
+- 版本 `1.1.6 → 1.1.7`，同步 `manifest.json`、`DarkFogWorkshop.csproj`、`thunderstore.toml`、`CHANGELOG.md`、`DarkFogWorkshop.cs` 的 `PLUGIN_VERSION`。Thunderstore 依赖仅 `xiaoye97-BepInEx-5.4.17`，DSPCore 仍为可选软依赖。
+- 代码接入最新 DSPCore 0.2.0 的 `DspCore.Bind(plugin, ModKind.Standard)` / `Resources.Text` / `ShowInSettings()` / `BindExisting`；旧版或缺 DSPCore 时回退 cfg。
+- 验证：Release Rebuild 0 警告 0 错误；`release_check.py --mod DarkFogWorkshop` OK；`plugin_version_literals` consistent。隔离 `SOFTDEP-Smoke` 档：最新 DSPCore 0.2.0 下 22/22 选项、4 页、写回往返通过；无 DSPCore 只记 `DSPCore not loaded; in-game settings page skipped (cfg-only mode).` 后 `v1.1.7` 正常加载；旧版 DSPCore（无 `ModKind`）仅 Warning 降级加载。
+- 发布包：153,912 字节；ZIP SHA-256 `3b19c6ab53de05090894425589b43044bc14b860d1a8ee450e23c721be125c6b`；DLL SHA-256 `29ba8a504fdc5aa2424217c8e61e0f8fe3e1ab85e6bbfd0cff64f4ea25f5cae6`。
+- 源码提交：`5c6f38c0ccf805d778719e6e58b842dedce948b4`（并入 `f31f282` 后的 `main`）；已推送并回读。
+- `tcli publish` 成功；版本页 1.1.7 与直链均 200，直链 ZIP 与本地 dist 逐字节一致，`latest` 为 1.1.7、依赖仅 BepInEx。发布台账已追加并 `release_ledger_check` 通过。
