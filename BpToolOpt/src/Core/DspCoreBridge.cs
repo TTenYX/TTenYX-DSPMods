@@ -26,6 +26,16 @@ internal static class DspCoreBridge
             return;
         }
 
+        try { Register(plugin); }
+        catch (Exception e)
+        {
+            BpToolOptPlugin.Log.LogWarning("DSPCore integration unavailable; cfg mode continues: " + Describe(e));
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Register(BpToolOptPlugin plugin)
+    {
         ModContext mod;
         try
         {

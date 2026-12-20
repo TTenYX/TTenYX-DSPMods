@@ -1,6 +1,6 @@
 # BpToolOpt
 
-基于 BepInEx 的蓝图工具，可选接入 DSPCore；0.1.1 提供五区折叠、蓝图检查器编辑、蓝图库便捷操作、蓝图数据兼容，并接入 BlueprintTweaks 1.6.13 的主要单机重型功能。
+基于 BepInEx 的蓝图工具，可选接入 DSPCore；0.1.2 提供五区折叠、蓝图检查器编辑、蓝图库便捷操作、蓝图数据兼容，并接入 BlueprintTweaks 1.6.13 的主要单机重型功能。
 
 ## 功能说明
 
@@ -42,7 +42,7 @@
 
 # BpToolOpt
 
-Blueprint tools for Dyson Sphere Program built on BepInEx; DSPCore integration is optional. Version 0.1.1 provides foldable inspector sections, blueprint editor tools, browser conveniences and BlueprintTweaks data compatibility.
+Blueprint tools for Dyson Sphere Program built on BepInEx; DSPCore integration is optional. Version 0.1.2 provides foldable inspector sections, blueprint editor tools, browser conveniences and BlueprintTweaks data compatibility.
 
 ## Features
 
