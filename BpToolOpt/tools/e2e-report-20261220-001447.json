@@ -1,0 +1,77 @@
+{
+  "scenario": "1.我的MOD/BpToolOpt/tools/e2e-scenario-bptoolopt-fold-toggle.json",
+  "started": "2026-12-20 00:14:37",
+  "steps": [
+    {
+      "name": "写开关前快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "关闭折叠",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_folding_enabled",
+      "ok": true
+    },
+    {
+      "name": "写关闭后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "恢复折叠",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_folding_enabled",
+      "ok": true
+    },
+    {
+      "name": "写恢复后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    }
+  ],
+  "checks": [
+    {
+      "path": "enableFolding",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "enableFolding",
+      "op": "eq",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "path": "enableFolding",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "settingsRevision",
+      "op": "gt",
+      "expected": 0,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "path": "settingsRevision",
+      "op": "gt",
+      "expected": 1,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "path": "worldEditsAllowed",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-20 00:14:47"
+}

@@ -1,0 +1,13 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+tools/e2e-snapshots/
+tools/dist-pkg/
+tools/_test_env_backup/
+tools/__pycache__/
+tools/*.log
+tools/*.pid
+tools/e2e-runner-state.json

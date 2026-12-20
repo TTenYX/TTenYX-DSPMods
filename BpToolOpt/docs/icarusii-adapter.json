@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "pluginGuid": "TTenYX.DSP.BpToolOpt",
+  "tools": [
+    {
+      "name": "undo",
+      "title": "撤销上一次建造",
+      "description": "调用 BpToolOpt 的 UndoManager.TryUndo，撤销上一次建造操作。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "BlueprintTweaks.FactoryUndo.UndoManager",
+        "method": "TryUndo",
+        "args": []
+      }
+    },
+    {
+      "name": "redo",
+      "title": "重做上一次建造",
+      "description": "调用 BpToolOpt 的 UndoManager.TryRedo，重做上一次撤销的建造操作。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "BlueprintTweaks.FactoryUndo.UndoManager",
+        "method": "TryRedo",
+        "args": []
+      }
+    },
+    {
+      "name": "write_snapshot",
+      "title": "写出 BpToolOpt 状态快照",
+      "description": "测试用：写出版本、折叠/拖拽等配置值、设置 revision 与运行时开关。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "invoke": {
+        "type": "BpToolOpt.IcarusIIBridge",
+        "method": "WriteSnapshot",
+        "args": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "set_folding_enabled",
+      "title": "设置折叠开关",
+      "description": "测试用：设置 EnableFolding 配置值，可通过再次调用恢复。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "invoke": {
+        "type": "BpToolOpt.IcarusIIBridge",
+        "method": "SetFoldingEnabled",
+        "args": [
+          "enabled"
+        ]
+      }
+    },
+    {
+      "name": "is_folding_enabled",
+      "title": "查询折叠开关",
+      "description": "只读：返回 EnableFolding 当前值。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "BpToolOpt.IcarusIIBridge",
+        "method": "IsFoldingEnabled",
+        "args": []
+      }
+    },
+    {
+      "name": "set_drag_sort",
+      "title": "设置属性拖动排序开关",
+      "description": "测试用：设置 DragSortProperties 配置值（合并自 BpFieldDragSort 的属性行拖动排序）。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "invoke": {
+        "type": "BpToolOpt.IcarusIIBridge",
+        "method": "SetDragSortProperties",
+        "args": [
+          "enabled"
+        ]
+      }
+    },
+    {
+      "name": "get_drag_sort",
+      "title": "查询属性拖动排序开关",
+      "description": "只读：返回 DragSortProperties 当前值。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "BpToolOpt.IcarusIIBridge",
+        "method": "IsDragSortPropertiesEnabled",
+        "args": []
+      }
+    },
+    {
+      "name": "run_self_check",
+      "title": "运行 BpToolOpt 内建自检",
+      "description": "测试用：在游戏内跑 BpToolOpt 纯逻辑/运行时自检（v4 扩展+CRC 编解码、坏 CRC 拒绝、锚点表、镜像开关往返、属性拖动排序运行时门控），结果写入下一次 write_snapshot。",
+      "risk": 1,
+      "timeoutMs": 8000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "BpToolOpt.IcarusIIBridge",
+        "method": "RunSelfCheck",
+        "args": []
+      }
+    }
+  ]
+}

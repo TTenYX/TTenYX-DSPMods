@@ -1,0 +1,38 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "TTenYX"
+name = "ItemExchanger"
+versionNumber = "0.1.0"
+description = "Item Exchanger: point exchange for the vanilla flow monitor — consume cargo for shared points, then spend points to generate cargo. / 物品兑换器：用原版流速监测器回收货物换点数，再消耗点数生成货物。"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods"
+containsNsfwContent = false
+
+[package.dependencies]
+xiaoye97-BepInEx = "5.4.17"
+CommonAPI-DSPModSave = "1.2.2"
+
+[build]
+icon = "./icon.png"
+readme = "./README.md"
+outdir = "./dist"
+
+[[build.copy]]
+source = "./bin/Release/netstandard2.1/ItemExchanger.dll"
+target = "ItemExchanger.dll"
+
+[[build.copy]]
+source = "./CHANGELOG.md"
+target = "CHANGELOG.md"
+
+[[build.copy]]
+source = "./README.en.md"
+target = "README.en.md"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["dyson-sphere-program"]
+
+[publish.categories]
+dyson-sphere-program = ["cheats", "quality-of-life"]

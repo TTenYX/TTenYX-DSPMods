@@ -1,0 +1,15 @@
+[
+  {
+    "name": "设置1号监测器消耗",
+    "tool": "mod_ttenyx_dsp_itemexcha_prepare_monitor",
+    "args": {
+      "planetId": 104,
+      "entityId": 17,
+      "spawnItemOperator": 2,
+      "cargoFilter": 1001,
+      "targetCargoBytes": 1200,
+      "periodTicks": 60,
+      "enabled": true
+    }
+  }
+]

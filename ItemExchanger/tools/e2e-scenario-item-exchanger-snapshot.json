@@ -1,0 +1,9 @@
+[
+  {
+    "name": "写状态快照",
+    "tool": "mod_ttenyx_dsp_itemexcha_write_snapshot",
+    "args": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-state.json"
+    }
+  }
+]

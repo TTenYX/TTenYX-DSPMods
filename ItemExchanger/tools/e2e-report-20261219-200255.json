@@ -1,0 +1,23 @@
+{
+  "scenario": "1.我的MOD/ItemExchanger/tools/e2e-scenario-item-exchanger-smoke.json",
+  "started": "2026-12-19 20:02:42",
+  "steps": [
+    {
+      "name": "余额可读",
+      "tool": "mod_ttenyx_dsp_itemexcha_balance",
+      "ok": true
+    },
+    {
+      "name": "已启用监测器数可读",
+      "tool": "mod_ttenyx_dsp_itemexcha_enabled_monitor_coun",
+      "ok": true
+    },
+    {
+      "name": "运行诊断可读",
+      "tool": "mod_ttenyx_dsp_itemexcha_diagnostics",
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-19 20:02:55"
+}

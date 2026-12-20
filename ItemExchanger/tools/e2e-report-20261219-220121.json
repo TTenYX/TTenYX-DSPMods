@@ -1,0 +1,51 @@
+{
+  "scenario": "K:\\戴森球计划\\【MOD】修改仓库\\1.我的MOD\\ItemExchanger\\tools\\e2e-scenario-item-exchanger-consume-inject-assert.json",
+  "started": "2026-12-19 22:01:01",
+  "steps": [
+    {
+      "name": "写消耗前快照",
+      "tool": "mod_ttenyx_dsp_itemexcha_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "设置1号监测器消耗",
+      "tool": "mod_ttenyx_dsp_itemexcha_prepare_monitor",
+      "ok": true
+    },
+    {
+      "name": "放入测试货物",
+      "tool": "mod_ttenyx_dsp_itemexcha_inject_test_cargo",
+      "ok": true
+    },
+    {
+      "name": "写消耗后快照",
+      "tool": "mod_ttenyx_dsp_itemexcha_write_snapshot",
+      "ok": true
+    }
+  ],
+  "checks": [
+    {
+      "path": "balance",
+      "op": "eq",
+      "expected": 9261,
+      "actual": 9261,
+      "ok": true
+    },
+    {
+      "path": "balance",
+      "op": "lt",
+      "expected": 9261,
+      "actual": 9261,
+      "ok": false
+    },
+    {
+      "path": "monitors[0].operator",
+      "op": "eq",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    }
+  ],
+  "ok": false,
+  "finished": "2026-12-19 22:01:21"
+}

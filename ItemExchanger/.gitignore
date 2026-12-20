@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+artifacts/
+tools/e2e-snapshots/
+tools/__pycache__/
+tools/*.log
+tools/*.pid
+tools/e2e-runner-state.json

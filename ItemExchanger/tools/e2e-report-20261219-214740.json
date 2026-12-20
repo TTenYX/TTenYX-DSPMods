@@ -1,0 +1,14 @@
+{
+  "scenario": "K:\\戴森球计划\\【MOD】修改仓库\\1.我的MOD\\ItemExchanger\\tools\\e2e-scenario-item-exchanger-snapshot.json",
+  "started": "2026-12-19 21:47:34",
+  "steps": [
+    {
+      "name": "写状态快照",
+      "tool": "mod_ttenyx_dsp_itemexcha_write_snapshot",
+      "ok": true
+    }
+  ],
+  "checks": [],
+  "ok": true,
+  "finished": "2026-12-19 21:47:40"
+}

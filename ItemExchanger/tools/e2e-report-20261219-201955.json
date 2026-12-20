@@ -1,0 +1,13 @@
+{
+  "scenario": "K:\\戴森球计划\\【MOD】修改仓库\\1.我的MOD\\ItemExchanger\\tools\\e2e-scenario-item-exchanger-prepare-consume.json",
+  "started": "2026-12-19 20:19:49",
+  "steps": [
+    {
+      "name": "设置1号监测器消耗",
+      "tool": "mod_ttenyx_dsp_itemexcha_prepare_monitor",
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-19 20:19:55"
+}

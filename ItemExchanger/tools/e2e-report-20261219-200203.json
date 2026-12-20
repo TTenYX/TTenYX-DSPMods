@@ -1,0 +1,13 @@
+{
+  "scenario": "1.我的MOD/ItemExchanger/tools/e2e-scenario-item-exchanger-smoke.json",
+  "started": "2026-12-19 20:01:44",
+  "steps": [
+    {
+      "name": "余额可读",
+      "tool": "mod_ttenyx_dsp_flowtrade_balance",
+      "ok": false
+    }
+  ],
+  "ok": false,
+  "finished": "2026-12-19 20:02:03"
+}

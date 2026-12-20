@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "name": "重启后写快照",
+      "tool": "mod_ttenyx_dsp_itemexcha_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-after.json"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-after.json",
+      "path": "balance",
+      "op": "lt",
+      "value": 9261
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-after.json",
+      "path": "monitors[0].operator",
+      "op": "eq",
+      "value": 2
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-after.json",
+      "path": "monitors[0].enabled",
+      "op": "eq",
+      "value": true
+    }
+  ]
+}

@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "pluginGuid": "TTenYX.DSP.ItemExchanger",
+  "tools": [
+    {
+      "name": "balance",
+      "title": "查询共享点数余额",
+      "description": "读取 Item Exchanger 当前存档共享点数余额。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "Balance",
+        "args": []
+      }
+    },
+    {
+      "name": "enabled_monitor_count",
+      "title": "查询已启用监测器数",
+      "description": "读取 Item Exchanger 当前已启用兑换的监测器数量。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "EnabledMonitorCount",
+        "args": []
+      }
+    },
+    {
+      "name": "is_monitor_enabled",
+      "title": "查询监测器是否启用",
+      "description": "判断给定星球/实体 id 的流速监测器是否已启用兑换。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "planetId": {
+            "type": "integer",
+            "description": "星球 id"
+          },
+          "entityId": {
+            "type": "integer",
+            "description": "监测器实体 id"
+          }
+        },
+        "required": [
+          "planetId",
+          "entityId"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "IsMonitorEnabled",
+        "args": [
+          "planetId",
+          "entityId"
+        ]
+      }
+    },
+    {
+      "name": "get_unit_price",
+      "title": "查询物品单价",
+      "description": "读取 Item Exchanger 物品单价表；无定价返回 0。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "description": "物品 proto id"
+          }
+        },
+        "required": [
+          "itemId"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "GetUnitPrice",
+        "args": [
+          "itemId"
+        ]
+      }
+    },
+    {
+      "name": "credit_for_removal",
+      "title": "查询消耗入账点数",
+      "description": "计算消耗指定数量物品可得到的共享点数。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "description": "物品 proto id"
+          },
+          "count": {
+            "type": "integer",
+            "description": "数量"
+          }
+        },
+        "required": [
+          "itemId",
+          "count"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "CreditForRemoval",
+        "args": [
+          "itemId",
+          "count"
+        ]
+      }
+    },
+    {
+      "name": "cost_for_insertion",
+      "title": "查询生成消耗点数",
+      "description": "计算生成指定数量物品需要的共享点数。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "description": "物品 proto id"
+          },
+          "count": {
+            "type": "integer",
+            "description": "数量"
+          }
+        },
+        "required": [
+          "itemId",
+          "count"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "CostForInsertion",
+        "args": [
+          "itemId",
+          "count"
+        ]
+      }
+    },
+    {
+      "name": "max_affordable",
+      "title": "查询余额可生成数量",
+      "description": "计算给定余额可生成某物品的最大数量。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "description": "点数余额"
+          },
+          "itemId": {
+            "type": "integer",
+            "description": "物品 proto id"
+          }
+        },
+        "required": [
+          "balance",
+          "itemId"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "MaxAffordable",
+        "args": [
+          "balance",
+          "itemId"
+        ]
+      }
+    },
+    {
+      "name": "diagnostics",
+      "title": "查询运行诊断计数",
+      "description": "读取 Item Exchanger 的帧/并行进入/退出/排空计数。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "Diagnostics",
+        "args": []
+      }
+    },
+    {
+      "name": "set_monitor_enabled",
+      "title": "设置监测器兑换开关",
+      "description": "设置指定星球/实体的流速监测器兑换开关（可再次调用恢复）。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "planetId": {
+            "type": "integer",
+            "description": "星球 id"
+          },
+          "entityId": {
+            "type": "integer",
+            "description": "监测器实体 id"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "true=启用兑换"
+          }
+        },
+        "required": [
+          "planetId",
+          "entityId",
+          "enabled"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "SetMonitorEnabled",
+        "args": [
+          "planetId",
+          "entityId",
+          "enabled"
+        ]
+      }
+    },
+    {
+      "name": "adjust_balance",
+      "title": "调整共享点数余额",
+      "description": "测试用：调整共享点数余额，正数增加、负数扣减；返回新余额。可用相反值恢复。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "delta": {
+            "type": "integer",
+            "description": "正数增加，负数扣减"
+          }
+        },
+        "required": [
+          "delta"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "AdjustBalance",
+        "args": [
+          "delta"
+        ]
+      }
+    },
+    {
+      "name": "write_snapshot",
+      "title": "写出状态快照",
+      "description": "把余额、已启用监测器数和各监测器状态写成 JSON 文件，供外置 e2e runner 断言。只写报告文件。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "输出 JSON 的绝对路径"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "WriteSnapshot",
+        "args": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "prepare_monitor",
+      "title": "准备监测器测试状态",
+      "description": "测试用：设置指定星球/实体监测器的启用状态、生成/消耗操作符、过滤物品、目标货量和周期。可再次调用恢复。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "planetId": {
+            "type": "integer",
+            "description": "星球 id"
+          },
+          "entityId": {
+            "type": "integer",
+            "description": "监测器实体 id"
+          },
+          "spawnItemOperator": {
+            "type": "integer",
+            "description": "0=关闭，1=生成，2=消耗"
+          },
+          "cargoFilter": {
+            "type": "integer",
+            "description": "过滤物品 id，0=全部"
+          },
+          "targetCargoBytes": {
+            "type": "integer",
+            "description": "目标货量"
+          },
+          "periodTicks": {
+            "type": "integer",
+            "description": "周期 tick"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "是否启用兑换"
+          }
+        },
+        "required": [
+          "planetId",
+          "entityId",
+          "spawnItemOperator",
+          "cargoFilter",
+          "targetCargoBytes",
+          "periodTicks",
+          "enabled"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "PrepareMonitor",
+        "args": [
+          "planetId",
+          "entityId",
+          "spawnItemOperator",
+          "cargoFilter",
+          "targetCargoBytes",
+          "periodTicks",
+          "enabled"
+        ]
+      }
+    },
+    {
+      "name": "save_game",
+      "title": "保存当前存档",
+      "description": "测试用：调用 GameSave.SaveCurrentGame 保存当前存档，供保存/重启读回验证。",
+      "risk": 1,
+      "timeoutMs": 15000,
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "SaveGame",
+        "args": []
+      }
+    },
+    {
+      "name": "inject_test_cargo",
+      "title": "放入测试货物",
+      "description": "测试用：在指定监测器的扫描窗口内放入一叠货物，模拟上游来货。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "planetId": {
+            "type": "integer"
+          },
+          "entityId": {
+            "type": "integer"
+          },
+          "itemId": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "planetId",
+          "entityId",
+          "itemId",
+          "count"
+        ]
+      },
+      "invoke": {
+        "type": "ItemExchanger.IcarusIIBridge",
+        "method": "InjectTestCargo",
+        "args": [
+          "planetId",
+          "entityId",
+          "itemId",
+          "count"
+        ]
+      }
+    }
+  ]
+}

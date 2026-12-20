@@ -1,0 +1,8 @@
+[
+  {
+    "name": "保存当前存档",
+    "tool": "mod_ttenyx_dsp_itemexcha_save_game",
+    "args": {},
+    "timeout": 20
+  }
+]

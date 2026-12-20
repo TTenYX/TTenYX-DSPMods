@@ -1,0 +1,56 @@
+[
+  {
+    "name": "查询共享点数余额",
+    "tool": "mod_ttenyx_dsp_itemexcha_balance",
+    "args": {}
+  },
+  {
+    "name": "查询已启用监测器数",
+    "tool": "mod_ttenyx_dsp_itemexcha_enabled_monitor_coun",
+    "args": {}
+  },
+  {
+    "name": "查询监测器是否启用",
+    "tool": "mod_ttenyx_dsp_itemexcha_is_monitor_enabled",
+    "args": {
+      "planetId": 1,
+      "entityId": 1
+    }
+  },
+  {
+    "name": "查询物品单价",
+    "tool": "mod_ttenyx_dsp_itemexcha_get_unit_price",
+    "args": {
+      "itemId": 1000
+    }
+  },
+  {
+    "name": "查询消耗入账点数",
+    "tool": "mod_ttenyx_dsp_itemexcha_credit_for_removal",
+    "args": {
+      "itemId": 1000,
+      "count": 10
+    }
+  },
+  {
+    "name": "查询生成消耗点数",
+    "tool": "mod_ttenyx_dsp_itemexcha_cost_for_insertion",
+    "args": {
+      "itemId": 1000,
+      "count": 10
+    }
+  },
+  {
+    "name": "查询余额可生成数量",
+    "tool": "mod_ttenyx_dsp_itemexcha_max_affordable",
+    "args": {
+      "balance": 1000,
+      "itemId": 1000
+    }
+  },
+  {
+    "name": "查询运行诊断计数",
+    "tool": "mod_ttenyx_dsp_itemexcha_diagnostics",
+    "args": {}
+  }
+]

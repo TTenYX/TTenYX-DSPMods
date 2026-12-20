@@ -1,0 +1,36 @@
+menu ready
+sandbox ready
+opening blueprint browser
+sample blueprint loaded: 151 buildings, 0 desc chars
+inspector opened
+hierarchy dumped
+anchor clone roundtrip: 2 clone=True
+scroll before: name=BpToolOpt-panel-scroll enabled=True vertical=True content=True viewport=True contentH=950 viewH=597 norm=1
+scroll after set: norm=0 contentY=353
+desc header title.x=12 arrow.x=0
+recipe header found=True
+scroll at bottom shot: norm=0 contentY=353
+scroll mid before toggle: 176
+toggled description+logistics headers
+collapsed dump: descActive=False
+scroll after toggle: 176 contentH=890
+restored headers
+key hints header found=True
+key hints text present=True
+prepaste: limit=100 bpNull=False bpCount=151 isEmpty=False mode=None gasItems=-1
+opened blueprint paste mode; immediate mode=Paste toolBlueprint=yes
+paste mode=Paste toolBlueprint=True cameraIndex=1
+mirror longitude toggled
+mirror field=True cameraIndex=1
+camera toggled
+cameraIndex after toggle=4
+cameraIndex restored=1
+before CreatePrebuilds: bpCursor=151 dots=1 undoCount=0
+CreatePrebuilds called; undoCount=1
+before undo: undoCount=1
+Undo called; undoCount=0
+after undo wait: undoCount=0
+DSPCore.Options.OpenWindow found=True
+settings window active=True dumped
+settings bptoolopt page dumped
+DONE

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "ok": true,
+  "fixed_save_name": "物品兑换器",
+  "fixed_save_files": [
+    "物品兑换器.dsv",
+    "物品兑换器.moddsv",
+    "物品兑换器.dspcore"
+  ],
+  "loaded_by": "E2ELoadSaveProbe -> GameSave.LoadGameDesc -> DSPGame.StartGame",
+  "binding_text": "32ef8b0ee3ec1045 / 物品兑换器 / sandbox=False",
+  "baseline_balance": 9261,
+  "consume_after_balance": 9267,
+  "generate_after_balance": 9055,
+  "saved_snapshot_balance": 8462,
+  "reload_balance": 8158,
+  "reload_operator": 1,
+  "reload_enabled": true,
+  "reload_enabled_count": 3,
+  "mod_data_guid_new": true,
+  "mod_data_old_guid_absent": true,
+  "baseline_restored": true,
+  "loader_removed": true
+}

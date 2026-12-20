@@ -1,0 +1,309 @@
+{
+  "scenario": "1.我的MOD/BpToolOpt/tools/e2e-scenario-bptoolopt-verify.json",
+  "started": "2026-12-20 00:30:14",
+  "steps": [
+    {
+      "name": "写基线快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "运行内建自检",
+      "tool": "mod_ttenyx_dsp_bptoolopt_run_self_check",
+      "ok": true
+    },
+    {
+      "name": "写自检后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "关闭属性拖动排序",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_drag_sort",
+      "ok": true
+    },
+    {
+      "name": "关闭后再跑自检",
+      "tool": "mod_ttenyx_dsp_bptoolopt_run_self_check",
+      "ok": true
+    },
+    {
+      "name": "写关闭后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "恢复属性拖动排序",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_drag_sort",
+      "ok": true
+    },
+    {
+      "name": "恢复后再跑自检",
+      "tool": "mod_ttenyx_dsp_bptoolopt_run_self_check",
+      "ok": true
+    },
+    {
+      "name": "写恢复后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "关闭五区折叠",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_folding_enabled",
+      "ok": true
+    },
+    {
+      "name": "写折叠关闭后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "恢复五区折叠",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_folding_enabled",
+      "ok": true
+    },
+    {
+      "name": "写折叠恢复后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "ok": true
+    },
+    {
+      "name": "查询折叠开关",
+      "tool": "mod_ttenyx_dsp_bptoolopt_is_folding_enabled",
+      "ok": true
+    },
+    {
+      "name": "查询属性拖动排序开关",
+      "tool": "mod_ttenyx_dsp_bptoolopt_get_drag_sort",
+      "ok": true
+    }
+  ],
+  "checks": [
+    {
+      "path": "enableFolding",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "dragSortProperties",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "worldEditsAllowed",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "fieldDragSortLoaded",
+      "op": "eq",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "path": "fieldDragSortTakenOver",
+      "op": "eq",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.codecRoundTrip",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.codecChecksumOk",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.codecBadCrcRejected",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.anchorStoreRoundTrip",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.mirrorToggleLong",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.mirrorToggleLat",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.dragSortRuntimeActive",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.dragSortMatchesConfig",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.error",
+      "op": "eq",
+      "expected": "",
+      "actual": "",
+      "ok": true
+    },
+    {
+      "path": "selfCheckRan",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "settingsRevision",
+      "op": "eq",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "path": "dragSortProperties",
+      "op": "eq",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.dragSortRuntimeActive",
+      "op": "eq",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.dragSortMatchesConfig",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.codecRoundTrip",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "settingsRevision",
+      "op": "gt",
+      "expected": 0,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "path": "dragSortProperties",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.dragSortRuntimeActive",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.dragSortMatchesConfig",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "settingsRevision",
+      "op": "gt",
+      "expected": 1,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "path": "enableFolding",
+      "op": "eq",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "path": "dragSortProperties",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "settingsRevision",
+      "op": "gt",
+      "expected": 2,
+      "actual": 3,
+      "ok": true
+    },
+    {
+      "path": "enableFolding",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "dragSortProperties",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "selfCheck.codecRoundTrip",
+      "op": "eq",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "path": "settingsRevision",
+      "op": "gt",
+      "expected": 3,
+      "actual": 4,
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-20 00:30:44"
+}

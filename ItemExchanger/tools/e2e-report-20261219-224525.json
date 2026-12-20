@@ -1,0 +1,29 @@
+{
+  "scenario": "tools/e2e-scenario-item-exchanger-readonly.json",
+  "started": "2026-12-19 22:44:45",
+  "steps": [
+    {
+      "name": "查询共享点数余额",
+      "tool": "mod_ttenyx_dsp_itemexcha_balance",
+      "ok": true
+    },
+    {
+      "name": "查询已启用监测器数",
+      "tool": "mod_ttenyx_dsp_itemexcha_enabled_monitor_coun",
+      "ok": true
+    },
+    {
+      "name": "查询监测器是否启用",
+      "tool": "mod_ttenyx_dsp_itemexcha_is_monitor_enabled",
+      "ok": true
+    },
+    {
+      "name": "查询物品单价",
+      "tool": "mod_ttenyx_dsp_itemexcha_get_unit_price",
+      "ok": false
+    }
+  ],
+  "checks": [],
+  "ok": false,
+  "finished": "2026-12-19 22:45:25"
+}

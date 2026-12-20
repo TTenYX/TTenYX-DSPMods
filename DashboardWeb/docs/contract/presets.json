@@ -1,0 +1,574 @@
+{
+ "source": "DSPGAME_Data/resources.assets -> ChartPresets chart-presets-<typeId>（游戏 0.10.35.29659，2026-12-16 离线解包）",
+ "typeCount": 12,
+ "presetCount": 45,
+ "types": {
+  "1": {
+   "type": "itemProduction",
+   "display": "星区物品生产统计项",
+   "defaultCreate": 1,
+   "maxCount": 6,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "3x2",
+     "w": 24,
+     "h": 16,
+     "minW": 24,
+     "minH": 16,
+     "maxW": 24,
+     "maxH": 16
+    },
+    {
+     "index": 3,
+     "name": "4x1-简略",
+     "w": 32,
+     "h": 8,
+     "minW": 32,
+     "minH": 8,
+     "maxW": 32,
+     "maxH": 8
+    },
+    {
+     "index": 4,
+     "name": "4x1-详细",
+     "w": 32,
+     "h": 8,
+     "minW": 32,
+     "minH": 8,
+     "maxW": 32,
+     "maxH": 8
+    },
+    {
+     "index": 5,
+     "name": "5x2",
+     "w": 40,
+     "h": 16,
+     "minW": 40,
+     "minH": 16,
+     "maxW": 40,
+     "maxH": 16
+    }
+   ]
+  },
+  "2": {
+   "type": "power",
+   "display": "星区电力统计项",
+   "defaultCreate": 1,
+   "maxCount": 4,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "3x1",
+     "w": 24,
+     "h": 8,
+     "minW": 24,
+     "minH": 8,
+     "maxW": 24,
+     "maxH": 8
+    },
+    {
+     "index": 3,
+     "name": "3x3",
+     "w": 24,
+     "h": 24,
+     "minW": 24,
+     "minH": 24,
+     "maxW": 24,
+     "maxH": 24
+    }
+   ]
+  },
+  "3": {
+   "type": "dyson",
+   "display": "戴森球统计项",
+   "defaultCreate": 1,
+   "maxCount": 4,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "4x3",
+     "w": 32,
+     "h": 24,
+     "minW": 32,
+     "minH": 24,
+     "maxW": 32,
+     "maxH": 24
+    },
+    {
+     "index": 3,
+     "name": "4x5",
+     "w": 32,
+     "h": 40,
+     "minW": 32,
+     "minH": 40,
+     "maxW": 32,
+     "maxH": 40
+    }
+   ]
+  },
+  "5": {
+   "type": "transport",
+   "display": "星区物流统计项",
+   "defaultCreate": 2,
+   "maxCount": 5,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 24
+    },
+    {
+     "index": 1,
+     "name": "1x1-利用率",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 24
+    },
+    {
+     "index": 3,
+     "name": "2x1-利用率",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 4,
+     "name": "3x2",
+     "w": 24,
+     "h": 16,
+     "minW": 24,
+     "minH": 16,
+     "maxW": 24,
+     "maxH": 32
+    }
+   ]
+  },
+  "6": {
+   "type": "storage",
+   "display": "星区仓储统计项",
+   "defaultCreate": 1,
+   "maxCount": 2,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    }
+   ]
+  },
+  "8": {
+   "type": "resource",
+   "display": "星区资源统计项",
+   "defaultCreate": 0,
+   "maxCount": 3,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 32
+    },
+    {
+     "index": 1,
+     "name": "2x2",
+     "w": 16,
+     "h": 16,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 40
+    },
+    {
+     "index": 2,
+     "name": "3x4-点阵图",
+     "w": 24,
+     "h": 32,
+     "minW": 24,
+     "minH": 8,
+     "maxW": 24,
+     "maxH": 32
+    }
+   ]
+  },
+  "11": {
+   "type": "tech",
+   "display": "研究统计项",
+   "defaultCreate": 0,
+   "maxCount": 3,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "3x1",
+     "w": 24,
+     "h": 8,
+     "minW": 24,
+     "minH": 8,
+     "maxW": 24,
+     "maxH": 8
+    }
+   ]
+  },
+  "12": {
+   "type": "atField",
+   "display": "行星护盾统计项",
+   "defaultCreate": 2,
+   "maxCount": 5,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1-简略",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "1x1-详细",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 3,
+     "name": "2x3",
+     "w": 16,
+     "h": 24,
+     "minW": 16,
+     "minH": 24,
+     "maxW": 16,
+     "maxH": 24
+    },
+    {
+     "index": 4,
+     "name": "3x2",
+     "w": 24,
+     "h": 16,
+     "minW": 24,
+     "minH": 16,
+     "maxW": 24,
+     "maxH": 16
+    }
+   ]
+  },
+  "21": {
+   "type": "veinGroup",
+   "display": "矿脉统计项",
+   "defaultCreate": 1,
+   "maxCount": 4,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "1x1-点阵图",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 3,
+     "name": "2x2",
+     "w": 16,
+     "h": 16,
+     "minW": 16,
+     "minH": 16,
+     "maxW": 16,
+     "maxH": 16
+    }
+   ]
+  },
+  "51": {
+   "type": "singleProducer",
+   "display": "生产设施统计项",
+   "defaultCreate": 1,
+   "maxCount": 3,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "3x1",
+     "w": 24,
+     "h": 8,
+     "minW": 24,
+     "minH": 8,
+     "maxW": 24,
+     "maxH": 8
+    }
+   ]
+  },
+  "52": {
+   "type": "singleFractionator",
+   "display": "分馏塔统计项",
+   "defaultCreate": 0,
+   "maxCount": 4,
+   "presets": []
+  },
+  "53": {
+   "type": "singleEjector",
+   "display": "电磁轨道弹射器统计项",
+   "defaultCreate": 0,
+   "maxCount": 4,
+   "presets": []
+  },
+  "54": {
+   "type": "singleStorage",
+   "display": "储物仓统计项",
+   "defaultCreate": 1,
+   "maxCount": 3,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 24
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 24
+    },
+    {
+     "index": 2,
+     "name": "3x1",
+     "w": 24,
+     "h": 8,
+     "minW": 24,
+     "minH": 8,
+     "maxW": 24,
+     "maxH": 8
+    }
+   ]
+  },
+  "56": {
+   "type": "singleMonitor",
+   "display": "流速器统计项",
+   "defaultCreate": 1,
+   "maxCount": 3,
+   "presets": [
+    {
+     "index": 0,
+     "name": "1x1",
+     "w": 8,
+     "h": 8,
+     "minW": 8,
+     "minH": 8,
+     "maxW": 8,
+     "maxH": 8
+    },
+    {
+     "index": 1,
+     "name": "2x1",
+     "w": 16,
+     "h": 8,
+     "minW": 16,
+     "minH": 8,
+     "maxW": 16,
+     "maxH": 8
+    },
+    {
+     "index": 2,
+     "name": "3x2",
+     "w": 24,
+     "h": 16,
+     "minW": 24,
+     "minH": 16,
+     "maxW": 24,
+     "maxH": 16
+    }
+   ]
+  },
+  "1000": {
+   "type": "warning",
+   "display": "警告系统统计项",
+   "defaultCreate": 0,
+   "maxCount": 4,
+   "presets": []
+  }
+ }
+}

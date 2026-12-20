@@ -1,0 +1,64 @@
+{
+  "steps": [
+    {
+      "name": "写消耗前快照",
+      "tool": "mod_ttenyx_dsp_itemexcha_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-before.json"
+      }
+    },
+    {
+      "name": "设置1号监测器消耗",
+      "tool": "mod_ttenyx_dsp_itemexcha_prepare_monitor",
+      "args": {
+        "planetId": 104,
+        "entityId": 17,
+        "spawnItemOperator": 2,
+        "cargoFilter": 1001,
+        "targetCargoBytes": 1200,
+        "periodTicks": 60,
+        "enabled": true
+      }
+    },
+    {
+      "name": "放入测试货物",
+      "tool": "mod_ttenyx_dsp_itemexcha_inject_test_cargo",
+      "args": {
+        "planetId": 104,
+        "entityId": 17,
+        "itemId": 1001,
+        "count": 100
+      }
+    },
+    {
+      "sleep": 2
+    },
+    {
+      "name": "写消耗后快照",
+      "tool": "mod_ttenyx_dsp_itemexcha_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-after.json"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-before.json",
+      "path": "balance",
+      "op": "eq",
+      "value": 9261
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-after.json",
+      "path": "balance",
+      "op": "gt",
+      "value": 9261
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\itemexchanger-e2e-after.json",
+      "path": "monitors[0].operator",
+      "op": "eq",
+      "value": 2
+    }
+  ]
+}

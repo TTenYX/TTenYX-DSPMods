@@ -1,0 +1,68 @@
+using System;
+using System.IO;
+using BepInEx;
+using BepInEx.Logging;
+using crecheng.DSPModSave;
+using HarmonyLib;
+
+namespace ItemExchanger;
+
+[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+[BepInDependency(DSPModSavePlugin.MODGUID)]
+public sealed class ItemExchangerPlugin : BaseUnityPlugin, IModCanSave
+{
+    public const string PluginGuid = "TTenYX.DSP.ItemExchanger";
+    public const string PluginName = "ItemExchanger";
+    public const string PluginVersion = "0.1.0";
+
+    internal static ManualLogSource Log;
+    private static readonly Harmony Harmony = new Harmony(PluginGuid);
+
+    private void Awake()
+    {
+        Log = Logger;
+        string build = typeof(ItemExchangerPlugin).Assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 8);
+
+        SafePatch(typeof(ExchangeRuntimePatches), "runtime");
+        SafePatch(typeof(ExchangeUiPatches), "ui");
+
+        Log.LogInfo($"{PluginName} v{PluginVersion} ready; build={build}; priceTable={ItemPriceTable.SourceVersion}; " +
+                     $"priceCount={ItemPriceTable.Count}");
+    }
+
+    private static void SafePatch(Type patchType, string label)
+    {
+        try
+        {
+            Harmony.PatchAll(patchType);
+            Log.LogInfo($"ItemExchanger: patched {label} hooks.");
+        }
+        catch (Exception e)
+        {
+            Log.LogWarning($"ItemExchanger: failed to patch {label}: {e.Message}");
+        }
+    }
+
+    private void OnDestroy()
+    {
+        Harmony.UnpatchSelf();
+    }
+
+    public void Export(BinaryWriter w)
+    {
+        ExchangeSaveData.Export(w);
+    }
+
+    public void Import(BinaryReader r)
+    {
+        ExchangeSaveData.Import(r);
+    }
+
+    public void IntoOtherSave()
+    {
+        ExchangeSaveData.Reset();
+        // New GUID absent: adopt a pre-rename save entry once. The next save
+        // writes it under the new GUID instead.
+        LegacySaveMigration.TryImportLoadedLegacyEntry();
+    }
+}

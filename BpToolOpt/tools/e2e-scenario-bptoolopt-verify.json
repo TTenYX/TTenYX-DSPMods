@@ -1,0 +1,308 @@
+{
+  "steps": [
+    {
+      "name": "写基线快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json"
+      }
+    },
+    {
+      "name": "运行内建自检",
+      "tool": "mod_ttenyx_dsp_bptoolopt_run_self_check",
+      "args": {}
+    },
+    {
+      "name": "写自检后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json"
+      }
+    },
+    {
+      "name": "关闭属性拖动排序",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_drag_sort",
+      "args": {
+        "enabled": false
+      }
+    },
+    {
+      "name": "关闭后再跑自检",
+      "tool": "mod_ttenyx_dsp_bptoolopt_run_self_check",
+      "args": {}
+    },
+    {
+      "name": "写关闭后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-off.json"
+      }
+    },
+    {
+      "name": "恢复属性拖动排序",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_drag_sort",
+      "args": {
+        "enabled": true
+      }
+    },
+    {
+      "name": "恢复后再跑自检",
+      "tool": "mod_ttenyx_dsp_bptoolopt_run_self_check",
+      "args": {}
+    },
+    {
+      "name": "写恢复后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-on.json"
+      }
+    },
+    {
+      "name": "关闭五区折叠",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_folding_enabled",
+      "args": {
+        "enabled": false
+      }
+    },
+    {
+      "name": "写折叠关闭后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldoff.json"
+      }
+    },
+    {
+      "name": "恢复五区折叠",
+      "tool": "mod_ttenyx_dsp_bptoolopt_set_folding_enabled",
+      "args": {
+        "enabled": true
+      }
+    },
+    {
+      "name": "写折叠恢复后快照",
+      "tool": "mod_ttenyx_dsp_bptoolopt_write_snapshot",
+      "args": {
+        "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldback.json"
+      }
+    },
+    {
+      "name": "查询折叠开关",
+      "tool": "mod_ttenyx_dsp_bptoolopt_is_folding_enabled",
+      "args": {}
+    },
+    {
+      "name": "查询属性拖动排序开关",
+      "tool": "mod_ttenyx_dsp_bptoolopt_get_drag_sort",
+      "args": {}
+    }
+  ],
+  "checks": [
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json",
+      "path": "enableFolding",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json",
+      "path": "dragSortProperties",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json",
+      "path": "worldEditsAllowed",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json",
+      "path": "fieldDragSortLoaded",
+      "op": "eq",
+      "value": false
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json",
+      "path": "fieldDragSortTakenOver",
+      "op": "eq",
+      "value": false
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.codecRoundTrip",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.codecChecksumOk",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.codecBadCrcRejected",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.anchorStoreRoundTrip",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.mirrorToggleLong",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.mirrorToggleLat",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.dragSortRuntimeActive",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.dragSortMatchesConfig",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheck.error",
+      "op": "eq",
+      "value": ""
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "selfCheckRan",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-self.json",
+      "path": "settingsRevision",
+      "op": "eq",
+      "ref": {
+        "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json",
+        "path": "settingsRevision"
+      }
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-off.json",
+      "path": "dragSortProperties",
+      "op": "eq",
+      "value": false
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-off.json",
+      "path": "selfCheck.dragSortRuntimeActive",
+      "op": "eq",
+      "value": false
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-off.json",
+      "path": "selfCheck.dragSortMatchesConfig",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-off.json",
+      "path": "selfCheck.codecRoundTrip",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-off.json",
+      "path": "settingsRevision",
+      "op": "gt",
+      "ref": {
+        "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-before.json",
+        "path": "settingsRevision"
+      }
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-on.json",
+      "path": "dragSortProperties",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-on.json",
+      "path": "selfCheck.dragSortRuntimeActive",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-on.json",
+      "path": "selfCheck.dragSortMatchesConfig",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-on.json",
+      "path": "settingsRevision",
+      "op": "gt",
+      "ref": {
+        "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-off.json",
+        "path": "settingsRevision"
+      }
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldoff.json",
+      "path": "enableFolding",
+      "op": "eq",
+      "value": false
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldoff.json",
+      "path": "dragSortProperties",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldoff.json",
+      "path": "settingsRevision",
+      "op": "gt",
+      "ref": {
+        "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-on.json",
+        "path": "settingsRevision"
+      }
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldback.json",
+      "path": "enableFolding",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldback.json",
+      "path": "dragSortProperties",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldback.json",
+      "path": "selfCheck.codecRoundTrip",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldback.json",
+      "path": "settingsRevision",
+      "op": "gt",
+      "ref": {
+        "file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\bptoolopt-ic2-foldoff.json",
+        "path": "settingsRevision"
+      }
+    }
+  ]
+}

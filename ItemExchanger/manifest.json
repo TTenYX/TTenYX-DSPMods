@@ -1,0 +1,10 @@
+{
+  "name": "ItemExchanger",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/TTenYX/TTenYX-DSPMods",
+  "description": "Item Exchanger: point exchange for the vanilla flow monitor — consume cargo for shared points, then spend points to generate cargo. / 物品兑换器：用原版流速监测器回收货物换点数，再消耗点数生成货物。",
+  "dependencies": [
+    "xiaoye97-BepInEx-5.4.17",
+    "CommonAPI-DSPModSave-1.2.2"
+  ]
+}

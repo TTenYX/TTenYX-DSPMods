@@ -1,0 +1,14 @@
+{
+  "scenario": "K:\\戴森球计划\\【MOD】修改仓库\\1.我的MOD\\ItemExchanger\\tools\\e2e-scenario-item-exchanger-save-game.json",
+  "started": "2026-12-19 21:56:44",
+  "steps": [
+    {
+      "name": "保存当前存档",
+      "tool": "mod_ttenyx_dsp_itemexcha_save_game",
+      "ok": true
+    }
+  ],
+  "checks": [],
+  "ok": true,
+  "finished": "2026-12-19 21:56:50"
+}

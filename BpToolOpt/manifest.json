@@ -1,0 +1,10 @@
+{
+  "name": "BpToolOpt",
+  "version_number": "0.1.0",
+  "website_url": "",
+  "description": "Blueprint tools built on BepInEx and DSPCore: live settings, collapsible blueprint sections, and single-player blueprint QoL. 只依赖 BepInEx 与 DSPCore 的蓝图工具。",
+  "dependencies": [
+    "xiaoye97-BepInEx-5.4.17",
+    "DSPModding-DSPCore-0.1.0"
+  ]
+}

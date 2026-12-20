@@ -1,0 +1,14 @@
+{
+  "scenario": "tools/e2e-scenario-item-exchanger-save-game.json",
+  "started": "2026-12-19 22:58:01",
+  "steps": [
+    {
+      "name": "保存当前存档",
+      "tool": "mod_ttenyx_dsp_itemexcha_save_game",
+      "ok": true
+    }
+  ],
+  "checks": [],
+  "ok": true,
+  "finished": "2026-12-19 22:58:07"
+}

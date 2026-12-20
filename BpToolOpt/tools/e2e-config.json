@@ -1,0 +1,23 @@
+{
+  "name": "BpToolOpt",
+  "profile": "TEST",
+  "fixedSave": "物品兑换器",
+  "saveDir": "D:\\Game\\DSP\\Dyson Sphere Program\\Save\\MOD测试存档",
+  "gameDir": "D:\\Program Files (x86)\\Steam\\steamapps\\common\\Dyson Sphere Program",
+  "expectedManifestTools": 98,
+  "loaderProbe": {
+    "dir": "DspE2E.LoadSaveProbe",
+    "dll": "9.准则与参考/dsp-tools/ic2-e2e-probes/LoadSaveProbe/bin/Release/netstandard2.1/LoadSaveProbe.dll"
+  },
+  "directInputProbe": {
+    "dir": "IcarusII.DirectInputProbe",
+    "dll": "9.准则与参考/dsp-tools/ic2-e2e-probes/DirectInputProbe/bin/Release/netstandard2.1/IC2DirectInputProbe.dll"
+  },
+  "devLoop": "X:\\戴森球计划\\【MOD】修改仓库\\19.调试方案\\DSP-MPD-runtime-debug-slim-20261218\\tools\\dev-loop.ps1",
+  "inputX": 1742,
+  "inputY": 1477,
+  "evidenceRequired": [
+    "fold-toggle",
+    "bptoolopt-verify"
+  ]
+}

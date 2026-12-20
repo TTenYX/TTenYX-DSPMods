@@ -1,0 +1,33 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "TTenYX"
+name = "DashboardWeb"
+versionNumber = "0.1.0"
+description = "Read-only web view of your in-game dashboard for a second screen or tablet, plus a JSON API and export. / 把游戏内仪表盘以只读网页方式放到副屏或平板，并提供 JSON 接口与导出。"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/main/DashboardWeb"
+containsNsfwContent = false
+
+[package.dependencies]
+xiaoye97-BepInEx = "5.4.17"
+
+[build]
+icon = "./icon.png"
+readme = "./README.md"
+outdir = "./dist"
+
+[[build.copy]]
+source = "./bin/Release/netstandard2.1/DashboardWeb.dll"
+target = "DashboardWeb.dll"
+
+[[build.copy]]
+source = "./CHANGELOG.md"
+target = "CHANGELOG.md"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["dyson-sphere-program"]
+
+[publish.categories]
+dyson-sphere-program = ["quality-of-life"]
