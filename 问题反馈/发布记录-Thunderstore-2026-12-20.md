@@ -29,6 +29,7 @@
 
 - 仓库：`TTenYX/TTenYX-DSPMods`，分支 `main`。
 - 提交：`b018168d8e6810622fdabbb841b9d32df98f757a`（`Add BpToolOpt, DashboardWeb and ItemExchanger 0.1.0`）。
+- 文档提交：`e17e40b5db0d56d5e39b0710e2a7619a55966a47`（README 与发布记录）。
 - 范围：只新增 `BpToolOpt/`、`DashboardWeb/`、`ItemExchanger/` 三个目录，共 270 个文件；未夹带其他 WIP。
 - 已推送并回读 `origin/main` 为该提交；未建 tag、未建 GitHub Release。
 
