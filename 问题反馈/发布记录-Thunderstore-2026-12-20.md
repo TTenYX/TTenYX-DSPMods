@@ -17,7 +17,7 @@
 - 工具：`tcli 0.2.4`；`tcli publish --file dist/TTenYX-<Name>-0.1.0.zip --config-path thunderstore.toml --token <token>`。
 - 三次都返回 `Successfully published TTenYX-<Name>`；token 不回显、不入库。
 - 发布后从 Thunderstore 直链重新下载：三个下载均 HTTP 200，ZIP 整包与本地 dist 逐字节一致（3/3）；三个版本页均 HTTP 200。
-- 记录时 `api/experimental/package/TTenYX/<Name>/` 仍返回 404，属新包索引延迟；直链下载与版本页已可用。后续用 `thunderstore_latest_evidence` 复验 latest。
+- 记录时及本轮收尾重试时 `api/experimental/package/TTenYX/<Name>/` 仍返回 404，属新包索引延迟；`thunderstore_latest_evidence` 因此为 `unverified`。本轮验收以版本页 200、直链 200、下载件 SHA-256 与本地 dist 一致为准。
 
 包内容：
 
