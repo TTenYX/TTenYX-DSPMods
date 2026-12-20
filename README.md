@@ -17,6 +17,9 @@
 | [IconFix](IconFix/) | 图标选取面板可插入「图标+名称」文本码，Shift+左键快速插入/升级 | v1.0.2 |
 | [BpFieldDragSort](BpFieldDragSort/) | 蓝图库属性行拖动排序 | v0.1.2 |
 | [TextBoost](TextBoost/) | 设置内「文本字号放大」滑块 | v0.0.3 |
+| [BpToolOpt](BpToolOpt/) | 蓝图工具 —— 分区折叠、检查器编辑、蓝图库便捷操作与单机重型功能 | v0.1.0 |
+| [DashboardWeb](DashboardWeb/) | 把游戏内仪表盘以只读网页放到副屏或平板 | v0.1.0 |
+| [ItemExchanger](ItemExchanger/) | 物品兑换器 —— 用流速监测器回收货物换点数，再消耗点数生成物品 | v0.1.0 |
 | [BlueprintPasteTimer](BlueprintPasteTimer/) | 记录每次粘贴蓝图的建成耗时 | v0.1.0 |
 | [QuickLaunchDSP](QuickLaunchDSP/) | 缩短登录前的开屏固定等待 | v1.0.0 |
 | [HitchDoctor](HitchDoctor/) | 卡顿取证：帧时间、MOD/补丁耗时、GC、慢调用栈 | v0.2.0 |
@@ -34,7 +37,7 @@
 | [FXDSP](FXDSP/) | SkyeDrem 的 FXDSP（物品本位杠杆交易、建筑币兑换、物流交付平台），本目录含价格导出子目录 | 见 `FXDSP/DSPmod/FXDSP/` |
 | [UITweaks-字体调整-未完成MOD](UITweaks-字体调整-未完成MOD/) | UI 字体调整（未完成） | v1.1.0 |
 
-已发布到 Thunderstore（团队 `TTenYX`）的 8 个：AutoMiner、SorterReverser、ControlPanelPlus、DarkFogWorkshop、SmartWarningIcons、IconFix、BpFieldDragSort、TextBoost。
+已发布到 Thunderstore（团队 `TTenYX`）的 11 个：AutoMiner、SorterReverser、ControlPanelPlus、DarkFogWorkshop、SmartWarningIcons、IconFix、BpFieldDragSort、TextBoost、BpToolOpt、DashboardWeb、ItemExchanger。
 
 非 MOD 条目：`thunderstore发布流程/`（发布 SOP：`thunderstore发布流程/MOD发布流程.md`）、
 `问题反馈/`（玩家问题反馈与 `已发布MOD审计-2026-12-15.md` 审计报告）。
