@@ -58,3 +58,15 @@
 - 未改 R2 cache / profile / `mods.yml`。
 - 未创建 GitHub Release 或 tag。
 - Thunderstore 版本发布后不可覆盖；后续修正只能发更高版本。
+
+## 6. 补发 BpToolOpt 0.1.1（DSPCore 改为可选集成）
+
+- 用户要求把 BpToolOpt 改为软依赖并发布 0.1.1。
+- `manifest.json` 与 `thunderstore.toml` 的发布依赖只剩 `xiaoye97-BepInEx-5.4.17`；DSPCore 不再列入 Thunderstore 依赖。代码中的 `BepInDependency(..., SoftDependency)` 保持不变。
+- 版本同步为 0.1.1：`manifest.json`、`BpToolOpt.csproj`、`thunderstore.toml`、`CHANGELOG.md`、`BpToolOptPlugin.PluginVersion`。
+- README 中英说明更新为 DSPCore 可选；包含同期已完成的 DSPCore 0.2.0 设置页/按键 API 适配（`DspCore.Bind(plugin, ModKind.Standard)`、`Resources.Text`、`ShowInSettings()`）。
+- 构建：Release Rebuild 0 警告 0 错误；自测 `SUMMARY PASS=13 FAIL=0`；`release_check.py` OK；`plugin_version_literals` consistent。
+- 发布包：154,560 字节；ZIP SHA-256 `c53068b3d03208c0f897c8a8828c97f0d8c44f4de0b68e61e3e3e332a252a929`；DLL SHA-256 `a44f23ba7d77a7ee5b1977035140f6639ccb615d4bab5309098676a7a82055dc`。
+- 源码提交：`b08ab1208b8c95633ddaf4437b6bbaff59383d9e`（`BpToolOpt 0.1.1: make DSPCore an optional integration`），已推 `origin/main`。
+- `tcli publish` 返回 `Successfully published TTenYX-BpToolOpt`；版本页与直链均 HTTP 200，线上下载 ZIP/DLL SHA-256 与本地 dist/构建件一致，包内 manifest 依赖仅为 `xiaoye97-BepInEx-5.4.17`。
+- 记录时 `api/experimental/package/TTenYX/BpToolOpt/` 的 latest 仍指向 0.1.0（新版本索引延迟），`thunderstore_latest_evidence` 暂报 mismatch；版本页 0.1.1 已 200 且直链哈希已核。
