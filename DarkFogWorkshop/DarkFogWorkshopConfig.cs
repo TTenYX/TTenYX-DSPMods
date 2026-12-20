@@ -46,12 +46,17 @@ namespace DarkFogWorkshop
         internal static ConfigEntry<int> OutputSlotLimit;
         internal static ConfigEntry<bool> DiagnosticLog;
 
+        internal const string SectionGeneral = "1. 通用";
+        internal const string SectionMatrices = "2. 科学矩阵算力";
+        internal const string SectionMaterials = "3. 黑雾材料算力";
+        internal const string SectionUi = "4. 界面";
+
         internal static void Bind(ConfigFile config)
         {
-            const string general = "1. 通用";
-            const string matrices = "2. 科学矩阵算力";
-            const string materials = "3. 黑雾材料算力";
-            const string ui = "4. 界面";
+            const string general = SectionGeneral;
+            const string matrices = SectionMatrices;
+            const string materials = SectionMaterials;
+            const string ui = SectionUi;
 
             ExchangeFactor = config.Bind(general, "ExchangeFactor", 1.0, new ConfigDescription(
                 "兑换系数 X：矩阵点数 = X × 黑雾材料算力。可小数（如 0.5、2.5），必须大于 0。\n" +

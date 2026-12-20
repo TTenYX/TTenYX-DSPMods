@@ -89,7 +89,10 @@
 
 ## 配置
 
-首次进游戏后生成 `BepInEx\config\TTenYX.DSP.DarkFogWorkshop.cfg`，**全部数值可改**，重启游戏生效。
+首次进游戏后生成 `BepInEx\config\TTenYX.DSP.DarkFogWorkshop.cfg`，**全部数值可改**。
+
+- 安装了 DSPCore 0.2.0+ 时：在游戏内「设置 → 模组设置 → 黑雾工坊」查看并修改全部 22 项（通用 / 科学矩阵算力 / 黑雾材料算力 / 界面 四组，每项带一行简短说明），点原版「应用」后立即生效。
+- 不用设置页或没有 DSPCore 时：直接修改 cfg，重启游戏生效；未安装 DSPCore 不影响玩法。
 
 | 常用配置项 | 默认 | 说明 |
 |---|---|---|
@@ -120,6 +123,7 @@
 1. 安装 **BepInEx 5**（x64）。
 2. 把 `DarkFogWorkshop.dll` 放进 `BepInEx\plugins\`。
 3. 启动游戏即可；用 r2modman / Thunderstore Mod Manager 安装则无需手动操作。
+4. （可选）安装 DSPCore 0.2.0+ 后，可在游戏内「设置 → 模组设置 → 黑雾工坊」查看和修改配置；不安装也能照常使用。
 
 ## 更新日志
 
@@ -141,6 +145,6 @@
 
 **Play 2:** set slot 1 to **Local Storage** and tick **元数据兑换科学矩阵** above slot 1 (600 items/min by default) to refill the matrix from your metadata balance.
 
-**Rates:** per-material credit per minute = `U × Y`; consumed matrix points = kinds × credit; 1 item costs `X × its point value`. `U` defaults to 7200 (`MatrixPointPerMinute`), `Y` follows the in-game **Research Speed** percentage, `X` is 1 (`ExchangeFactor`); all values are configurable in `BepInEx\config\TTenYX.DSP.DarkFogWorkshop.cfg`.
+**Rates:** per-material credit per minute = `U × Y`; consumed matrix points = kinds × credit; 1 item costs `X × its point value`. `U` defaults to 7200 (`MatrixPointPerMinute`), `Y` follows the in-game **Research Speed** percentage, `X` is 1 (`ExchangeFactor`); all values are configurable in `BepInEx\config\TTenYX.DSP.DarkFogWorkshop.cfg`. With DSPCore 0.2.0+ installed, all 22 options are also available in the in-game **Settings → Mod Settings → Dark Fog Workshop** page and apply immediately when you click Apply.
 
 Proliferated matrices in slot 1 yield more output (up to +40%) with the same matrix consumption. The mod does not rename stations, change power usage, or modify game prototype data.

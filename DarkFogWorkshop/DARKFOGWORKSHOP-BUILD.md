@@ -216,7 +216,7 @@ git checkout v2.0.0          # 四列七行实验版（已放弃）
 
 | 用途 | 路径 |
 |---|---|
-| 源码 | `X:\戴森球计划\【MOD】修改仓库\01.我的MOD\DarkFogWorkshop` |
+| 源码 | `K:\戴森球计划\【MOD】修改仓库\01.我的MOD\DarkFogWorkshop` |
 | 编译产物 | `DarkFogWorkshop\bin\Release\netstandard2.1\DarkFogWorkshop.dll` |
 | Thunderstore 包 | `DarkFogWorkshop\DarkFogWorkshop.zip` |
 | 部署目标（profile `0.10.35 new`） | `C:\Users\Administrator\AppData\Roaming\r2modmanPlus-local\DysonSphereProgram\profiles\0.10.35 new\BepInEx\plugins\TTenYX-DarkFogWorkshop\` |
@@ -1061,7 +1061,7 @@ else                             px = round(剩余宽 × width);  // 比例（�
 
 - **游戏自带的布局文件：`<游戏根目录>\Wiki\Tutorial\*.txt`** ← 学习游戏 UI 做法的第一手资料
   （指引/图鉴每一页的原始布局都在这里）
-- 反编译源码：`X:\戴森球计划\【MOD】修改仓库\decompiled\Assembly-CSharp`（3157 个 .cs）
+- 反编译源码：`K:\戴森球计划\【MOD】修改仓库\decompiled\Assembly-CSharp`（3157 个 .cs）
 - 自定义 Text 类**不在** `Assembly-CSharp.dll`，而在 `UnityEngine.UI.dll`
   （用 Cecil 扫 dll 找带 `tableColWidths` 属性的类型即可定位）
 - **挂 Harmony 补丁前先确认目标方法真的会被调用**：加一条"进入即打日志"的语句验证，

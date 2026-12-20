@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -23,13 +23,14 @@ namespace DarkFogWorkshop
     /// 全部数值见 config\TTenYX.DSP.DarkFogWorkshop.cfg。
     /// </summary>
     [BepInPlugin(PLUGIN_GUID, PLUGIN_NAME, PLUGIN_VERSION)]
+    [BepInDependency(DspCoreSettings.DspCoreGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public class DarkFogWorkshop : BaseUnityPlugin
     {
         public const string PLUGIN_GUID = "TTenYX.DSP.DarkFogWorkshop";
         public const string PLUGIN_NAME = "DarkFogWorkshop";
         /// <summary>问号提示的标题。</summary>
         public const string HELP_TITLE = "黑雾工坊 DarkFogWorkshop";
-        public const string PLUGIN_VERSION = "1.1.5";
+        public const string PLUGIN_VERSION = "1.1.7";
 
         private static readonly Harmony harmony = new Harmony(PLUGIN_GUID);
         internal static ManualLogSource Log;
@@ -40,6 +41,7 @@ namespace DarkFogWorkshop
             // Awake 必定在主线程：记下主线程 id，供工作线程判断用。
             UIStationWindowPatch.CaptureMainThread();
             ModConfig.Bind(Config);
+            DspCoreSettings.TryRegister(this);
 
             harmony.PatchAll(typeof(DarkFogWorkshopPatch));
             harmony.PatchAll(typeof(UIStationWindowPatch));
