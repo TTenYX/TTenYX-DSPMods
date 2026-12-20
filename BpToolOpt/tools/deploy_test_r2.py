@@ -37,8 +37,8 @@ ENTRY = """- manifestVersion: 1
   websiteUrl: {site}
   displayName: BpToolOpt
   description: >-
-    Blueprint tools built on BepInEx and DSPCore: live settings, collapsible
-    blueprint sections, and single-player blueprint QoL.
+    BepInEx blueprint tools: collapsible blueprint sections, inspector editing,
+    browser conveniences and single-player QoL. DSPCore integration is optional.
   gameVersion: '0'
   networkMode: both
   packageType: other
@@ -47,7 +47,6 @@ ENTRY = """- manifestVersion: 1
   loaders: []
   dependencies:
     - xiaoye97-BepInEx-5.4.17
-    - DSPModding-DSPCore-0.1.0
   incompatibilities: []
   optionalDependencies: []
   versionNumber:

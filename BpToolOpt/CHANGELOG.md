@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- DSPCore 改为可选集成：Thunderstore 包不再把 DSPCore 列为依赖；未安装 DSPCore 时仍可加载，蓝图折叠与 cfg 配置可用，设置页与按键重绑集成会跳过并写日志。
+- 安装 DSPCore 0.2.0+ 时，可使用设置页与按键重绑集成。
+
 ## 0.1.0
 
 - 首个版本：五区折叠、DSPCore 设置页与单机蓝图工具。

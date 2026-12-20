@@ -17,7 +17,7 @@
 | [IconFix](IconFix/) | 图标选取面板可插入「图标+名称」文本码，Shift+左键快速插入/升级 | v1.0.2 |
 | [BpFieldDragSort](BpFieldDragSort/) | 蓝图库属性行拖动排序 | v0.1.2 |
 | [TextBoost](TextBoost/) | 设置内「文本字号放大」滑块 | v0.0.3 |
-| [BpToolOpt](BpToolOpt/) | 蓝图工具 —— 分区折叠、检查器编辑、蓝图库便捷操作与单机重型功能 | v0.1.0 |
+| [BpToolOpt](BpToolOpt/) | 蓝图工具 —— 分区折叠、检查器编辑、蓝图库便捷操作与单机重型功能 | v0.1.1 |
 | [DashboardWeb](DashboardWeb/) | 把游戏内仪表盘以只读网页放到副屏或平板 | v0.1.0 |
 | [ItemExchanger](ItemExchanger/) | 物品兑换器 —— 用流速监测器回收货物换点数，再消耗点数生成物品 | v0.1.0 |
 | [BlueprintPasteTimer](BlueprintPasteTimer/) | 记录每次粘贴蓝图的建成耗时 | v0.1.0 |

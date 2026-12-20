@@ -1,6 +1,6 @@
 # BpToolOpt
 
-基于 BepInEx 与 DSPCore 的蓝图工具；0.1.0 提供五区折叠、蓝图检查器编辑、蓝图库便捷操作、蓝图数据兼容，并接入 BlueprintTweaks 1.6.13 的主要单机重型功能。
+基于 BepInEx 的蓝图工具，可选接入 DSPCore；0.1.1 提供五区折叠、蓝图检查器编辑、蓝图库便捷操作、蓝图数据兼容，并接入 BlueprintTweaks 1.6.13 的主要单机重型功能。
 
 ## 功能说明
 
@@ -16,8 +16,8 @@
 - **粘贴未解锁配方**：蓝图里的装配机、研究站可保留尚未解锁的配方；解锁前保持停机，解锁后恢复工作。
 - **框选拆除**：进入拆除模式后按 `F3` 切换框选拆除，可用配置排除物流站；拆除动作进入撤销记录。
 - **工厂撤销 / 重做**：`Ctrl+Z` / `Shift+Z` 撤销、重做建造、拆除、升级与蓝图粘贴；可设历史上限、排除物流站、离开星球时清空提示。
-- **快捷键提示面板**：蓝图检查器中附可折叠的快捷键列表。以上热键全部托管到 DSPCore 按键页，可重绑。
-- **设置**：所有配置从 BepInEx 的 `TTenYX.DSP.BpToolOpt.cfg` 读取，并托管到 DSPCore 的原版「模组设置」分页。在设置页点「应用」后，折叠状态、面板开关等即时生效，无需重启。
+- **快捷键提示面板**：蓝图检查器中附可折叠的快捷键列表。安装 DSPCore 时，以上热键托管到 DSPCore 按键页并可重绑。
+- **设置**：所有配置从 BepInEx 的 `TTenYX.DSP.BpToolOpt.cfg` 读取；安装 DSPCore 时还会托管到其原版「模组设置」分页。在设置页点「应用」后，折叠状态、面板开关等即时生效，无需重启。
 - **数据兼容**：读写 BlueprintTweaks 的 v4 蓝图扩展；在 v4 尾部追加 BpToolOpt 的带长度、版本与 CRC32 的校验块。旧蓝图与 BPT 的锚点、地基调色板、自定义 TLV 数据按兼容规则处理；坏块只丢弃 BpToolOpt 自身块，不破坏原蓝图。
 - **接管 BlueprintTweaks**：检测到 BlueprintTweaks（BPT）已加载时，BpToolOpt 接管其蓝图功能——安装自身补丁前移除 BPT 的全部 Harmony 补丁（实测 74 个）并停用 BPT 插件组件，本次游戏仅 BpToolOpt 的蓝图功能生效；进入游戏主菜单时弹出提示说明该状态。本版本为纯单机；检测到 Nebula 主插件时进入安全模式，不提供会改蓝图、世界或存档的编辑操作。
 
@@ -29,10 +29,10 @@
 
 ## 依赖
 
-- BepInEx 5.4.17
-- DSPCore（需要含当前 Options API 的构建，即 `BindExisting` / `ForSettingsPage` / `OptionUi.Tooltip`）
+- BepInEx 5.4.17（必需）
+- DSPCore 0.2.0+（可选；需含 `ModKind.Standard`、`OptionsSection(...).ShowInSettings()`、`BindExisting`）
 
-缺 DSPCore 或 DSPCore 版本过旧时，蓝图折叠与 cfg 功能仍可使用；设置页不可用时会写一条 Warning 日志。
+不安装 DSPCore 或版本不匹配时，蓝图折叠与 cfg 配置仍可使用；DSPCore 设置页与按键重绑集成会跳过并写日志。
 
 ## 鸣谢
 
@@ -42,7 +42,7 @@
 
 # BpToolOpt
 
-Blueprint tools for Dyson Sphere Program built on BepInEx and DSPCore. Version 0.1.0 provides foldable inspector sections, blueprint editor tools, browser conveniences and BlueprintTweaks data compatibility.
+Blueprint tools for Dyson Sphere Program built on BepInEx; DSPCore integration is optional. Version 0.1.1 provides foldable inspector sections, blueprint editor tools, browser conveniences and BlueprintTweaks data compatibility.
 
 ## Features
 
@@ -58,8 +58,8 @@ Blueprint tools for Dyson Sphere Program built on BepInEx and DSPCore. Version 0
 - **Locked recipes**: assemblers and labs may keep not-yet-unlocked recipes; they stay idle until unlocked.
 - **Drag remove**: in dismantle mode press `F3` to switch to drag remove; optionally excludes stations and records the removal for undo.
 - **Factory undo / redo**: `Ctrl+Z` / `Shift+Z` undo and redo building, dismantling, upgrading and blueprint paste; the history size, station exclusion and leave-planet notice are configurable.
-- **Key-hint panel**: a collapsible shortcut list in the blueprint inspector. All shortcuts above are registered with DSPCore and rebindable.
-- **Settings**: every option is an ordinary BepInEx `TTenYX.DSP.BpToolOpt.cfg` entry and is hosted on DSPCore's in-game Mod Settings page. Clicking Apply applies fold states and panel toggles immediately, without restarting.
+- **Key-hint panel**: a collapsible shortcut list in the blueprint inspector. When DSPCore is installed, all shortcuts above are registered with DSPCore and rebindable.
+- **Settings**: every option is an ordinary BepInEx `TTenYX.DSP.BpToolOpt.cfg` entry; when DSPCore is installed it is also hosted on DSPCore's in-game Mod Settings page. Clicking Apply applies fold states and panel toggles immediately, without restarting.
 - **Data compatibility**: reads and writes BlueprintTweaks v4 tails and appends a versioned, length-prefixed CRC32 integrity block. Existing anchors, foundation palettes and custom TLVs are preserved where they can be read; a damaged BpToolOpt block is ignored without damaging the blueprint.
 - **BlueprintTweaks takeover**: when BlueprintTweaks (BPT) is loaded, BpToolOpt takes over its blueprint features — before installing its own patches it removes all of BPT's Harmony patches (74 in the tested build) and disables BPT's plugin component, so only BpToolOpt's blueprint features are active for the session; a notice is shown on the game main menu. This version is single-player only; when the Nebula multiplayer mod is loaded it enters a safe mode and disables blueprint/world/save-editing features.
 
@@ -71,10 +71,10 @@ Blueprint tools for Dyson Sphere Program built on BepInEx and DSPCore. Version 0
 
 ## Dependencies
 
-- BepInEx 5.4.17
-- DSPCore with the current Options API (`BindExisting`, `ForSettingsPage`, `OptionUi.Tooltip`)
+- BepInEx 5.4.17 (required)
+- DSPCore 0.2.0+ (optional; requires `ModKind.Standard`, `OptionsSection(...).ShowInSettings()` and `BindExisting`)
 
-Without DSPCore (or with an older build) folding and cfg options still work; the settings page is skipped with a warning.
+Without DSPCore (or with a mismatched build), folding and cfg options still work; the DSPCore settings page and key-binding integration are skipped with a warning.
 
 ## Acknowledgements
 

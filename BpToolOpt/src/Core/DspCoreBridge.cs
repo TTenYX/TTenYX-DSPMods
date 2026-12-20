@@ -26,13 +26,24 @@ internal static class DspCoreBridge
             return;
         }
 
-        try { TryRegisterKeyBinds(plugin); }
+        ModContext mod;
+        try
+        {
+            mod = Bind(plugin);
+        }
+        catch (Exception e)
+        {
+            BpToolOptPlugin.Log.LogWarning("DSPCore binding unavailable (a DSPCore build with ModKind support is required); cfg mode continues: " + Describe(e));
+            return;
+        }
+
+        try { TryRegisterKeyBinds(mod); }
         catch (Exception e)
         {
             BpToolOptPlugin.Log.LogWarning("DSPCore key-binding integration unavailable: " + Describe(e));
         }
 
-        try { TryRegisterOptions(plugin); }
+        try { TryRegisterOptions(mod); }
         catch (Exception e)
         {
             BpToolOptPlugin.Log.LogWarning("DSPCore settings page unavailable (a DSPCore build with current Options API is required): " + Describe(e));
@@ -40,28 +51,33 @@ internal static class DspCoreBridge
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void TryRegisterKeyBinds(BpToolOptPlugin plugin)
+    private static ModContext Bind(BpToolOptPlugin plugin)
     {
-        ModContext mod = DspCore.Bind(plugin);
+        return DspCore.Bind(plugin, ModKind.Standard);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void TryRegisterKeyBinds(ModContext mod)
+    {
         const string prefix = "TTenYX.DSP.BpToolOpt.key.";
-        mod.Text(prefix + "Camera", "zhCN", "切换蓝图上帝视角");
-        mod.Text(prefix + "Camera", "enUS", "Toggle blueprint god view");
-        mod.Text(prefix + "LockLongitude", "zhCN", "锁定经度");
-        mod.Text(prefix + "LockLongitude", "enUS", "Lock longitude axis");
-        mod.Text(prefix + "LockLatitude", "zhCN", "锁定纬度");
-        mod.Text(prefix + "LockLatitude", "enUS", "Lock latitude axis");
-        mod.Text(prefix + "GridOffset", "zhCN", "设定网格捕捉偏移");
-        mod.Text(prefix + "GridOffset", "enUS", "Set grid snap offset");
-        mod.Text(prefix + "MirrorLongitude", "zhCN", "经向镜像");
-        mod.Text(prefix + "MirrorLongitude", "enUS", "Mirror along longitude");
-        mod.Text(prefix + "MirrorLatitude", "zhCN", "纬向镜像");
-        mod.Text(prefix + "MirrorLatitude", "enUS", "Mirror along latitude");
-        mod.Text(prefix + "Undo", "zhCN", "撤销工厂操作");
-        mod.Text(prefix + "Undo", "enUS", "Undo factory action");
-        mod.Text(prefix + "Redo", "zhCN", "重做工厂操作");
-        mod.Text(prefix + "Redo", "enUS", "Redo factory action");
-        mod.Text(prefix + "DragRemove", "zhCN", "切换框选拆除工具");
-        mod.Text(prefix + "DragRemove", "enUS", "Toggle drag remove tool");
+        mod.Resources.Text(prefix + "Camera", "zhCN", "切换蓝图上帝视角");
+        mod.Resources.Text(prefix + "Camera", "enUS", "Toggle blueprint god view");
+        mod.Resources.Text(prefix + "LockLongitude", "zhCN", "锁定经度");
+        mod.Resources.Text(prefix + "LockLongitude", "enUS", "Lock longitude axis");
+        mod.Resources.Text(prefix + "LockLatitude", "zhCN", "锁定纬度");
+        mod.Resources.Text(prefix + "LockLatitude", "enUS", "Lock latitude axis");
+        mod.Resources.Text(prefix + "GridOffset", "zhCN", "设定网格捕捉偏移");
+        mod.Resources.Text(prefix + "GridOffset", "enUS", "Set grid snap offset");
+        mod.Resources.Text(prefix + "MirrorLongitude", "zhCN", "经向镜像");
+        mod.Resources.Text(prefix + "MirrorLongitude", "enUS", "Mirror along longitude");
+        mod.Resources.Text(prefix + "MirrorLatitude", "zhCN", "纬向镜像");
+        mod.Resources.Text(prefix + "MirrorLatitude", "enUS", "Mirror along latitude");
+        mod.Resources.Text(prefix + "Undo", "zhCN", "撤销工厂操作");
+        mod.Resources.Text(prefix + "Undo", "enUS", "Undo factory action");
+        mod.Resources.Text(prefix + "Redo", "zhCN", "重做工厂操作");
+        mod.Resources.Text(prefix + "Redo", "enUS", "Redo factory action");
+        mod.Resources.Text(prefix + "DragRemove", "zhCN", "切换框选拆除工具");
+        mod.Resources.Text(prefix + "DragRemove", "enUS", "Toggle drag remove tool");
         mod.KeyBind("bptoolopt.camera", prefix + "Camera", "J", CameraFeature.Toggle, CoreKeyAction.Press, 2052, true);
         mod.KeyBind("bptoolopt.axis.longitude", prefix + "LockLongitude", "Ctrl+T", AxisGridFeature.ToggleLongitude, CoreKeyAction.Press, 2052, true);
         mod.KeyBind("bptoolopt.axis.latitude", prefix + "LockLatitude", "Ctrl+G", AxisGridFeature.ToggleLatitude, CoreKeyAction.Press, 2052, true);
@@ -75,12 +91,11 @@ internal static class DspCoreBridge
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void TryRegisterOptions(BpToolOptPlugin plugin)
+    private static void TryRegisterOptions(ModContext mod)
     {
-        ModContext mod = DspCore.Bind(plugin);
         mod.SetDisplayName(TitleKey);
-        mod.Text(TitleKey, "zhCN", "BpToolOpt");
-        mod.Text(TitleKey, "enUS", "BpToolOpt");
+        mod.Resources.Text(TitleKey, "zhCN", "BpToolOpt");
+        mod.Resources.Text(TitleKey, "enUS", "BpToolOpt");
 
         RegisterGroupText(mod, "interface", "界面", "Interface");
         RegisterGroupText(mod, "editor", "蓝图编辑", "Blueprint editor");
@@ -88,17 +103,17 @@ internal static class DspCoreBridge
         for (int i = 0; i < ModConfig.All.Count; i++)
         {
             OptionDef def = ModConfig.All[i];
-            mod.Text(NameKey(def), "zhCN", def.NameZh);
-            mod.Text(NameKey(def), "enUS", def.NameEn);
-            mod.Text(TipKey(def), "zhCN", def.TipZh);
-            mod.Text(TipKey(def), "enUS", def.TipEn);
+            mod.Resources.Text(NameKey(def), "zhCN", def.NameZh);
+            mod.Resources.Text(NameKey(def), "enUS", def.NameEn);
+            mod.Resources.Text(TipKey(def), "zhCN", def.TipZh);
+            mod.Resources.Text(TipKey(def), "enUS", def.TipEn);
         }
 
-        OptionSection ui = mod.OptionsSection(ModConfig.SectionInterface, TitleKey, 0, ModConfig.PageInterface).ForSettingsPage();
+        OptionSection ui = mod.OptionsSection(ModConfig.SectionInterface, TitleKey, 0, ModConfig.PageInterface).ShowInSettings();
         // Both config sections live on the same settings page. Registering two
         // pages with the same title showed the mod heading twice in DSPCore's
         // settings window; one page lists both sections in option Order.
-        OptionSection editor = mod.OptionsSection(ModConfig.SectionEditor, TitleKey, 0, ModConfig.PageInterface).ForSettingsPage();
+        OptionSection editor = mod.OptionsSection(ModConfig.SectionEditor, TitleKey, 0, ModConfig.PageInterface).ShowInSettings();
 
         for (int i = 0; i < ModConfig.All.Count; i++)
         {
@@ -124,7 +139,7 @@ internal static class DspCoreBridge
             else if (def.Entry is BepInEx.Configuration.ConfigEntry<int> intEntry)
             {
                 if (def.Max > def.Min)
-                    section.BindExisting(intEntry, def.Min, def.Max, uiMeta);
+                    section.BindExisting(intEntry, def.Min, def.Max, ui: uiMeta);
                 else
                     section.BindExisting(intEntry, uiMeta);
             }
@@ -138,8 +153,8 @@ internal static class DspCoreBridge
     {
         // DSPCore's settings page is titled by the mod display name; these keys are
         // reserved for a future grouped page and make the intended labels explicit.
-        mod.Text(TextPrefix + "group." + suffix, "zhCN", zh);
-        mod.Text(TextPrefix + "group." + suffix, "enUS", en);
+        mod.Resources.Text(TextPrefix + "group." + suffix, "zhCN", zh);
+        mod.Resources.Text(TextPrefix + "group." + suffix, "enUS", en);
     }
 
     private static string NameKey(OptionDef def) => TextPrefix + "option." + def.Key + ".name";

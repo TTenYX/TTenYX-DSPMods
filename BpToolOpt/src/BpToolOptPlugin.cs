@@ -17,7 +17,7 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "TTenYX.DSP.BpToolOpt";
     public const string PluginName = "BpToolOpt";
-    public const string PluginVersion = "0.1.0";
+    public const string PluginVersion = "0.1.1";
 
     private const string BlueprintTweaksGuid = "org.kremnev8.plugin.BlueprintTweaks";
     private const string NebulaModGuid = "dsp.nebula-multiplayer";
