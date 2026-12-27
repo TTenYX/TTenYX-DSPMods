@@ -9,12 +9,19 @@
 | 离线检查 | 36 项通过，0 项失败 |
 | 隔离实机 | 通过：请求 `001c223ecccc436eacc83c4deac86821`，PID 71132，7/7 断言，4 张 1600×900 整屏截图；存档清单 1603 项前后一致，配置未变，探针已清理 |
 | 发布包 | `dist/DarkFogTarget-0.1.0.zip`；`release_check --api` 通过；包名与 0.1.0 版本 API 均为 404（首发） |
-| 状态 | 发布候选，等待用户确认目标版本号与图标；尚未推送或上传 |
+| 状态 | 已发布：用户确认目标版本 0.1.0 与当前图标；已推送 GitHub main 并发布 Thunderstore；未创建 GitHub Release |
 
 ```text
 ZIP SHA-256  6aa4a710e5d762a05d400c67d633b1dd942af0da80ef224504497ee62b247f39
 DLL SHA-256  e43ada3d6301ed3ce1f165b8246f2653e605be0a3cb36e927ab167d24c754f70
 ```
+
+## 发布结果（2026-12-27）
+
+- GitHub：发布提交 `2d5705948ecc0a0a55ef65c876342b8db43ab5b1` 已推送到 `TTenYX/TTenYX-DSPMods` 的 `main`；`release_scope_evidence` 通过，25 个改动路径全部属于 `DarkFogTarget`。
+- Thunderstore：`tcli publish` 返回 `Successfully published TTenYX-DarkFogTarget`；版本页与版本列表页 200，直链 200。
+- 线上下载件：ZIP `6aa4a710e5d762a05d400c67d633b1dd942af0da80ef224504497ee62b247f39`、DLL `e43ada3d6301ed3ce1f165b8246f2653e605be0a3cb36e927ab167d24c754f70`，与本地候选逐字节一致。
+- 发布台账已追加；未创建 GitHub Release，也未将候选包重新导入本地 TEST（TEST 仍是 `cb518439`）。
 
 ## 2026-12-27 · 本地测试构建 cb518439
 
