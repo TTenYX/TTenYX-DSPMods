@@ -75,3 +75,9 @@ DLL SHA-256  f5763de47f37aed37ab976c4ac63a65914c4a24194e8b0ae4be8efcd55141ed6
 1. 在 TEST 中打开「太空黑雾巢穴」监控面板，确认 `Hive monitor row attached` 日志出现并核对「预计/来袭」文字；若出现 `DarkFogTarget UI fallback`，保留该行和异常栈。
 2. 打开 R2 后核对新包名、图标和版本，并确认停用、启用往返。未执行此项时只记录磁盘状态。
 3. 多巢穴、远程星系、长星名、悬停及滚动时的排版尚未实机覆盖；隔离实机只覆盖单座巢穴中英文「预计」转「来袭」。
+
+## 2026-12-27 · 用户反馈与默认实机流程
+
+- 用户确认本次实机“窗口比较小，自动快速载入存档测试并退出一气呵成，效果很好”，并要求以后需要启动游戏实测时默认沿用。
+- 已沉淀到 `9.准则与参考/MOD-SELFTEST.md §13`、`windows-game-live-test-harness`、`dsp-mod-process`、`dsp-mod-dev` 和两级 `AGENTS.md`；操作细节见本目录 [操作手册-DarkFogTarget.md](操作手册-DarkFogTarget.md)。
+- 准确口径：本次是新建内存战斗世界并自动退出，不是读旧档；需要验证固定档直载/存档往返时另走固定档流程。
