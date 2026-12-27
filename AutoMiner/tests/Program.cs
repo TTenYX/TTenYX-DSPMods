@@ -28,6 +28,12 @@ internal static partial class Program
         }
         try
         {
+            CheckNebulaPlacement();
+            if (args.Length == 1 && args[0] == "--nebula")
+            {
+                Console.WriteLine($"AutoMiner Nebula offline checks: {checks} passed.");
+                return 0;
+            }
             // Pure planner checks run first so an unrelated environment drift in
             // the installed game assembly cannot hide their result.
             CheckStrictPairSearch();

@@ -27,6 +27,8 @@ internal sealed partial class OreWork : IDisposable
     private int[] smallBaseline;
     private int smallNext, beforeRefining;
     private readonly Player player;
+    private readonly object session = NebulaPlacement.Session;
+    internal NebulaPlacement.Request Submission { get; private set; }
     private readonly PlanetData planet;
     private readonly PlanetFactory factory;
     private readonly BuildTool_Click click;
@@ -164,7 +166,8 @@ internal sealed partial class OreWork : IDisposable
     internal static OreWork Start(Player player, PlanetData planet, BuildTool_Click click, ItemProto item, PrefabDesc desc,
         PlacementRules rules, CursorSite cursor, Vector3 aim)
     {
-        if (!CursorSite.HasPoint(aim)) return null;
+        if (!CursorSite.HasPoint(aim) || !NebulaPlacement.MayStart()) return null;
+        if (NebulaPlacement.Active) rules = rules.ForMultiplayer(batch: false);
         var picked = PickDeposit(player, planet, desc, cursor, ref aim, rules.RestoreBuried, out var ores, out var buried);
         return StartPicked(player, planet, click, item, desc, rules, cursor, aim, picked, ores, buried, null);
     }
@@ -437,7 +440,7 @@ internal sealed partial class OreWork : IDisposable
     private bool WorldSame => GameMain.localPlanet == planet && planet.factory == factory && planet.factoryLoaded &&
         GameMain.mainPlayer == player && player.factory == factory;
 
-    internal bool Current => GameMain.isRunning && GameMain.localPlanet == planet && planet.factory == factory &&
+    internal bool Current => session == NebulaPlacement.Session && GameMain.isRunning && GameMain.localPlanet == planet && planet.factory == factory &&
         planet.factoryLoaded && player == GameMain.mainPlayer && (batchCurrent != null ? batchCurrent() : panelCurrent != null ? panelCurrent() :
             (player.inhandItemId == 0 || player.inhandItemId == item.ID) && player.controller.cmd.stage == 0 && player.controller.actionBuild.activeTool == click &&
             (click != null || UIGame.viewMode == EViewMode.Globe) && player.controller.actionBuild.blueprintMode == EBlueprintMode.None &&
@@ -912,9 +915,26 @@ internal sealed partial class OreWork : IDisposable
         if (rules.ReplaceExistingMiners && (!previousUse.MatchesReplacement(use) ||
             !WorldOps.SameRemoval(removal, WorldOps.PreviewRemoval(player, factory, roots, rules.AllowDistantRemoval))))
         { if (batchCurrent == null) Report(Problem.Changed); return; }
-        WorldOps.TopUp(player, factory, item.ID, indices.Length);
-        var stock = WorldOps.Stock(player, item.ID) + use.ReusableBodies(item.ID);
-        var funded = Math.Min(indices.Length, stock);
+        if (session == null) WorldOps.TopUp(player, factory, item.ID, indices.Length);
+        else
+        {
+            // Do not consume communal stock, queue unfunded ghosts, or submit
+            // a stale plan if another player has reached this deposit first.
+            if (roots.Count != 0 || removal.Count != 0 || restoration != null ||
+                !previousUse.Retained.SetEquals(use.Retained) || !previousUse.MatchesAdvanced(use))
+            {
+                if (batchCurrent == null) Report(Problem.Changed);
+                return;
+            }
+            var stock = WorldOps.Stock(player, item.ID);
+            if (stock <= 0)
+            {
+                BatchOutcome = BatchResult.Interrupted;
+                AutoMinerPlugin.Notify("手中和背包没有可用矿机，已停止铺矿。", "No miners in hand or inventory. Placement stopped.");
+                return;
+            }
+            if (indices.Length > stock) Array.Resize(ref indices, stock);
+        }
         survey.RefreshScene();
         var approved = new List<VerifiedSite>();
         var covered = new HashSet<int>();
@@ -992,9 +1012,21 @@ internal sealed partial class OreWork : IDisposable
             else Report(Problem.Coverage);
             return;
         }
-        if (batchCurrent != null && !rules.ReplaceExistingMiners && !reuse && use.Retained.IsSupersetOf(covered))
+        if ((batchCurrent != null || session != null) && !rules.ReplaceExistingMiners && !reuse && use.Retained.IsSupersetOf(covered))
         {
+            if (batchCurrent == null) AutoMinerPlugin.Notify("已有矿机覆盖这些矿点。", "These nodes are already covered.");
             BatchOutcome = BatchResult.Existing;
+            return;
+        }
+        if (session != null)
+        {
+            // Native survey has rechecked every site and their mutual footprints.
+            // Never fall through to the local demolition, supply or spawn path.
+            BatchOutcome = BatchResult.Interrupted;
+            if (!SnapshotStillCurrent()) return;
+            foreach (var id in targets)
+                if (!covered.Contains(id)) Uncovered.Add(id);
+            Submission = NebulaPlacement.Submit(session, player, factory, item, approved, batchCurrent != null);
             return;
         }
         var placed = 0;

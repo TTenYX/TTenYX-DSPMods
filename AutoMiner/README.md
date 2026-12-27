@@ -15,6 +15,13 @@
 | 全星批量铺设 | 按 `Ctrl+Q`，选设备，点「批量铺设」（采集器为「铺满赤道」） |
 | 让机甲自己把未建成的矿机建完 | 主面板设备行最右侧「自动前往待建造矿机」开关 |
 
+### Nebula 联机
+
+- 单机无需安装 Nebula。联机时，手持小矿机或大矿机，按 `Alt+Q` 补铺机甲范围内的一簇矿。按 `Ctrl+Q` 可按矿种批量补铺当前星球的大矿机。
+- 矿机仅从本人手中和背包扣取。范围外的批量预建已供料，仍需建设机到达。每簇等待服务器回播，库存用完即停。停止批量不会撤回已经发出的请求。
+- 等待时请勿转移矿机。若超过 15 秒未能核对回播，或实际扣料与请求不符，自动铺矿会暂停。先检查现场和背包，再重新连接。不会自动重发或补偿物品。
+- 联机停用拆旧、双机复用、自动地基、恢复掩埋、自动补料、调速、面板密铺、油井和轨道采集器操作。保留单机设置。以下完整功能说明适用于单机。
+
 ### 单点铺设
 
 #### 小矿机
@@ -146,6 +153,13 @@
 | Rotate an oil extractor | Aim at an unconnected extractor, press `Alt+R` |
 | Place across the planet | Press `Ctrl+Q`, pick equipment, click **Place batch** (**Fill equator** for collectors) |
 | Let the mecha finish unfinished miners | Toggle **Go to unfinished miners** on the equipment row |
+
+### Nebula multiplayer
+
+- Single player requires no Nebula installation. Hold either miner and press `Alt+Q` to fill gaps at one deposit within mecha reach. Use `Ctrl+Q` to place advanced miners by resource type on the current planet.
+- Placement draws only from your hand and inventory. Distant batch prebuilds are funded but still need construction drones. Each deposit waits for server replay. Running out of miners stops the batch. Cancelling does not recall a request already sent.
+- Keep your stock unchanged while waiting. If replay cannot be verified within 15 seconds or the inventory change differs from the request, placement pauses. Check the site and inventory before reconnecting. AutoMiner never resends the request or issues a refund.
+- Multiplayer disables removal, pair reuse, automatic foundations, vein restoration, auto-supply, speed changes, the dense placement button, oil operations and orbital collectors. Your saved preferences are preserved. The full feature descriptions below apply to single player.
 
 ### Single-site placement
 

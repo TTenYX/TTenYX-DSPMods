@@ -498,7 +498,7 @@ internal sealed partial class NativePanel : IDisposable
             autoSupplyButton = ButtonAt(row, L("自动前往待建造矿机：关", "Go to unfinished miners: off"),
                 inner - BatchPanelLayout.AutoSupplyWidth - BatchPanelLayout.AutoSupplyRightGap, tileTop,
                 BatchPanelLayout.AutoSupplyWidth, IconSize,
-                () => AutoMinerPlugin.AutoSupplyEntry.Value = !AutoMinerPlugin.AutoSupplyEnabled, pointerOnly: true);
+                () => { if (!NebulaPlacement.Active) AutoMinerPlugin.AutoSupplyEntry.Value = !AutoMinerPlugin.AutoSupplyEnabled; }, pointerOnly: true);
             autoSupplyCaption = autoSupplyButton.transform.Find("Text")?.GetComponent<Text>() ??
                 autoSupplyButton.transform.Find("text")?.GetComponent<Text>();
             if (autoSupplyCaption != null)
@@ -571,6 +571,8 @@ internal sealed partial class NativePanel : IDisposable
             bool solids, bool oil, bool isGas, bool collectors, HashSet<EVeinType> availableTypes, HashSet<EVeinType> selected, bool singleBusy, bool denseBusy)
         {
             equipmentMask = isGas ? (collectors ? 4 : 0) : (solids ? 1 : 0) | (oil ? 2 : 0);
+            var online = NebulaPlacement.Active;
+            if (online) equipmentMask &= 1; // Only advanced miners have a native batch path.
             selectedEquipment = BatchPanelLayout.KeepOrChooseEquipment(selectedEquipment, equipmentMask);
             for (var i = 0; i < equipmentTiles.Count; ++i)
             {
@@ -583,10 +585,11 @@ internal sealed partial class NativePanel : IDisposable
             if (batchCaption != null) TextIs(batchCaption, selectedEquipment == 2
                 ? L("铺满赤道", "Fill equator") : L("批量铺设", "Place batch"));
             TextIs(planet, planetName ?? "");
-            State(autoSupplyButton, true, AutoMinerPlugin.AutoSupplyEnabled);
+            State(autoSupplyButton, !online, AutoMinerPlugin.AutoSupplyEnabled);
             if (autoSupplyCaption != null)
                 TextIs(autoSupplyCaption, AutoMinerPlugin.AutoSupplyEnabled ? L("自动前往待建造矿机：开", "Go to unfinished miners: on") : L("自动前往待建造矿机：关", "Go to unfinished miners: off"));
-            if (!isGas) TextIs(mode, selectedEquipment == 0 && AutoMinerPlugin.ReuseLargeEnabled
+            if (online) TextIs(mode, L("联机补铺 · 只用手中和背包内的矿机", "Multiplayer · fill gaps from hand and inventory only"));
+            else if (!isGas) TextIs(mode, selectedEquipment == 0 && AutoMinerPlugin.ReuseLargeEnabled
                 ? L("双机寻优 · 可能重排孤立单台，须确认", "Pair search · isolated single miners may be replaced after confirmation")
                 : replace
                     ? L("重铺 · 须确认拆除符合条件的旧设备", "Replace · eligible equipment may be dismantled after confirmation")
@@ -614,12 +617,13 @@ internal sealed partial class NativePanel : IDisposable
             }
             SetVisible(denseButton, !isGas);
             SetVisible(denseIcon, !isGas);
-            var canDense = !isGas && (denseBusy || ready && !busy && !singleBusy && (solids || availableTypes.Count > (oil ? 1 : 0)));
+            var canDense = !online && !isGas && (denseBusy || ready && !busy && !singleBusy && (solids || availableTypes.Count > (oil ? 1 : 0)));
             InkIcon(denseIcon, canDense ? 1f : 0.25f);
             State(denseButton, canDense, denseBusy);
             if (denseCaption != null) TextIs(denseCaption, denseBusy ? L("取消密铺", "Cancel dense placement") : L("密铺当前采矿机", "Dense-place miners"));
             if (denseBusy && ready) TextIs(status, L("正在搜索最近矿簇的密铺位置…", "Planning dense placement at the nearest deposit…"));
-            State(batchButton, ready && !busy && !singleBusy && BatchPanelLayout.EquipmentAvailable(equipmentMask, selectedEquipment) &&
+            if (NebulaPlacement.Waiting) TextIs(status, L("等待服务器确认本簇…", "Waiting for server confirmation…"));
+            State(batchButton, ready && !busy && !singleBusy && !NebulaPlacement.Waiting && BatchPanelLayout.EquipmentAvailable(equipmentMask, selectedEquipment) &&
                 BatchPanelLayout.EquipmentHasTargets(selectedEquipment, solidSelected, oilSelected));
             cancel.gameObject.SetActive(busy);
         }
@@ -1225,7 +1229,9 @@ internal sealed partial class NativePanel : IDisposable
                 check.MReset();
                 configSync.Add(editable =>
                 {
-                    mark.enabled = setting.Value;
+                    var supported = !NebulaPlacement.Active || setting == AutoMinerPlugin.DenseSmallEntry || setting == AutoMinerPlugin.FullRateEntry;
+                    editable &= supported;
+                    mark.enabled = supported && setting.Value;
                     outline.raycastTarget = text.raycastTarget = editable;
                     if (check.enabled == editable) return;
                     check.enabled = editable;

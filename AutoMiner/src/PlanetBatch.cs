@@ -85,6 +85,7 @@ internal sealed class BatchTargets
 internal sealed class PlanetBatch : IDisposable
 {
     private readonly Player player;
+    private readonly object session = NebulaPlacement.Session;
     private readonly PlanetData planet;
     private readonly PlanetFactory factory;
     private readonly ItemProto item;
@@ -111,22 +112,23 @@ internal sealed class PlanetBatch : IDisposable
         this.large = large;
         this.allowed = allowed;
         rules = PlacementRules.ForPlanet(replace, AutoMinerPlugin.ReuseLargeEnabled);
+        if (session != null) rules = rules.ForMultiplayer(batch: true);
         if (types != null) foreach (var type in types) filter.Add(type);
         factory = planet.factory;
         scanEnd = Math.Min(factory.veinCursor, factory.veinPool.Length);
         Progress = new PanelMessage("正在读取当前星球的矿脉…", "Reading deposits on this planet…");
     }
 
-    internal bool SameWorld() => GameMain.localPlanet == planet && planet.factory == factory &&
+    internal bool SameWorld() => session == NebulaPlacement.Session && GameMain.localPlanet == planet && planet.factory == factory &&
         GameMain.mainPlayer == player && player.factory == factory;
 
-    private bool Current() => !stopped && allowed() && GameMain.localPlanet == planet &&
-        planet.factory == factory && GameMain.mainPlayer == player && player.factory == factory;
+    private bool Current() => !stopped && allowed() && SameWorld();
 
     // Exactly one active sub-job; do not tie the lifetime to whether the menu is open.
     // All world reads and construction calls stay on the main thread.
     internal bool Tick()
     {
+        if (session != NebulaPlacement.Session || (session != null && !large)) { Stop(); return true; }
         if (!Current())
         {
             if (SameWorld() && ++stalledFrames < 300) return false;
@@ -160,11 +162,20 @@ internal sealed class PlanetBatch : IDisposable
         {
             if (ore == null)
             {
+                if (session != null && WorldOps.Stock(player, item.ID) <= 0)
+                {
+                    AutoMinerPlugin.Notify("本人库存已用完，已停止批量补铺。", "Personal stock exhausted. Batch stopped.");
+                    Stop();
+                    return true;
+                }
                 ore = OreWork.StartBatch(player, planet, item, targets.Deposits[index], targets.Solid, rules, Current, out var skipped);
                 if (ore == null) return Record(skipped);
             }
-            if (!ore.Tick()) return false;
-            var outcome = ore.BatchOutcome;
+            // Do not count the final deposit, or even start the next one,
+            // until this exact request has been confirmed.
+            if (ore.Submission == null && !ore.Tick()) return false;
+            if (ore.Submission != null && !ore.Submission.Outcome.HasValue) return false;
+            var outcome = ore.Submission?.Outcome ?? ore.BatchOutcome;
             if ((outcome == BatchResult.Placed || outcome == BatchResult.Existing) && ore.Uncovered.Count > 0)
             {
                 ++gapClusters;

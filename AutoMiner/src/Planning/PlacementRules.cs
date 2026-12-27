@@ -31,6 +31,10 @@ internal readonly struct PlacementRules
         ReuseLarge = reuseLarge;
     }
 
+    internal PlacementRules ForMultiplayer(bool batch) =>
+        new(SmallMinimum, allowOutsideRange: batch, denseSmallMiners: !batch && DenseSmallMiners,
+            restoreBuried: false, reuseLarge: false);
+
     internal static PlacementRules ForPlanet(bool replace, bool reuseLarge = DefaultReuseLarge) =>
         new(DefaultSmallMinimum, true, replace, allowDistantRemoval: true, restoreBuried: false, reuseLarge: reuseLarge);
 
