@@ -1,0 +1,9 @@
+{
+  "name": "DarkFogTarget",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/TTenYX/TTenYX-DSPMods",
+  "description": "Shows each Dark Fog space hive’s predicted target planet in the threat monitor, then the actual target once its fleet launches. / 在黑雾监控面板的每座太空巢穴旁显示预计进攻的星球，出兵后显示实际目标。",
+  "dependencies": [
+    "xiaoye97-BepInEx-5.4.17"
+  ]
+}

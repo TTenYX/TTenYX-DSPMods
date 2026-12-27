@@ -1,0 +1,33 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "TTenYX"
+name = "DarkFogTarget"
+versionNumber = "0.1.0"
+description = "Shows each Dark Fog space hive’s predicted target planet in the threat monitor, then the actual target once its fleet launches. / 在黑雾监控面板的每座太空巢穴旁显示预计进攻的星球，出兵后显示实际目标。"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods"
+containsNsfwContent = false
+
+[package.dependencies]
+xiaoye97-BepInEx = "5.4.17"
+
+[build]
+icon = "./icon.png"
+readme = "./README.md"
+outdir = "./dist"
+
+[[build.copy]]
+source = "./bin/Release/netstandard2.1/DarkFogTarget.dll"
+target = "DarkFogTarget.dll"
+
+[[build.copy]]
+source = "./CHANGELOG.md"
+target = "CHANGELOG.md"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["dyson-sphere-program"]
+
+[publish.categories]
+dyson-sphere-program = ["quality-of-life"]

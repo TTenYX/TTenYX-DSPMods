@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <AssemblyName>DarkFogTarget</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <CopyGameRefs>false</CopyGameRefs>
+  </PropertyGroup>
+  <Import Project="GameReferences.props" />
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <InternalsVisibleTo Include="DarkFogTarget.Checks" />
+  </ItemGroup>
+</Project>

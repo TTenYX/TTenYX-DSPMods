@@ -1,0 +1,6 @@
+bin/
+obj/
+dist/
+__pycache__/
+tests/Live/out/
+*.user

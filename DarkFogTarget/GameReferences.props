@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <DspManaged Condition="'$(DspManaged)' == ''">D:/Program Files (x86)/Steam/steamapps/common/Dyson Sphere Program/DSPGAME_Data/Managed</DspManaged>
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(APPDATA)/r2modmanPlus-local/DysonSphereProgram/profiles/TEST/BepInEx/core</BepInExCore>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(DspManaged)/Assembly-CSharp.dll" Private="$(CopyGameRefs)" />
+    <Reference Include="UnityEngine" HintPath="$(DspManaged)/UnityEngine.dll" Private="$(CopyGameRefs)" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(DspManaged)/UnityEngine.CoreModule.dll" Private="$(CopyGameRefs)" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(DspManaged)/UnityEngine.TextRenderingModule.dll" Private="$(CopyGameRefs)" />
+    <Reference Include="UnityEngine.UI" HintPath="$(DspManaged)/UnityEngine.UI.dll" Private="$(CopyGameRefs)" />
+    <Reference Include="BepInEx" HintPath="$(BepInExCore)/BepInEx.dll" Private="$(CopyGameRefs)" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCore)/0Harmony.dll" Private="$(CopyGameRefs)" />
+  </ItemGroup>
+</Project>
