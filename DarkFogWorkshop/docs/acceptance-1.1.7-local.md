@@ -221,3 +221,11 @@ dotnet build DarkFogWorkshop.csproj "${props[@]}"
 | 发布包 | `dist/TTenYX-DarkFogWorkshop-1.1.8.zip`（与 `dist/DarkFogWorkshop-1.1.8.zip` 同字节），167,882 字节，SHA-256 `bcdce339341021926ac0902280e942239930347ebba815df658c15bda4ca6190`；包内 DLL 与独立构建逐字节一致。 |
 
 本机 TEST 档未改动，仍为 1.1.7 构建 `e3994305`；上传结果见下方「发布记录」。
+
+## 发布记录（2027-01-01）
+
+- **Thunderstore**：`tcli publish --file dist/TTenYX-DarkFogWorkshop-1.1.8.zip --config-path thunderstore.toml` 输出 `Successfully published TTenYX-DarkFogWorkshop`。版本页 `https://thunderstore.io/c/dyson-sphere-program/p/TTenYX/DarkFogWorkshop/v/1.1.8/` 与社区页均 200。
+- **直链下载件**：167,882 字节，SHA-256 `bcdce339341021926ac0902280e942239930347ebba815df658c15bda4ca6190`，与本地发布包逐字节一致；包内 DLL SHA-256 `60263fac0398d1e04d158eb62b32e4a623abb7d21a7aecf66d8b12095dd6030a`。
+- **GitHub**：发布提交 `a433fcfe1556b0009beeafbf4b5ea76085cced59` 已推送到 `TTenYX/TTenYX-DSPMods` 的 `main`（只改 `DarkFogWorkshop/` 下 37 个文件；`release_scope_evidence` `pass`）；tag `DarkFogWorkshop-v1.1.8` 指向该提交；[Release](https://github.com/TTenYX/TTenYX-DSPMods/releases/tag/DarkFogWorkshop-v1.1.8) 附件 `TTenYX-DarkFogWorkshop-1.1.8.zip`，下载件同为 `bcdce339…`。
+- **审核状态**：Thunderstore 新版本通常先记 `unreviewed`，以版本页 200 与直链哈希为准；本版本页已 200。
+- **未部署**：本机 TEST 档仍为 1.1.7 构建 `e3994305`；本次只上传，未改 cache/plugins。
