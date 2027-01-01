@@ -1,6 +1,11 @@
 bin/
 obj/
 *.zip
+dist/
 offline-feed/
 icon.png.bak-old-*
 .thunderstore-token
+tests/**/out*/
+tests/**/__pycache__/
+__pycache__/
+tools/*.log

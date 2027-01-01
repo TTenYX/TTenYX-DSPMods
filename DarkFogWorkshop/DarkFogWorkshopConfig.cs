@@ -8,7 +8,7 @@ namespace DarkFogWorkshop
     /// </summary>
     internal static class ModConfig
     {
-        /// <summary>兑换系数 X：矩阵点数 = X × 黑雾材料算力，允许小数，&gt;0。</summary>
+        /// <summary>兑换系数 X：材料单价 = X × 黑雾材料基础算力，允许小数，&gt;0。</summary>
         internal static ConfigEntry<double> ExchangeFactor;
         /// <summary>矩阵转化算力速度 U（**每分钟**算力口径）。</summary>
         internal static ConfigEntry<int> MatrixPointPerMinute;
@@ -59,47 +59,34 @@ namespace DarkFogWorkshop
             const string ui = SectionUi;
 
             ExchangeFactor = config.Bind(general, "ExchangeFactor", 1.0, new ConfigDescription(
-                "兑换系数 X：矩阵点数 = X × 黑雾材料算力。可小数（如 0.5、2.5），必须大于 0。\n" +
-                "X=1 时 1 个宇宙矩阵(3000) 可换 1 个核心素(3000) 或 60 个能量碎片(50)。",
+                "材料单价 = X × 基础算力，最低 1 点。X 越大，相同矩阵能换的材料越少。 / Cost = X × base points, minimum 1. Higher X yields fewer items.\n" +
+                "默认 1 个宇宙矩阵可换 10 个核心素或 60 个能量碎片。 / By default one Universe Matrix buys 10 cores or 60 fragments.",
                 new AcceptableValueRange<double>(0.0001, 1000000.0)));
 
             MatrixPointPerMinute = config.Bind(general, "MatrixPointPerMinute", 7200, new ConfigDescription(
-                "矩阵转化算力速度 U：物流塔**每分钟**可进行兑换的算力（Y=100% 时）。默认 7200。\n" +
-                "最终**每分钟算力 = U × Y**（Y 为「矩阵转化算力速度」百分比，如 1500% 即 15 倍）。\n" +
-                "例：U=7200、Y=1500% ⇒ 7200 × 15 = 108000 点/分钟。",
+                "每个未满材料槽每分钟的算力 = U × 研究速度倍率 × 调试倍率。 / Points per open slot per minute = U × research speed × speed multiplier.",
                 new AcceptableValueRange<int>(1, 100000000)));
 
             TechSpeedPercent = config.Bind(general, "TechSpeedPercent", 100, new ConfigDescription(
-                "矩阵转化算力速度 Y 的默认值（百分比）。100 表示 100%，即 1 倍。\n" +
-                "举例：研究速度 14 级（游戏内显示 1500%）就填 1500。\n" +
-                "UseGameTechSpeed = true 时本项被忽略。",
+                "不读取存档研究速度时使用的百分比，100 表示 1 倍。 / Fixed research speed when UseGameTechSpeed is off; 100 means 1×.",
                 new AcceptableValueRange<int>(1, 100000000)));
 
             UseGameTechSpeed = config.Bind(general, "UseGameTechSpeed", true, new ConfigDescription(
-                "true：Y 自动取存档的研究速度数值（GameMain.history.techSpeed 是**倍率**，\n" +
-                "  14 级为 15，等价于游戏面板显示的 1500%）。\n" +
-                "false：Y 恒定使用上面的 TechSpeedPercent。\n" +
-                "若发现实际速率与预期不符，把它设为 false 并手填数值。", null));
+                "使用存档的研究速度，关闭则使用固定百分比。 / Use research speed from this save instead of TechSpeedPercent.", null));
 
             SpeedMultiplier = config.Bind(general, "SpeedMultiplier", 1.0, new ConfigDescription(
-                "调试倍率，默认 1（不放大）。最终每分钟算力 = U × Y × 本项。",
+                "产出倍率，0 暂停产出，不关闭独立补仓。 / Production multiplier. Zero stops production, not metadata refill.",
                 new AcceptableValueRange<double>(0.0, 1000000.0)));
 
             AccumulatePartialPoints = config.Bind(general, "AccumulatePartialPoints", true, new ConfigDescription(
-                "单帧算力买不起 1 个矩阵 / 1 个材料时，是否把这笔算力攒着、凑够 1 个再扣。\n" +
-                "true（推荐）：结余仍然不结转，只会攒「没凑满 1 个」的零头。\n" +
-                "  矩阵侧等效吞吐 = 材料种数 × 每分钟算力；每种材料的产出 = 每分钟算力 / 单价 个/分钟。\n" +
-                "false：严格按单帧算力结算。此时若「每分钟算力 / 3600」小于单价，就会永远兑换不出来——\n" +
-                "  例如每分钟算力 3600 点（=1 点/帧）时，物质重组器 100 点、核心素 300 点都买不起，\n" +
-                "  结果是「只有能量碎片(50 点)能产出」，其它材料永远为 0。", null));
+                "保留不足一颗矩阵的进度和各材料槽已付的余款。关闭后逐帧取整，可能只消耗不产出。 / Carry matrix fractions and paid slot credit. Disabling this rounds down every tick and can waste input.", null));
 
             MetadataMatrixPerMinute = config.Bind(general, "MetadataMatrixPerMinute", 600, new ConfigDescription(
-                "勾选物流塔上的「元数据兑换科学矩阵」后，按此速率兑换对应矩阵（个/分钟）。默认 600。",
+                "每个已开启的塔每分钟最多补入的矩阵数。调高后所有已开启的塔都可能消耗更多元数据；先为在途矩阵留位。 / Per-station limit per minute. Raising it can increase spending at all enabled stations. Incoming matrices reserve space.",
                 new AcceptableValueRange<int>(1, 1000000)));
 
             VerboseLog = config.Bind(general, "VerboseLog", false, new ConfigDescription(
-                "详细诊断日志：每次真正发生兑换时，逐槽位打印 物品/数量/上限/单价/配额/本帧产出。\n" +
-                "**默认关闭**（会把日志刷满）。排查「某些材料不产出」时临时改成 true。", null));
+                "逐槽记录兑换明细，排查后关闭。 / Log per-slot conversions. Disable after troubleshooting.", null));
 
             ElectromagneticMatrixPoints = BindPoints(config, matrices, "ElectromagneticMatrix", 50, "电磁矩阵 (6001)");
             EnergyMatrixPoints = BindPoints(config, matrices, "EnergyMatrix", 100, "能量矩阵 (6002)");
@@ -116,19 +103,16 @@ namespace DarkFogWorkshop
             CoreElementPoints = BindPoints(config, materials, "CoreElement", 300, "核心素 (5205)");
 
             OutputSlotLimit = config.Bind(general, "OutputSlotLimit", 6, new ConfigDescription(
-                "参与兑换的材料槽位上限（第几格）。默认 6：原版塔的全部槽位都能兑换。\n" +
-                "本项只限制产出侧；第 1 格（矩阵）始终参与。装运输塔扩容后想用更多格就填更大。\n" +
-                "每种材料各占一份算力，格数越多矩阵消耗越快。",
+                "参与兑换的最后一格，含该格；默认第 2 至第 6 格。 / Last output slot (inclusive); default is slots 2–6.",
                 new AcceptableValueRange<int>(2, 20)));
 
             DiagnosticLog = config.Bind(ui, "DiagnosticLog", false, new ConfigDescription(
-                "把每座塔每 2 秒的兑换判定过程写入 BepInEx 日志，用于排查「不兑换」的问题。\n" +
-                "排查完可以改成 false 关掉。", null));
+                "每 2 游戏秒记录各塔的兑换判定。 / Log station checks every two simulation seconds.", null));
         }
         private static ConfigEntry<int> BindPoints(ConfigFile config, string section, string key, int value, string label)
         {
             return config.Bind(section, key, value, new ConfigDescription(
-                $"{label} 的算力（兑换权重）。必须为正整数。",
+                $"{label} 的算力，必须为正整数。 / {key} point value, positive integers only.",
                 new AcceptableValueRange<int>(1, 100000000)));
         }
     }

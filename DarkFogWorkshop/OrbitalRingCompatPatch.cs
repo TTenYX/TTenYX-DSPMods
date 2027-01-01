@@ -29,6 +29,8 @@ namespace DarkFogWorkshop
     /// </summary>
     internal static class OrbitalRingCompat
     {
+        private static readonly System.Reflection.FieldInfo EventLock = AccessTools.Field(typeof(UIStationWindow), "event_lock");
+
         private static Exception Finalizer(Exception __exception, UIStationWindow __instance)
         {
             if (__exception == null)
@@ -45,11 +47,13 @@ namespace DarkFogWorkshop
             {
                 return __exception;
             }
-            if (__instance != null)
+            if (__instance == null || EventLock?.FieldType != typeof(bool)) return __exception;
+            try
             {
-                // OrbitalRing 的后缀在入口处把 event_lock 置 true，抛异常后没机会复位。
-                __instance.event_lock = false;
+                // 实装游戏中是私有字段；无法复位时不能吞掉原始异常。
+                EventLock.SetValue(__instance, false);
             }
+            catch (Exception) { return __exception; }
             if (DarkFogWorkshop.Log != null)
             {
                 DarkFogWorkshop.Log.LogWarning(

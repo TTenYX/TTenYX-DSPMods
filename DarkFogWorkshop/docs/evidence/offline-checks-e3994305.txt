@@ -1,0 +1,94 @@
+PASS 22 settings
+build=e3994305
+PASS 15x: 4320 matrices charged and registered
+PASS 15x: 2160 fragments, 360 cores and matching statistics
+PASS default preview: two open slots, 288 in, 144 + 24 out
+PASS full slots charge nothing
+PASS no backfill after full slots
+PASS starvation freezes existing progress
+PASS no free credit on resupply
+PASS strict mode keeps neither matrix nor output fractions
+PASS changing output type clears paid slot credit
+PASS changing matrix clears all progress
+PASS three equal shares, no first-slot bias
+PASS per-frame output not clipped to 64 units
+PASS lowering price does not turn old time into a sudden batch
+PASS trickle supply retains sub-matrix time after exact last payment
+PASS extreme rates bounded before conversion to integer
+PASS default limit ignores slot 10
+PASS expanded output follows both configured and real length
+PASS level 4 yields 25% more, input inc retained
+PASS split_inc_level: all legal inputs up to 60 matrices
+PASS one space does not consume a full high-speed batch
+PASS one inbound item leaves only 59 of 60 required spaces
+PASS exact fit after cancellation: one universe matrix pays for 60 fragments
+PASS 600 per batch exceeds total capacity 500: no partial payment
+PASS raising capacity to 600 unblocks the exact batch
+PASS oversized fragment slot does not stop or tax the core slot
+PASS last core costs six matrices, not eleven including unusable spare credit
+PASS one slot fills mid-tick: second keeps its 500-point budget, not the full combined budget
+PASS mid-tick fill keeps the second slot's remaining 50 points
+PASS fully reserved output takes no share of production or matrix cost
+PASS large inbound orders never wrap into spare capacity
+PASS pending outbound shipment cannot cancel inbound reservations or create space
+PASS 250 paid points held below the 300-point core price
+PASS repriced paid credit cannot occupy inbound space
+PASS prepaid excess is delivered without double charging
+PASS mixed inc: same 85 fragments for 80 single or 40 paired payments
+PASS level 4 requires 75 spaces before charging any items or inc
+PASS exact fit includes the level 4 bonus
+PASS mixed batch fits 127 whole items and retains the paid half
+PASS paid half plus next 67.5 bonus output yields 68, not 67
+PASS 6000 mixed-order batches: preview, stock, actual inc, point conservation and capacity
+PASS no retroactive, paused or duplicate-tick spending
+PASS independent refill: 600/min with no output, stopped tower idle
+PASS two towers: full output does not block refill; shared balance never overdrawn
+PASS both vanilla consumption records match deposits; achievement flag preserved
+PASS zero available metadata distinguished from disabled
+PASS direct matrix change revokes old grant
+PASS clear and reselect in one frame cannot restore permission
+PASS capacity clamp discards demand that did not fit
+PASS reused station with new storage is not authorized
+PASS removal detaches grant
+PASS detached station not charged
+PASS retired factory cannot keep a valid-looking local grant
+PASS session switch releases both towers
+PASS 4000 in station plus 1000 inbound: no spending or achievement flag
+PASS only 100 matrices consumed while waiting can be replenished
+PASS cancelling an inbound order does not backfill blocked time
+PASS refill resumes at 600 per minute after cancellation
+PASS partial refill reserves local arrivals, ignores undelivered exports
+PASS outbound order alone never opens full matrix capacity
+PASS global refill rate applies per authorized tower
+PASS raising global rate affects both grants without granting a third tower
+PASS lowering global rate affects existing grants immediately
+PASS patched transport loop: real tech speed, ignores supply and collector
+PASS speed zero freezes production
+ordinary tower visits=1000000 elapsed_ms=7.80 allocated=0
+PASS ordinary towers: no per-station allocation, including first visit
+PASS storage requires opt-in
+PASS Chinese production summary matches approved preview
+PASS ordinary stock changes reuse hover text
+PASS Shift toggles distinct cached point list
+PASS fractional costs refresh without advancing time
+PASS refill independent of blocked production
+PASS empty input has zero current output
+PASS language change invalidates both caches
+PASS strict mode reports unpayable rates
+PASS empty station has setup help only
+PASS waiting for space identifies a 60-item batch
+PASS crossing the exact batch threshold invalidates a cached pause
+PASS oversized batch explains both required and maximum capacity
+PASS misconfigured supply input gives actionable status
+PASS reserved slots excluded from estimated matrix use while production continues
+PASS changing only inbound orders refreshes the production summary
+PASS empty metadata pauses refill only, not production using existing stock
+PASS strict mode warns when matrices are charged without yielding whole items
+PASS strict mode distinguishes zero charge from paid waste
+PASS warning lists only locked, metadata-restricted achievements
+PASS already restricted save and fresh unlock reflected on next open
+PASS all earned: no achievement names or new restriction claim
+PASS unknown achievement state is not treated as locked or unlocked
+PASS partial status warns and omits missing names
+PASS achievement notice follows active language
+SUMMARY PASS=91 FAIL=0

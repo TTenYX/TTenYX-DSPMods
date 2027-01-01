@@ -19,11 +19,19 @@
 | **第 1 格** | 六种科学矩阵之一 | 必须选 **本地需求** |
 | **第 2 格起** | 一种或多种黑雾材料 | 供应 / 需求随意 |
 
-设置好后，塔会持续消耗第 1 格的矩阵，并为每一种材料**各自独立**产出：放 3 种材料就是 3 倍产量，矩阵消耗同样是 3 倍。
+设置好后，每个能接收下一批产物的材料槽独立生产。原料充足、产线畅通时，3 个材料槽各有一份算力，矩阵消耗也约为单槽的 3 倍。某格满仓只暂停该格，不会拖停其他能生产的材料。
 
-> 只有第 1 格是科学矩阵且选择了「本地需求」时才会触发，普通物流塔完全不受影响。
+> 另一种启动方式是第 1 格设为「本地仓储」并开启元数据补仓。只设为仓储、没有授权时不会生产；本地供应也不会触发兑换。
 
-**悬停塔窗口右上角的 `?`**，可随时查看当前每分钟的消耗与产出。
+站名旁的「生产 2/3」表示当前 3 个材料槽有 2 个可生产。悬停右侧的 `?` 查看预计消耗、各格产量和暂停原因；按住 **Shift** 对照矩阵提供的点数和材料所需的点数，松开返回。两栏独立查价，不是逐行配方。空塔也可悬停查看设置方法。预计值按当前配置、增产和可用槽位计算，不是过去一分钟的实测值。
+
+| 站窗提示 | 原因与处理 |
+|---|---|
+| 在途已足 | 工坊已为本地和远程运入的货物留位。出现新缺口或订单取消后自动恢复；尚未发出的货物不算空位。 |
+| 待腾位 | 下一批整件产物放不下，暂不为这格扣料。例：默认价格下，单格用 1 个无增产的宇宙矩阵可换 60 个能量碎片，需要至少 60 个空位。 |
+| 容量不足 | 即使清空这一格也放不下。请调高槽位上限，或换用单颗算力较低的矩阵。 |
+| 待设置 | 第 1 格为本地供应。改为本地需求，或改为本地仓储并开启元数据补仓。 |
+| 只耗不产 | 已关闭累积，单帧扣掉的矩阵不足以产出一件材料。建议开启「累积零头」。 |
 
 ### 可以兑换的材料
 
@@ -43,13 +51,14 @@
 不想手动补矩阵？让塔自己用元数据兑换：
 
 1. 第 1 格放科学矩阵，槽位设为 **本地仓储**（注意：不是本地需求）。
-2. 打开塔窗口，勾选第一槽位上方的「**元数据兑换科学矩阵**」。
-3. 塔会按 **600 个/分钟**（可配置）自动兑换矩阵并补进第 1 格。
+2. 勾选站名右侧的「**元数据补仓**」，核对矩阵和速率，点「确认开启」。取消或关闭确认框不会扣款。
+3. 默认每塔每分钟最多补入 **600 个**矩阵。先给在途矩阵留位，仅补剩余缺口。库存及在途数量已达上限或没有可用元数据时暂停；有缺口且余额足够时恢复，不追扣。补仓暂停不影响使用现有矩阵生产。
 
-- 消耗当前账号的元数据余额；取消勾选立即停止。
+- **实际兑换会消耗账号元数据，不可撤销。** 确认框只列出游戏标记为禁止使用元数据且当前账号尚未解锁的成就。实际扣费后，当前存档将无法解锁这些成就；已经解锁的不会被收回。仅勾选、尚未扣费时不会新增限制。无法核对状态时会提示，不会把未知项列为未解锁。
+- 即使没设置任何材料、材料全满或产出倍率为 0，补仓仍会独立进行。取消勾选立即停止，重新开启不追扣停用期间的元数据。
 - 可与玩法 1 叠加在同一座塔：第 2 格起放材料并设供应，即形成「元数据 → 矩阵 → 黑雾材料」的全自动产线。
-- 多座塔同时勾选时，各自独立累积速率、共同消耗元数据余额，不会重复兑换。
-- 勾选状态只保存在当前会话：读档、重进游戏或切换存档后需要重新勾选；兑换走官方元数据接口，不额外写存档。
+- **所有已开启的塔都跟随全局设置的每塔上限，调速无需逐塔重新确认。** 调高上限可能增加所有已开启塔的元数据支出。各塔独立计时，共用账号余额。未授权的塔不会自动开启。
+- 只授权当前塔和第 1 格选定的矩阵。清空或更换矩阵、更改本地仓储模式、拆塔重建、读档或切档后需要重新确认。不增加自定义存档数据。
 
 > 小贴士：物流塔槽位的「选择物品」界面里，六种黑雾材料会**直接出现**（原版需要拾取解锁后才显示），可直接选为供应物品。
 
@@ -58,9 +67,9 @@
 速度均按**每分钟**计，只有三个公式：
 
 ```text
-每分钟算力（每种材料各一份） = U × Y
-消耗矩阵点数               = 材料种数 × 每分钟算力
-产出 1 个材料所需点数       = X × 该材料单价
+每格每分钟算力 = U × Y × 产出倍率
+满供时每分钟消耗矩阵数 ≈ 可接收下一批产物的槽数 × 每格每分钟算力 ÷ 矩阵单价
+产出 1 个材料所需点数 = X × 该材料单价（最低 1 点，增产另计）
 ```
 
 | 符号 | 含义 | 配置项 | 默认 |
@@ -79,27 +88,28 @@
 
 ### 增产剂加成
 
-第 1 格的**矩阵喷过增产剂**时，同样的矩阵会**多产出材料**，矩阵消耗不变——最高 +40%（增产等级 10）。
+第 1 格的**矩阵喷过增产剂**时，同样的矩阵可以多产出材料，最高 +40%（增产等级 10）。混合不同等级时，按这次实际扣走的各等级矩阵分别计算加成。判断空位时也计入增产。
 
 ### 其他规则
 
 - 材料槽位**全部满时不会扣矩阵**，避免浪费。
-- 单帧算力买不起 1 个材料时，零头会攒在该槽位，凑够 1 个再产出。
+- 默认开启「累积零头」。只扣完整颗矩阵，扣款前检查本批能否入库。未满一颗的进度和不足一件材料的余款仅在当前游戏会话内保留，重新读档会清空。断料时不预支，换矩阵重置进度，更换材料只重置该槽的余款。
+- 关闭累积后逐帧向下取整。单帧不足一颗矩阵时不扣，扣完后不足一件材料时可能只有消耗没有产出。
 - 消耗与产出都计入统计面板。
 
 ## 配置
 
 首次进游戏后生成 `BepInEx\config\TTenYX.DSP.DarkFogWorkshop.cfg`，**全部数值可改**。
 
-- 安装了 DSPCore 0.2.0+ 时：在游戏内「设置 → 模组设置 → 黑雾工坊」查看并修改全部 22 项（通用 / 科学矩阵算力 / 黑雾材料算力 / 界面 四组，每项带一行简短说明），点原版「应用」后立即生效。
+- 安装了 DSPCore 0.3.0+ 时：在游戏内「设置 → 模组设置 → 黑雾工坊」查看并修改全部 22 项（通用 / 科学矩阵算力 / 黑雾材料算力 / 界面 四组，每项带一行简短说明），点原版「应用」后立即生效。
 - 不用设置页或没有 DSPCore 时：直接修改 cfg，重启游戏生效；未安装 DSPCore 不影响玩法。
 
 | 常用配置项 | 默认 | 说明 |
 |---|---|---|
 | `MatrixPointPerMinute` | 7200 | 基础算力 `U`，控制整体快慢 |
 | `ExchangeFactor` | 1 | 兑换系数 `X` |
-| `OutputSlotLimit` | 6 | 参与产出的材料槽位上限（2–20） |
-| `MetadataMatrixPerMinute` | 600 | 元数据兑换速率（个/分钟） |
+| `OutputSlotLimit` | 6 | 最后参与兑换的格号（2–20）；默认第 2–6 格 |
+| `MetadataMatrixPerMinute` | 600 | 每座已开启塔的补仓上限（个/分钟） |
 | `VerboseLog` | false | 排查「不产出」时开启逐槽位日志 |
 
 配置文件中另有六种矩阵与六种材料各自的单价。
@@ -116,16 +126,18 @@
 
 - 兑换不额外耗电，速率还会乘「研究速度」；点满研究后单塔产量可以远超原版黑雾产线。
 - 元数据兑换可以直接把官方元数据余额转成矩阵，相当于绕过黑雾材料的获取门槛。
-- 想降低强度：调低 `MatrixPointPerMinute` / `ExchangeFactor` / `MetadataMatrixPerMinute`，或关掉元数据兑换开关。多人存档/平衡向玩法请先和同档玩家确认。
+- 想降低强度：调低 `MatrixPointPerMinute` 或 `MetadataMatrixPerMinute`，调高 `ExchangeFactor`，或关掉元数据补仓。多人存档或平衡向玩法请先和同档玩家确认。
 
 ## 安装
 
 1. 安装 **BepInEx 5**（x64）。
 2. 把 `DarkFogWorkshop.dll` 放进 `BepInEx\plugins\`。
 3. 启动游戏即可；用 r2modman / Thunderstore Mod Manager 安装则无需手动操作。
-4. （可选）安装 DSPCore 0.2.0+ 后，可在游戏内「设置 → 模组设置 → 黑雾工坊」查看和修改配置；不安装也能照常使用。
+4. （可选）安装 DSPCore 0.3.0+ 后，可在游戏内「设置 → 模组设置 → 黑雾工坊」查看和修改配置；不安装也能照常使用。
 
 ## 更新日志
+
+**1.1.8** — 每格独立算力与累积零头、元数据补仓、整批入库与在途预留、折角浮窗与未解锁成就提示；适配 DSPCore 0.3.0。
 
 **1.1.3** — 重写说明文档，重点改为玩法与使用方式；精简更新日志。
 
@@ -141,10 +153,14 @@
 
 **DarkFogWorkshop** turns a logistics station into a workshop that converts **science matrices** into **Dark Fog materials** automatically.
 
-**Play 1:** put a science matrix in **slot 1** and set it to **Local Demand**; put Dark Fog materials in **slots 2+**. Each material is produced independently (3 kinds = 3× output and 3× matrix consumption). Hover the **`?`** button in the station window for live per-minute rates.
+**Production:** put a science matrix in **slot 1** and set it to **Local Demand**. Select Dark Fog materials in **slots 2+**. Each eligible output slot gets its own budget. Hover **`?`** for setup, status and estimated rates under steady supply. Hold **Shift** for two independent price lists, not paired recipes. `OutputSlotLimit` is the last included slot number (default 6: slots 2–6).
 
-**Play 2:** set slot 1 to **Local Storage** and tick **元数据兑换科学矩阵** above slot 1 (600 items/min by default) to refill the matrix from your metadata balance.
+**Space:** incoming shipments reserve space in both input and output slots. Pending exports do not create space. A slot that cannot fit the next batch of whole items waits without using matrices. Other eligible slots continue. If even an empty slot is too small, increase its limit or choose a lower-value matrix. At default prices, one unproliferated Universe Matrix needs 60 spaces when producing Energy Shards alone.
 
-**Rates:** per-material credit per minute = `U × Y`; consumed matrix points = kinds × credit; 1 item costs `X × its point value`. `U` defaults to 7200 (`MatrixPointPerMinute`), `Y` follows the in-game **Research Speed** percentage, `X` is 1 (`ExchangeFactor`); all values are configurable in `BepInEx\config\TTenYX.DSP.DarkFogWorkshop.cfg`. With DSPCore 0.2.0+ installed, all 22 options are also available in the in-game **Settings → Mod Settings → Dark Fog Workshop** page and apply immediately when you click Apply.
+**Metadata refill:** set slot 1 to **Local Storage**, check **Metadata refill** and confirm. The global rate (default 600 matrices/min per station) applies to all enabled stations without asking again. Raising it can increase spending at every enabled station. Refill continues even without materials, with all outputs full, or at zero production speed. It pauses when stock and incoming shipments cover the limit or no metadata is available. Production can still use existing stock. Uncheck to stop immediately. There is no catch-up charge. Clearing or changing the matrix, leaving Local Storage, rebuilding the station or loading a save requires fresh authorization. No custom save data is added.
 
-Proliferated matrices in slot 1 yield more output (up to +40%) with the same matrix consumption. The mod does not rename stations, change power usage, or modify game prototype data.
+**Spending account metadata is irreversible.** The confirmation lists only achievements that are still locked and disallow metadata use. Spending prevents unlocking them in this save, but does not revoke unlocked achievements. Enabling refill without spending does not add restrictions. Unknown states are flagged, not counted as locked.
+
+**Rates:** per-slot points/min = `U × Y × SpeedMultiplier`. Item cost = `X × base points`, minimum 1. `U` defaults to 7200 (`MatrixPointPerMinute`), `Y` follows **Research Speed**, and `X` defaults to 1 (`ExchangeFactor`). By default, fractional matrix progress and paid slot credit carry over only within the current session. Reloading clears them. Empty inputs earn no credit. Turning accumulation off rounds down each tick and may waste input. Change settings in `BepInEx\config\TTenYX.DSP.DarkFogWorkshop.cfg`. With optional DSPCore 0.3.0+, all 22 options are also available in **Settings → Mod Settings → Dark Fog Workshop** and take effect on Apply.
+
+Proliferated matrices in slot 1 yield more output (up to +40%). Mixed batches use the actual levels consumed. The mod does not rename stations, change power usage, or modify game prototype data.

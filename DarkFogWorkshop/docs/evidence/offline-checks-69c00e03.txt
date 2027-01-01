@@ -1,0 +1,51 @@
+PASS 22 settings
+build=69c00e03
+PASS 15x: 4320 matrices charged and registered
+PASS 15x: 2160 fragments, 360 cores and matching statistics
+PASS default preview: two open slots, 288 in, 144 + 24 out
+PASS full slots charge nothing
+PASS no backfill after full slots
+PASS starvation freezes existing progress
+PASS no free credit on resupply
+PASS strict mode keeps neither matrix nor output fractions
+PASS changing output type clears paid slot credit
+PASS changing matrix clears all progress
+PASS three equal shares, no first-slot bias
+PASS one space does not consume a full high-speed batch
+PASS prepaid excess is delivered without double charging
+PASS per-frame output not clipped to 64 units
+PASS lowering price does not turn old time into a sudden batch
+PASS trickle supply retains sub-matrix time after exact last payment
+PASS extreme rates bounded before conversion to integer
+PASS default limit ignores slot 10
+PASS expanded output follows both configured and real length
+PASS level 4 yields 25% more, input inc retained
+PASS split_inc_level: all legal inputs up to 60 matrices
+PASS no retroactive, paused or duplicate-tick spending
+PASS independent refill: 600/min with no output, stopped tower idle
+PASS two towers: full output does not block refill; shared balance never overdrawn
+PASS both vanilla consumption records match deposits; achievement flag preserved
+PASS zero available metadata distinguished from disabled
+PASS direct matrix change revokes old grant
+PASS clear and reselect in one frame cannot restore permission
+PASS capacity clamp discards demand that did not fit
+PASS reused station with new storage is not authorized
+PASS removal detaches grant
+PASS detached station not charged
+PASS retired factory cannot keep a valid-looking local grant
+PASS session switch releases both towers
+PASS patched transport loop: real tech speed, ignores supply and collector
+PASS speed zero freezes production
+ordinary tower visits=1000000 elapsed_ms=7.27 allocated=0
+PASS ordinary towers: no per-station allocation, including first visit
+PASS storage requires opt-in
+PASS Chinese production summary matches approved preview
+PASS ordinary stock changes reuse hover text
+PASS Shift toggles distinct cached point list
+PASS fractional costs refresh without advancing time
+PASS refill independent of blocked production
+PASS empty input has zero current output
+PASS language change invalidates both caches
+PASS strict mode reports unpayable rates
+PASS empty station has setup help only
+SUMMARY PASS=48 FAIL=0

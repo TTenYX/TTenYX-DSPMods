@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>DarkFogWorkshop.Checks</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../DarkFogWorkshop.csproj" />
+    <Reference Include="Assembly-CSharp" HintPath="$(DspManaged)/Assembly-CSharp.dll" />
+    <Reference Include="UnityEngine" HintPath="$(DspManaged)/UnityEngine.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(DspManaged)/UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.UI" HintPath="$(DspManaged)/UnityEngine.UI.dll" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(DspManaged)/UnityEngine.UIModule.dll" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(DspManaged)/UnityEngine.TextRenderingModule.dll" />
+    <Reference Include="BepInEx" HintPath="$(BepInExCore)/BepInEx.dll" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCore)/0Harmony.dll" />
+    <Reference Include="Mono.Cecil" HintPath="$(BepInExCore)/Mono.Cecil.dll" />
+  </ItemGroup>
+</Project>
