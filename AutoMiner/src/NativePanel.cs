@@ -13,7 +13,7 @@ internal sealed partial class NativePanel : IDisposable
     private readonly HashSet<EVeinType> availableTypes;
     private readonly HashSet<EVeinType> selected;
     private readonly Action<int> start;
-    private readonly Action cancel, dense;
+    private readonly Action cancel, dense, grid;
     private readonly Action<PlanetData, DepositRow> navigate;
     private readonly Func<PlanetData, EVeinType, int, bool> isNavigating;
     private UIGame game;
@@ -21,6 +21,7 @@ internal sealed partial class NativePanel : IDisposable
     private int language;
     private Window main, settings;
     private PanelIntent intent;
+    private DepositDetailPreference detailPreference = new();
     private bool running, hasLocalPlanet;
     private static readonly HashSet<EVeinType> NoTypes = new();
 
@@ -73,19 +74,20 @@ internal sealed partial class NativePanel : IDisposable
     internal bool CaptureInput(bool allowed) => CapturingShortcut && settings.PollShortcut(allowed);
 
     internal NativePanel(HashSet<EVeinType> availableTypes, HashSet<EVeinType> selected, Action<int> start, Action cancel, Action dense,
-        Action<PlanetData, DepositRow> navigate, Func<PlanetData, EVeinType, int, bool> isNavigating)
+        Action<PlanetData, DepositRow> navigate, Func<PlanetData, EVeinType, int, bool> isNavigating, Action grid = null)
     {
         this.availableTypes = availableTypes;
         this.selected = selected;
         this.start = start;
         this.cancel = cancel;
         this.dense = dense;
+        this.grid = grid;
         this.navigate = navigate;
         this.isNavigating = isNavigating;
     }
 
-    internal void Refresh(UIGame ui, PlanetData planet, bool toggleRequested, bool ready, bool busy, bool replace,
-        string progress, bool solids, bool oil, bool collectors, DepositRow[] rows, CollectorCensus collection, int maxRows, bool singleBusy, bool denseBusy)
+    internal void Refresh(UIGame ui, PlanetData planet, bool toggleRequested, bool ready, PanelTask task, bool replace,
+        bool solids, bool oil, bool collectors, DepositRow[] rows, CollectorCensus collection, int maxRows, bool singleBusy, bool denseBusy)
     {
         // Only a real save/session change resets user intent. Native views,
         // pauses, and an unloaded local planet aren't close requests.
@@ -101,7 +103,7 @@ internal sealed partial class NativePanel : IDisposable
             language = lc;
         }
         hasLocalPlanet = planet != null;
-        running = busy;
+        running = task.Active;
         if (toggleRequested && (hasLocalPlanet || intent.Main))
         {
             var wasOpen = intent.Main;
@@ -110,16 +112,17 @@ internal sealed partial class NativePanel : IDisposable
         if (!intent.Main) return;
         try
         {
+            var isGas = planet?.type == EPlanetType.Gas;
             if (main == null)
             {
-                main = Window.Build(game, false, CloseAtCross, OpenSettings, start, cancel, TogglePin, dense);
+                main = Window.Build(game, false, CloseAtCross, OpenSettings, start, cancel, TogglePin, dense, grid, detailPreference, isGas);
                 main.SetEquipmentHook(EquipmentChanged);
                 main.RebuildFilters(MineralFilter.Catalog(LDB.veins?.dataArray, availableTypes), ToggleOre);
             }
-            var isGas = planet?.type == EPlanetType.Gas;
+            main.RefreshMainSize(isGas);
             main.PrepareResources(planet, isGas, collection, maxRows);
-            main.UpdateMain(planet?.displayName ?? L("无已加载的本地星球", "No loaded local planet"), hasLocalPlanet, ready, busy, replace,
-                progress, hasLocalPlanet && solids, hasLocalPlanet && oil, isGas, collectors,
+            main.UpdateMain(planet?.displayName ?? L("无已加载的本地星球", "No loaded local planet"), hasLocalPlanet, ready, task, replace,
+                hasLocalPlanet && solids, hasLocalPlanet && oil, isGas, collectors,
                 hasLocalPlanet ? availableTypes : NoTypes, hasLocalPlanet ? selected : NoTypes, singleBusy, denseBusy);
             if (!isGas) main.UpdateDeposits(planet, rows, selected, maxRows, navigate, isNavigating);
             main.RefreshPin(intent.Pinned);
@@ -235,7 +238,7 @@ internal sealed partial class NativePanel : IDisposable
 
     private sealed partial class Window : ManualBehaviour
     {
-        private const float MainWidth = BatchPanelLayout.StandardWidth, SettingsWidth = BatchPanelLayout.SettingsWidth;
+        private const float SettingsWidth = BatchPanelLayout.SettingsWidth;
         private const float Left = BatchPanelLayout.Side, Top = BatchPanelLayout.Header;
         private const float IconSize = BatchPanelLayout.IconSize;
         private static readonly Color Ink = new(1f, 1f, 1f, 0.88f);
@@ -245,18 +248,30 @@ internal sealed partial class NativePanel : IDisposable
         private static readonly Color FullCoverageInk = new Color32(140, 225, 150, 255);
         private static readonly Color OverlapInk = new Color32(255, 177, 103, 255);
         private static readonly Color ReuseInk = new Color32(126, 196, 255, 255);
+        private static readonly Color ProgressInk = new Color32(123, 217, 231, 255);
         private UIGame game;
         private Font font;
-        private RectTransform root, frame, body, filters;
+        private RectTransform root, frame, body, filters, equipmentBar;
         private Text planet, mode, selection, status, batchCaption, denseCaption;
-        private UIButton denseButton;
+        private Text coverage, stopCaption, detailToggleCaption;
+        private UIButton detailToggle;
+        private DetailChevron detailChevron;
+        private DepositDetailPreference detailsPreference;
+        private RectTransform progressTrack, progressFill;
+        private int selectedCount = -1, availableCount = -1;
+        private bool lastFullRate;
+        private UIButton denseButton, gridButton;
         private UIButton autoSupplyButton;
         private Text autoSupplyCaption;
         private Image denseIcon;
         private ShortcutRecorder recorder;
         internal bool Recording => recorder?.Active == true;
         internal bool PollShortcut(bool allowed) => recorder.Poll(allowed);
-        protected override void _OnClose() => recorder?.Cancel();
+        protected override void _OnClose()
+        {
+            recorder?.Cancel();
+            if (detailToggle != null) detailToggle.CloseTip();
+        }
         private UIButton all, cancel, pin, batchButton;
         private readonly List<(EVeinType Type, UIButton Button, Image Icon)> ore = new();
         private readonly List<(UIButton Button, Image Icon)> equipmentTiles = new();
@@ -265,7 +280,7 @@ internal sealed partial class NativePanel : IDisposable
         private Action<int> onEquipment;
         private readonly HashSet<EVeinType> listSelection = new();
         private readonly DepositListView depositList = new();
-        private readonly (UIButton button, Text caption)[] depositSorts = new (UIButton, Text)[3];
+        private readonly (UIButton button, Text caption)[] depositSorts = new (UIButton, Text)[(int)DepositSort.Equivalent];
         private UIButton foldAll;
         private Text foldAllCaption;
         private bool depositListDirty;
@@ -273,12 +288,14 @@ internal sealed partial class NativePanel : IDisposable
         private readonly List<DepositTile> depositTiles = new();
         private DepositRow[] lastDeposits;
         private PlanetData listPlanet;
+        private (EVeinType Type, int Group) selectedDeposit;
+        private bool hasSelectedDeposit, selectionDirty;
         private RectTransform depositSection, depositHeader, depositViewport, depositContent, depositTrack;
         private ScrollRect depositScroll;
         private Scrollbar depositBar;
         private Text depositEmpty;
         private int firstRow = -1;
-        private float depositRowWidth;
+        private float depositRowWidth, listWidth = BatchPanelLayout.FooterWidth, footerStatusWidth = BatchPanelLayout.FooterStatusWidth;
         private Action<PlanetData, DepositRow> rowNavigate;
         private Func<PlanetData, EVeinType, int, bool> rowActive;
 
@@ -306,8 +323,8 @@ internal sealed partial class NativePanel : IDisposable
             internal SummaryRowButton SummaryHit;
             internal Image Icon;
             internal Image Background;
-            internal RectTransform SummaryEdges;
-            internal Text Name, Ordinal, Total, Covered, Bindings, Reuse, FoldCaption, Rate;
+            internal RectTransform SummaryEdges, SelectedEdge;
+            internal Text Name, Ordinal, Total, Covered, Missing, Bindings, Reuse, FoldCaption, Rate;
             internal MachineBadge Small, Large, Oil;
             internal UIButton Navigate, Fold;
             internal DepositListView.Entry Item;
@@ -319,10 +336,14 @@ internal sealed partial class NativePanel : IDisposable
             internal Text Count;
         }
 
-        private float width, inner;
+        private float width, inner, screenWidth, screenHeight, expandedWidth, layoutWidth = -1f;
+        private bool wide, needsPositionClamp;
+        internal bool Wide => wide;
+        internal float ScreenWidth => screenWidth;
         internal string Size => $"root={root.rect.size}, skin={frame.rect.size}, contentWidth={inner:0}";
 
-        internal static Window Build(UIGame game, bool config, Action close, Action gear, Action<int> start, Action stop, Action togglePin = null, Action dense = null)
+        internal static Window Build(UIGame game, bool config, Action close, Action gear, Action<int> start, Action stop,
+            Action togglePin = null, Action dense = null, Action grid = null, DepositDetailPreference detailsPreference = null, bool isGas = false)
         {
             if (close == null) throw new ArgumentNullException(nameof(close));
             var source = game.inserterWindow;
@@ -349,9 +370,10 @@ internal sealed partial class NativePanel : IDisposable
                 }
                 var window = clone.AddComponent<Window>();
                 window.game = game;
-                window.BuildShell(parent, config, gear, togglePin, close);
+                window.detailsPreference = detailsPreference;
+                window.BuildShell(parent, config, gear, togglePin, close, isGas);
                 if (config) window.BuildSettings();
-                else window.BuildMain(start, stop, dense);
+                else window.BuildMain(start, stop, dense, grid, isGas);
                 window._Create();
                 window._Init(game.gameData);
                 return window;
@@ -364,7 +386,7 @@ internal sealed partial class NativePanel : IDisposable
             finally { Object.Destroy(stage); }
         }
 
-        private void BuildShell(RectTransform parent, bool config, Action gear, Action togglePin, Action close)
+        private void BuildShell(RectTransform parent, bool config, Action gear, Action togglePin, Action close, bool isGas)
         {
             root = (RectTransform)transform;
             frame = root.Find("panel-bg") as RectTransform ?? throw new InvalidOperationException("Missing native panel-bg.");
@@ -377,7 +399,11 @@ internal sealed partial class NativePanel : IDisposable
             drag.dragTrans = drag.refTrans = root;
             // Keep the original frame and drag area with the same clamping
             // as PlanetFinder. Set the native close button explicitly for each window.
-            width = config ? SettingsWidth : MainWidth;
+            screenWidth = parent.rect.width;
+            screenHeight = parent.rect.height;
+            expandedWidth = BatchPanelLayout.WidthForScreen(screenWidth, screenHeight);
+            width = config ? SettingsWidth : MainWidth(isGas);
+            wide = !config && !isGas && BatchPanelLayout.HasRightPane(width);
             inner = width - 2 * Left;
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
             root.pivot = new Vector2(0.5f, 0.5f);
@@ -459,10 +485,33 @@ internal sealed partial class NativePanel : IDisposable
             transform.SetAsLastSibling();
         }
 
-        private void BuildMain(Action<int> start, Action stop, Action dense)
+        private void BuildMain(Action<int> start, Action stop, Action dense, Action grid, bool isGas)
         {
+            var toolbarListWidth = BatchPanelLayout.ListWidthFor(isGas);
             planet = Label(body, "", 16, Ink, 0, 0, inner, 24);
-            var row = Box(body, "equipment-toolbar", 0, BatchPanelLayout.EquipmentTop, inner, BatchPanelLayout.EquipmentHeight);
+            planet.resizeTextForBestFit = true;
+            planet.resizeTextMinSize = 12;
+            planet.resizeTextMaxSize = 16;
+            // A renamed planet can be much longer than the title row; do not let it spill onto the controls.
+            planet.verticalOverflow = VerticalWrapMode.Truncate;
+            planet.horizontalOverflow = HorizontalWrapMode.Wrap;
+            detailToggle = ButtonAt(body, "", BatchPanelLayout.DetailsToggleX, 0,
+                BatchPanelLayout.DetailsToggleWidth, BatchPanelLayout.DetailsToggleHeight, ToggleDetails);
+            detailToggle.name = "deposit-details-toggle";
+            detailToggleCaption = detailToggle.transform.Find("Text")?.GetComponent<Text>() ?? detailToggle.GetComponentInChildren<Text>(true);
+            Place(detailToggleCaption.rectTransform, 3, 0, BatchPanelLayout.DetailsToggleWidth - 25f, BatchPanelLayout.DetailsToggleHeight);
+            detailToggleCaption.fontSize = 13;
+            detailToggleCaption.resizeTextForBestFit = true;
+            detailToggleCaption.resizeTextMinSize = 10;
+            detailToggleCaption.resizeTextMaxSize = 13;
+            detailToggleCaption.verticalOverflow = VerticalWrapMode.Overflow;
+            detailChevron = Box((RectTransform)detailToggle.transform, "chevron", BatchPanelLayout.DetailsToggleWidth - 21, 7, 10, 10)
+                .gameObject.AddComponent<DetailChevron>();
+            detailChevron.color = ProgressInk;
+            detailChevron.raycastTarget = false;
+            detailToggle.tips.delay = 0.35f;
+            detailToggle.tips.corner = 3;
+            var row = equipmentBar = Box(body, "equipment-toolbar", 0, BatchPanelLayout.EquipmentTop, inner, BatchPanelLayout.EquipmentHeight);
             Paint(row, ListInk, true);
             var names = new[] { L("大型采矿机", "Advanced Mining Machine"), L("原油萃取站", "Oil Extractor"), L("轨道采集器", "Orbital Collector") };
             var shortNames = new[] { L("矿机", "AM"), L("油站", "OE"), L("采集", "OC") };
@@ -495,8 +544,13 @@ internal sealed partial class NativePanel : IDisposable
             denseCaption = denseButton.transform.Find("Text")?.GetComponent<Text>() ?? denseButton.transform.Find("text")?.GetComponent<Text>();
             denseButton.tips.tipTitle = L("密铺当前采矿机", "Dense-place miners");
             denseButton.tips.tipText = L("在机甲最近的固体矿簇补铺小矿机，无需手持，不拆旧。运行中只能点击「取消密铺」取消。", "Fill gaps at the nearest solid deposit without holding or dismantling miners. To stop, click Cancel dense placement.");
+            gridButton = ButtonAt(row, L("补齐电网", "Complete grid"), BatchPanelLayout.GridButtonLeft, tileTop,
+                BatchPanelLayout.GridButtonWidth, IconSize, () => grid?.Invoke());
+            gridButton.tips.tipTitle = L("补齐电网", "Complete grid");
+            gridButton.tips.tipText = L("给全星旧矿簇与手动铺的矿机补电，并把当前星球所有现存独立电网并成一张。先只读预估、确认后施工。",
+                "Cover old or hand-built miners across the planet and merge every existing grid on it. Runs a read-only estimate first and waits for confirmation.");
             autoSupplyButton = ButtonAt(row, L("自动前往待建造矿机：关", "Go to unfinished miners: off"),
-                inner - BatchPanelLayout.AutoSupplyWidth - BatchPanelLayout.AutoSupplyRightGap, tileTop,
+                BatchPanelLayout.AutoSupplyX(toolbarListWidth), tileTop,
                 BatchPanelLayout.AutoSupplyWidth, IconSize,
                 () => AutoMinerPlugin.AutoSupplyEntry.Value = !AutoMinerPlugin.AutoSupplyEnabled, pointerOnly: true);
             autoSupplyCaption = autoSupplyButton.transform.Find("Text")?.GetComponent<Text>() ??
@@ -516,11 +570,122 @@ internal sealed partial class NativePanel : IDisposable
                 "Walks the mecha to unfinished mining prebuilds, white or green, topping the required item up from the mecha, storage, assembler products, belts and planet stations so construction drones can finish them. Never instant-builds; white ghosts do not count as placed miners.");
             filters = Box(body, "resource-toolbar", 0, BatchPanelLayout.ToolbarTop, inner, 30);
             all = ButtonAt(filters, "ALL", 0, 0, BatchPanelLayout.AllWidth, IconSize, () => Toggle?.Invoke(EVeinType.None));
-            selection = Label(body, "", 13, Hint, 0, 0, inner, 19);
+            selection = Label(body, "", 13, Hint, 0, 0, BatchPanelLayout.FilterSelectionWidth, 19);
+            coverage = Label(body, "", 13, ProgressInk, BatchPanelLayout.CoverageSummaryLeft, 0,
+                BatchPanelLayout.CoverageSummaryWidth(toolbarListWidth), 19, TextAnchor.MiddleRight);
+            coverage.resizeTextForBestFit = true;
+            coverage.resizeTextMinSize = 10;
+            coverage.resizeTextMaxSize = 13;
+            coverage.verticalOverflow = VerticalWrapMode.Overflow;
             BuildDepositList();
-            mode = Label(body, "", 13, Hint, 0, 0, inner, 22);
-            status = Label(body, "", 13, Ink, 0, 0, inner - 120, 42, TextAnchor.UpperLeft);
-            cancel = ButtonAt(body, L("停止批量", "Stop batch"), inner - 110, 0, 110, 24, stop);
+            mode = Label(body, "", 13, Hint, 0, 0, BatchPanelLayout.FooterWidth, 20);
+            mode.resizeTextForBestFit = true;
+            mode.resizeTextMinSize = 10;
+            mode.resizeTextMaxSize = 13;
+            mode.verticalOverflow = VerticalWrapMode.Overflow;
+            const float stopWidth = BatchPanelLayout.StopWidth;
+            var statusWidth = BatchPanelLayout.FooterStatusWidth;
+            status = Label(body, "", 13, Ink, 0, 0, statusWidth, BatchPanelLayout.StatusHeight, TextAnchor.UpperLeft);
+            status.resizeTextForBestFit = true;
+            status.resizeTextMinSize = 10;
+            status.resizeTextMaxSize = 13;
+            cancel = ButtonAt(body, L("停止批量", "Stop batch"), BatchPanelLayout.FooterStopX, 0, stopWidth, 24, stop);
+            stopCaption = cancel.transform.Find("Text")?.GetComponent<Text>() ?? cancel.GetComponentInChildren<Text>(true);
+            progressTrack = Box(body, "task-progress", 0, 0, statusWidth, BatchPanelLayout.ProgressHeight);
+            Paint(progressTrack, new Color(0, 0, 0, 0.45f));
+            progressFill = Box(progressTrack, "completed", 0, 0, 0, BatchPanelLayout.ProgressHeight);
+            Paint(progressFill, ProgressInk);
+        }
+
+        private float MainWidth(bool isGas) => isGas ? BatchPanelLayout.GasWidth :
+            detailsPreference?.Expanded == true ? expandedWidth : BatchPanelLayout.StandardWidth;
+
+        internal void RefreshMainSize(bool isGas)
+        {
+            var parent = (RectTransform)root.parent;
+            var sw = parent.rect.width;
+            var sh = parent.rect.height;
+            var pageChanged = showingGas != isGas;
+            var canvasChanged = screenWidth != sw || screenHeight != sh;
+            screenWidth = sw;
+            screenHeight = sh;
+            expandedWidth = BatchPanelLayout.WidthForScreen(sw, sh, ore.Count);
+            var next = MainWidth(isGas);
+            wide = !isGas && BatchPanelLayout.HasRightPane(next);
+            if (width != next || pageChanged)
+            {
+                width = next;
+                inner = width - 2f * Left;
+                var filtersLayout = new BatchPanelLayout(width, ore.Count, screenHeight: sh);
+                LayoutOreFilters(filtersLayout, !isGas);
+                SetWidth(body, inner);
+                SetWidth(equipmentBar, inner);
+                if (pageChanged)
+                {
+                    var toolbarListWidth = BatchPanelLayout.ListWidthFor(isGas);
+                    var supply = (RectTransform)autoSupplyButton.transform;
+                    supply.anchoredPosition = new Vector2(BatchPanelLayout.AutoSupplyX(toolbarListWidth), supply.anchoredPosition.y);
+                    SetWidth(coverage.rectTransform, BatchPanelLayout.CoverageSummaryWidth(toolbarListWidth));
+                }
+                layoutWidth = -1f;
+            }
+            needsPositionClamp |= canvasChanged;
+            RefreshDetailsToggle(isGas);
+        }
+
+        private void ToggleDetails()
+        {
+            if (!active || showingGas || detailsPreference == null || !BatchPanelLayout.HasRightPane(expandedWidth)) return;
+            detailsPreference.SetExpanded(!detailsPreference.Expanded);
+            // The next Refresh moves only owned rectangles; no selection, scroll, or window teardown.
+        }
+
+        private void RefreshDetailsToggle(bool isGas)
+        {
+            var available = BatchPanelLayout.HasRightPane(expandedWidth);
+            if (isGas && detailToggle.gameObject.activeSelf) detailToggle.CloseTip();
+            SetVisible(detailToggle, !isGas);
+            State(detailToggle, available);
+            SetWidth(planet.rectTransform, isGas ? inner : BatchPanelLayout.DetailsToggleX - 12f);
+            var caption = wide ? L("收起详情", "Hide details") : L("展开详情", "Show details");
+            TextIs(detailToggleCaption, caption);
+            detailChevron.SetDirection(wide);
+            var help = available ? "" : L("界面空间不足。可降低界面缩放后再展开。", "Not enough UI space. Reduce the UI scale to show details.");
+            if (detailToggle.tips.tipTitle != caption || detailToggle.tips.tipText != help)
+            {
+                detailToggle.tips.tipTitle = caption;
+                detailToggle.tips.tipText = help;
+                detailToggle.UpdateTip();
+            }
+        }
+
+        private sealed class DetailChevron : MaskableGraphic
+        {
+            private bool left;
+            internal void SetDirection(bool pointLeft)
+            {
+                if (left == pointLeft) return;
+                left = pointLeft;
+                SetVerticesDirty();
+            }
+
+            protected override void OnPopulateMesh(VertexHelper vertices)
+            {
+                vertices.Clear();
+                var rect = rectTransform.rect;
+                var tail = left ? rect.xMax : rect.xMin + 2f;
+                var tip = left ? rect.xMin + 2f : rect.xMax;
+                vertices.AddVert(new Vector3(tail, rect.yMin + 1f), color, Vector2.zero);
+                vertices.AddVert(new Vector3(tail, rect.yMax - 1f), color, Vector2.zero);
+                vertices.AddVert(new Vector3(tip, rect.center.y), color, Vector2.zero);
+                if (left) vertices.AddTriangle(0, 2, 1);
+                else vertices.AddTriangle(0, 1, 2);
+            }
+        }
+
+        private static void SetWidth(RectTransform rect, float value)
+        {
+            if (rect.sizeDelta.x != value) rect.sizeDelta = new Vector2(value, rect.sizeDelta.y);
         }
 
         private void SelectEquipment(int index)
@@ -542,7 +707,7 @@ internal sealed partial class NativePanel : IDisposable
             Toggle = toggle;
             foreach (var tile in ore) { tile.Button.gameObject.SetActive(false); Object.Destroy(tile.Button.gameObject); }
             ore.Clear();
-            var grid = new BatchPanelLayout(width, types.Count);
+            var grid = new BatchPanelLayout(width, types.Count, screenHeight: screenHeight);
             foreach (var type in types)
             {
                 var index = ore.Count;
@@ -559,17 +724,28 @@ internal sealed partial class NativePanel : IDisposable
                 tile.tips.tipTitle = name;
                 ore.Add((type, tile, image));
             }
-            filters.gameObject.SetActive(grid.FilterHeight > 0);
-            filters.sizeDelta = new Vector2(grid.InnerWidth, grid.FilterHeight);
-            selection.gameObject.SetActive(grid.FilterHeight > 0);
-            Move(selection, BatchPanelLayout.ToolbarTop + grid.FilterHeight - 20);
+            LayoutOreFilters(grid, !showingGas);
             lastDeposits = null;
             layoutRows = 0; // A rebuilt filter grid may change the fixed area above the viewport.
         }
 
-        internal void UpdateMain(string planetName, bool hasTarget, bool ready, bool busy, bool replace, string progress,
+        private void LayoutOreFilters(BatchPanelLayout grid, bool visible)
+        {
+            for (var i = 0; i < ore.Count; ++i)
+                ((RectTransform)ore[i].Button.transform).anchoredPosition = new Vector2(grid.IconX(i), -grid.IconY(i));
+            SetVisible(filters, visible && grid.FilterHeight > 0);
+            SetVisible(selection, visible && grid.FilterHeight > 0);
+            SetVisible(coverage, visible && grid.FilterHeight > 0);
+            filters.sizeDelta = new Vector2(grid.InnerWidth, grid.FilterHeight);
+            Move(selection, BatchPanelLayout.ToolbarTop + grid.FilterHeight - 20);
+            Move(coverage, BatchPanelLayout.ToolbarTop + grid.FilterHeight - 20);
+        }
+
+        internal void UpdateMain(string planetName, bool hasTarget, bool ready, PanelTask task, bool replace,
             bool solids, bool oil, bool isGas, bool collectors, HashSet<EVeinType> availableTypes, HashSet<EVeinType> selected, bool singleBusy, bool denseBusy)
         {
+            var busy = task.Active;
+            var progress = task.Status.At(Localization.CurrentLanguageLCID);
             equipmentMask = isGas ? (collectors ? 4 : 0) : (solids ? 1 : 0) | (oil ? 2 : 0);
             selectedEquipment = BatchPanelLayout.KeepOrChooseEquipment(selectedEquipment, equipmentMask);
             for (var i = 0; i < equipmentTiles.Count; ++i)
@@ -586,11 +762,14 @@ internal sealed partial class NativePanel : IDisposable
             State(autoSupplyButton, true, AutoMinerPlugin.AutoSupplyEnabled);
             if (autoSupplyCaption != null)
                 TextIs(autoSupplyCaption, AutoMinerPlugin.AutoSupplyEnabled ? L("自动前往待建造矿机：开", "Go to unfinished miners: on") : L("自动前往待建造矿机：关", "Go to unfinished miners: off"));
-            if (!isGas) TextIs(mode, selectedEquipment == 0 && AutoMinerPlugin.ReuseLargeEnabled
-                ? L("双机寻优 · 可能重排孤立单台，须确认", "Pair search · isolated single miners may be replaced after confirmation")
-                : replace
-                    ? L("重铺 · 须确认拆除符合条件的旧设备", "Replace · eligible equipment may be dismantled after confirmation")
-                    : L("补铺 · 保留已有设备", "Fill gaps · keep existing equipment"));
+            if (!isGas)
+            {
+                var pair = selectedEquipment == 0 && AutoMinerPlugin.ReuseLargeEnabled;
+                var strategy = pair ? L("双机寻优 · 可能重排孤立单台，须确认", "Pair search · isolated single miners may be replaced after confirmation")
+                    : replace ? L("重铺 · 须确认拆除符合条件的旧设备", "Replace · eligible equipment may be dismantled after confirmation")
+                    : L("补铺 · 保留已有设备", "Fill gaps · keep existing equipment");
+                TextIs(mode, task.Grid ? task.Heading.At(Localization.CurrentLanguageLCID) : strategy);
+            }
             TextIs(status, !hasTarget ? L("等待本地星球加载。", "Waiting for the local planet to load.") : !ready
                 ? L("退出全屏界面后可批量铺设。", "Close the fullscreen interface to use batch placement.")
                 : !string.IsNullOrEmpty(progress) ? progress : equipmentMask == 0
@@ -600,7 +779,12 @@ internal sealed partial class NativePanel : IDisposable
             if (isGas) UpdateGasFilters();
             else
             {
-                TextIs(selection, L($"矿物种类已选择　{selected.Count}/{availableTypes.Count}", $"Mineral types selected: {selected.Count}/{availableTypes.Count}"));
+                if (selectedCount != selected.Count || availableCount != availableTypes.Count)
+                {
+                    selectedCount = selected.Count;
+                    availableCount = availableTypes.Count;
+                    TextIs(selection, L($"矿物种类已选择　{selectedCount}/{availableCount}", $"Mineral types selected: {selectedCount}/{availableCount}"));
+                }
                 State(all, !busy && availableTypes.Count > 0, availableTypes.Count > 0 && selected.Count == availableTypes.Count);
                 foreach (var tile in ore)
                 {
@@ -619,18 +803,29 @@ internal sealed partial class NativePanel : IDisposable
             State(denseButton, canDense, denseBusy);
             if (denseCaption != null) TextIs(denseCaption, denseBusy ? L("取消密铺", "Cancel dense placement") : L("密铺当前采矿机", "Dense-place miners"));
             if (denseBusy && ready) TextIs(status, L("正在搜索最近矿簇的密铺位置…", "Planning dense placement at the nearest deposit…"));
+            SetVisible(gridButton, !isGas);
+            State(gridButton, !isGas && ready && !busy && !singleBusy, false);
             State(batchButton, ready && !busy && !singleBusy && BatchPanelLayout.EquipmentAvailable(equipmentMask, selectedEquipment) &&
                 BatchPanelLayout.EquipmentHasTargets(selectedEquipment, solidSelected, oilSelected));
-            cancel.gameObject.SetActive(busy);
+            SetVisible(cancel, busy);
+            SetWidth(status.rectTransform, busy ? footerStatusWidth : listWidth);
+            if (busy && stopCaption != null) TextIs(stopCaption, task.Grid ? L("停止补电", "Stop grid") : L("停止批量", "Stop batch"));
+            SetVisible(progressTrack, task.HasProgress);
+            if (task.HasProgress)
+            {
+                var filled = new Vector2(progressTrack.sizeDelta.x * task.Fraction, BatchPanelLayout.ProgressHeight);
+                if (progressFill.sizeDelta != filled) progressFill.sizeDelta = filled;
+            }
         }
 
         private void BuildDepositList()
         {
             const float header = BatchPanelLayout.DepositHeaderHeight;
-            depositSection = Box(body, "deposit-list", 0, 0, inner, 0);
+            const float tableWidth = BatchPanelLayout.TableWidth;
+            depositSection = Box(body, "deposit-list", 0, 0, tableWidth, 0);
             Paint(depositSection, new Color(0f, 0f, 0f, 0.48f));
-            depositRowWidth = inner - BatchPanelLayout.DepositScrollbarSpace;
-            depositHeader = Box(depositSection, "ore-header", 0, 0, inner, header);
+            depositRowWidth = tableWidth - BatchPanelLayout.DepositScrollbarSpace;
+            depositHeader = Box(depositSection, "ore-header", 0, 0, tableWidth, header);
             Label(depositHeader, L("矿簇", "Deposit"), 13, Hint, 8, 0, 44, header);
             foldAll = NativeCompactButton(depositHeader, 60, 3, 80, BatchPanelLayout.DepositFoldHeight, L("全部折叠", "Collapse all"), () =>
             {
@@ -639,6 +834,7 @@ internal sealed partial class NativePanel : IDisposable
             }, out foldAllCaption);
             AddColumn(L("矿脉数量", "Nodes"), BatchPanelLayout.DepositTotalStart, BatchPanelLayout.DepositTotalSortX, DepositSort.Total);
             AddColumn(L("已覆盖矿脉数", "Covered veins"), BatchPanelLayout.DepositCoveredStart, BatchPanelLayout.DepositCoveredSortX, DepositSort.Covered);
+            AddColumn(L("未覆盖", "Missing"), BatchPanelLayout.DepositMissingStart, BatchPanelLayout.DepositMissingSortX, DepositSort.Missing);
             AddColumn(L("等效开采矿脉数", "Effective mined veins"), BatchPanelLayout.DepositEquivalentStart, BatchPanelLayout.DepositEquivalentSortX, DepositSort.Equivalent);
             // Derived value (effective - covered), so it follows the effective sort instead of adding its own.
             SingleLineHeading(L("复用矿脉数", "Reused veins"), BatchPanelLayout.DepositReuseStart, BatchPanelLayout.DepositReuseWidth, TextAnchor.MiddleRight);
@@ -651,6 +847,7 @@ internal sealed partial class NativePanel : IDisposable
                 var slot = Box(depositHeader, "deposit-header-label", start, 0, textWidth, header);
                 var heading = Label(slot, title, size, Hint, 0, 0, textWidth, header, alignment);
                 heading.horizontalOverflow = HorizontalWrapMode.Overflow;
+                heading.verticalOverflow = VerticalWrapMode.Overflow;
                 while (heading.fontSize > 8 && heading.preferredWidth > textWidth) --heading.fontSize;
                 if (heading.preferredWidth > textWidth)
                     slot.gameObject.AddComponent<RectMask2D>(); // Bound unusually wide replacement fonts without wrapping.
@@ -669,7 +866,7 @@ internal sealed partial class NativePanel : IDisposable
                 depositSorts[(int)key - 1] = (button, caption);
             }
 
-            var scrollRoot = Box(depositSection, "scroll", 0, header, inner, 0);
+            var scrollRoot = Box(depositSection, "scroll", 0, header, tableWidth, 0);
             depositScroll = scrollRoot.gameObject.AddComponent<ScrollRect>();
             depositScroll.horizontal = false;
             depositScroll.vertical = true;
@@ -685,7 +882,7 @@ internal sealed partial class NativePanel : IDisposable
             depositRowsRoot = Box(depositContent, "ore-rows", 0, 0, depositRowWidth, 0);
             BuildGasList();
 
-            depositTrack = Box(scrollRoot, "scrollbar", inner - 11, 0, 9, 0);
+            depositTrack = Box(scrollRoot, "scrollbar", tableWidth - 11, 0, 9, 0);
             Paint(depositTrack, new Color(0, 0, 0, 0.55f), true);
             var sliding = Box(depositTrack, "sliding", 0, 0, 0, 0);
             sliding.anchorMin = Vector2.zero;
@@ -711,10 +908,10 @@ internal sealed partial class NativePanel : IDisposable
             rowActive = isNavigating;
             var differentPlanet = listPlanet != local;
             var resetScroll = differentPlanet || !listSelection.SetEquals(types);
-            var grid = new BatchPanelLayout(width, ore.Count, maxRows, (root.parent as RectTransform)?.rect.height ?? 0);
-            var layoutChanged = layoutRows != grid.DepositViewportRows || layoutTop != grid.DepositTop;
-            if (layoutChanged) ApplyDepositLayout(grid);
-            if (resetScroll || depositListDirty || !ReferenceEquals(rows, lastDeposits) || layoutChanged)
+            var grid = new BatchPanelLayout(width, ore.Count, maxRows, screenHeight);
+            var rowsChanged = layoutRows != grid.DepositViewportRows;
+            if (NeedsDepositLayout(grid)) ApplyDepositLayout(grid);
+            if (resetScroll || depositListDirty || !ReferenceEquals(rows, lastDeposits) || rowsChanged)
             {
                 if (differentPlanet) depositList.ResetGroups();
                 listPlanet = local;
@@ -723,7 +920,11 @@ internal sealed partial class NativePanel : IDisposable
                 listSelection.Clear();
                 if (local != null) listSelection.UnionWith(types);
                 depositList.Rebuild(rows, listSelection);
+                EnsureDepositSelection(rows);
                 var count = depositList.Entries.Count;
+                TextIs(coverage, count == 0 ? "" : L(
+                    $"已建覆盖 {depositList.Covered}/{depositList.Nodes}　·　未覆盖 {depositList.Nodes - depositList.Covered} 点，涉及 {depositList.IncompleteGroups} 簇",
+                    $"Built coverage {depositList.Covered}/{depositList.Nodes} · Missing {depositList.Nodes - depositList.Covered} veins in {depositList.IncompleteGroups} deposits"));
                 State(foldAll, count > 0);
                 TextIs(foldAllCaption, depositList.AllCollapsed ? L("全部展开", "Expand all") : L("全部折叠", "Collapse all"));
                 for (var i = 0; i < depositSorts.Length; ++i)
@@ -743,37 +944,55 @@ internal sealed partial class NativePanel : IDisposable
                 TextIs(depositEmpty, local == null ? L("等待读取本地矿簇", "Waiting for local deposits") : types.Count == 0 && rows.Length > 0
                     ? L("在上方选择矿物种类", "Choose mineral types above") : L("没有匹配的矿簇", "No matching deposits"));
             }
+            var fullRate = AutoMinerPlugin.FullRateEnabled;
+            if (lastFullRate != fullRate) { lastFullRate = fullRate; firstRow = -1; mapSignature = 0; }
             BindDepositTiles();
+            UpdateDepositMap();
         }
+
+        private bool NeedsDepositLayout(BatchPanelLayout grid) =>
+            needsPositionClamp || layoutWidth != width || layoutRows != grid.DepositViewportRows || layoutTop != grid.DepositTop;
 
         private void ApplyDepositLayout(BatchPanelLayout grid)
         {
-            // As in PF, only configured capacity (or available canvas height) resizes the window.
+            needsPositionClamp = false;
+            layoutWidth = width;
             layoutRows = grid.DepositViewportRows;
             layoutTop = grid.DepositTop;
+            listWidth = grid.ListWidth;
+            footerStatusWidth = grid.StatusWidth;
+            depositRowWidth = listWidth - BatchPanelLayout.DepositScrollbarSpace;
             Move(depositSection, grid.DepositTop);
-            depositSection.sizeDelta = new Vector2(inner, BatchPanelLayout.DepositHeaderHeight + grid.DepositViewportHeight);
-            ((RectTransform)depositScroll.transform).sizeDelta = new Vector2(inner, grid.DepositViewportHeight);
+            depositSection.sizeDelta = new Vector2(listWidth, grid.WorkAreaHeight);
+            ((RectTransform)depositScroll.transform).sizeDelta = new Vector2(listWidth, grid.DepositViewportHeight);
             depositViewport.sizeDelta = new Vector2(depositRowWidth, grid.DepositViewportHeight);
-            depositTrack.sizeDelta = new Vector2(9, grid.DepositViewportHeight);
-            Move(mode, grid.SummaryTop);
-            Move(status, grid.SummaryTop + 26);
-            Move(cancel, grid.SummaryTop + 26);
+            SetWidth(depositContent, depositRowWidth);
+            SetWidth(depositEmpty.rectTransform, depositRowWidth - 16f);
+            Place(depositTrack, listWidth - 11f, 0, 9, grid.DepositViewportHeight);
+            ApplyDepositMapLayout(grid);
+            Place(mode.rectTransform, 0, grid.SummaryTop, listWidth, 20);
+            Place(status.rectTransform, 0, grid.SummaryTop + BatchPanelLayout.StatusTop,
+                cancel.gameObject.activeSelf ? footerStatusWidth : listWidth, BatchPanelLayout.StatusHeight);
+            Place((RectTransform)cancel.transform, grid.StopX, grid.SummaryTop + BatchPanelLayout.StatusTop, BatchPanelLayout.StopWidth, 24);
+            var fraction = progressTrack.sizeDelta.x > 0f ? progressFill.sizeDelta.x / progressTrack.sizeDelta.x : 0f;
+            Place(progressTrack, 0, grid.SummaryTop + BatchPanelLayout.ProgressTop, footerStatusWidth, BatchPanelLayout.ProgressHeight);
+            SetWidth(progressFill, footerStatusWidth * fraction);
             ResizeMain(grid.WindowHeight);
         }
 
         private void ResizeMain(float height)
         {
-            if (root.sizeDelta.y == height) return;
-            // Keep the top edge when the player resizes the viewport, unless it would go off-screen.
-            if (active)
-            {
-                var y = root.anchoredPosition.y - (height - root.sizeDelta.y) * (1f - root.pivot.y);
-                if (root.parent is RectTransform parent && parent.rect.height > height)
-                    y = Mathf.Clamp(y, -parent.rect.height * 0.5f + height * root.pivot.y, parent.rect.height * 0.5f - height * (1f - root.pivot.y));
-                root.anchoredPosition = new Vector2(root.anchoredPosition.x, y);
-            }
-            root.sizeDelta = new Vector2(width, height);
+            var old = root.sizeDelta;
+            var next = new Vector2(width, height);
+            var anchored = root.anchoredPosition;
+            // Keep the upper-left edge through a fold, unless keeping it would clip the result.
+            var x = anchored.x + (width - old.x) * root.pivot.x;
+            var y = active ? anchored.y - (height - old.y) * (1f - root.pivot.y) : anchored.y;
+            var spareX = Mathf.Max(0f, (screenWidth - width) * 0.5f - (wide ? 8f : 0f));
+            var spareY = Mathf.Max(0f, (screenHeight - height) * 0.5f);
+            var bounded = new Vector2(Mathf.Clamp(x, -spareX, spareX), Mathf.Clamp(y, -spareY, spareY));
+            if (root.anchoredPosition != bounded) root.anchoredPosition = bounded;
+            if (old != next) root.sizeDelta = next;
         }
 
         private DepositTile CreateDepositTile()
@@ -782,6 +1001,9 @@ internal sealed partial class NativePanel : IDisposable
             const float h = BatchPanelLayout.DepositRowPitch;
             tile.Root = Box(depositRowsRoot, "deposit-row", 0, 0, depositRowWidth, h);
             tile.Background = Paint(tile.Root, new Color(1, 1, 1, 0.025f));
+            tile.SelectedEdge = Box(tile.Root, "selected-edge", 0, 0, 3, h);
+            Paint(tile.SelectedEdge, ProgressInk);
+            tile.SelectedEdge.gameObject.SetActive(false);
             const float edge = BatchPanelLayout.DepositSummaryEdge;
             tile.SummaryEdges = Box(tile.Root, "summary-edges", 0, 0, depositRowWidth, h);
             Paint(Box(tile.SummaryEdges, "top-edge", 0, 0, depositRowWidth, edge), SummaryEdgeInk);
@@ -805,12 +1027,14 @@ internal sealed partial class NativePanel : IDisposable
             tile.Name.verticalOverflow = VerticalWrapMode.Overflow;
             tile.Total = NumericLabel(BatchPanelLayout.DepositTotalEnd);
             tile.Covered = NumericLabel(BatchPanelLayout.DepositCoveredEnd);
+            tile.Missing = NumericLabel(BatchPanelLayout.DepositMissingEnd);
             tile.Bindings = NumericLabel(BatchPanelLayout.DepositEquivalentEnd);
             tile.Reuse = NumericLabel(BatchPanelLayout.DepositReuseStart + BatchPanelLayout.DepositReuseWidth);
             var rateSlot = Box(tile.Root, "mining-rate", BatchPanelLayout.DepositRateStart, 0, BatchPanelLayout.DepositRateWidth, h);
             rateSlot.gameObject.AddComponent<RectMask2D>();
             tile.Rate = Label(rateSlot, "", 13, Ink, 0, 0, BatchPanelLayout.DepositRateWidth, h, TextAnchor.MiddleRight);
             tile.Rate.horizontalOverflow = HorizontalWrapMode.Overflow;
+            tile.Rate.verticalOverflow = VerticalWrapMode.Overflow;
             const float machines = BatchPanelLayout.DepositMachinesStart;
             const float rightMachine = machines + BatchPanelLayout.DepositMachinesWidth - BatchPanelLayout.DepositMachineSlot;
             tile.Small = BuildBadge(tile.Root, rightMachine, WorldOps.Small);
@@ -827,9 +1051,14 @@ internal sealed partial class NativePanel : IDisposable
 
             void ToggleSummary()
             {
-                if (!active || !tile.Bound || !tile.Item.IsSummary) return;
-                depositList.ToggleGroup(tile.Item.Type);
-                depositListDirty = true;
+                if (!active || !tile.Bound) return;
+                if (tile.Item.IsSummary)
+                {
+                    depositList.ToggleGroup(tile.Item.Type);
+                    depositListDirty = true;
+                    return;
+                }
+                SelectDeposit(tile.Item.Row);
             }
 
             Text NumericLabel(float right) => Label(tile.Root, "", 14, Ink, right - BatchPanelLayout.DepositNumberWidth, 0,
@@ -857,7 +1086,7 @@ internal sealed partial class NativePanel : IDisposable
             Bind(tile.Small, mining.Small);
             Bind(tile.Large, mining.Large);
             Bind(tile.Oil, mining.Oil);
-            TextIs(tile.Rate, PanelText.Rate(mining.PerMinute, AutoMinerPlugin.FullRateEnabled));
+            Fit(tile.Rate, PanelText.Rate(mining.PerMinute, AutoMinerPlugin.FullRateEnabled));
 
             static void Bind(MachineBadge badge, int count)
             {
@@ -936,11 +1165,26 @@ internal sealed partial class NativePanel : IDisposable
             return button;
         }
 
+        private static void BindDepositName(DepositTile tile, DepositListView.Entry item, string fullName, float availableWidth)
+        {
+            // Keep the group count and avoid clipped tails on the two longest English mineral names.
+            // The filter icon and the group's fold tip still carry the full mineral name.
+            var compactName = L(fullName, item.Type switch
+            {
+                EVeinType.Bamboo => "Stalagmite Crystal",
+                EVeinType.Grat => "Grating Crystal",
+                _ => fullName,
+            });
+            TextIs(tile.Name, !item.IsSummary ? compactName : L($"{fullName}（{item.GroupCount} 簇）", $"{compactName} ({item.GroupCount})"));
+            tile.Name.fontSize = (int)BatchPanelLayout.DepositNameFontSize;
+            while (tile.Name.fontSize > 8 && tile.Name.preferredWidth > availableWidth) --tile.Name.fontSize;
+        }
+
         private void BindDepositTiles()
         {
             var entries = depositList.Entries;
             var offset = BatchPanelLayout.FirstDepositRow(depositContent.anchoredPosition.y, entries.Count, layoutRows);
-            var rebind = firstRow != offset;
+            var rebind = firstRow != offset || selectionDirty;
             firstRow = offset;
             for (var i = 0; i < depositTiles.Count; ++i)
             {
@@ -965,28 +1209,33 @@ internal sealed partial class NativePanel : IDisposable
                     tile.NameSlot.anchoredPosition = new Vector2(nameLeft, 0);
                     tile.NameSlot.sizeDelta = tile.Name.rectTransform.sizeDelta = new Vector2(nameWidth, BatchPanelLayout.DepositRowPitch);
                     var name = PanelText.Mineral(item.Type, PanelText.UsesChinese(Localization.CurrentLanguageLCID));
-                    TextIs(tile.Name, !item.IsSummary ? name : L($"{name}（{item.GroupCount} 簇）", $"{name} ({item.GroupCount} deposits)"));
-                    tile.Name.fontSize = (int)BatchPanelLayout.DepositNameFontSize;
-                    while (tile.Name.fontSize > 8 && tile.Name.preferredWidth > nameWidth) --tile.Name.fontSize;
+                    BindDepositName(tile, item, name, nameWidth);
                     tile.SummaryHit.Type = item.Type;
-                    tile.SummaryHit.enabled = item.IsSummary;
-                    tile.Background.raycastTarget = item.IsSummary;
-                    tile.Background.color = item.IsSummary ? new Color(1f, 1f, 1f, 0.09f) : new Color(0f, 0f, 0f, 0.2f);
+                    tile.SummaryHit.enabled = true;
+                    tile.Background.raycastTarget = true;
+                    var selected = !item.IsSummary && hasSelectedDeposit &&
+                        item.Row.Type == selectedDeposit.Type && item.Row.Group == selectedDeposit.Group;
+                    tile.Background.color = item.IsSummary ? new Color(1f, 1f, 1f, 0.09f) :
+                        selected ? new Color(0.18f, 0.32f, 0.41f, 0.96f) : new Color(0f, 0f, 0f, 0.2f);
+                    tile.SelectedEdge.gameObject.SetActive(selected);
                     tile.SummaryEdges.gameObject.SetActive(item.IsSummary);
                     tile.Fold.gameObject.SetActive(item.IsSummary);
                     if (item.IsSummary)
                     {
                         TextIs(tile.FoldCaption, item.Collapsed ? "▶" : "▼");
                         tile.Fold.tips.tipTitle = item.Collapsed ? L("展开矿簇", "Expand deposits") : L("收起矿簇", "Collapse deposits");
+                        tile.Fold.tips.tipText = L($"{name}（{item.GroupCount} 簇）", $"{name} ({item.GroupCount} deposits)");
                     }
                     tile.Navigate.gameObject.SetActive(!item.IsSummary);
                     TextIs(tile.Ordinal, item.IsSummary ? "" : "#" + item.Ordinal.ToString("D2"));
                     tile.Total.color = tile.Covered.color = item.FullyCovered ? FullCoverageInk : Ink;
+                    tile.Missing.color = item.Missing > 0 ? OverlapInk : Hint;
                     tile.Bindings.color = item.HasOverlappingCoverage ? OverlapInk : Ink;
                     var reused = item.Bindings - item.Covered;
                     tile.Reuse.color = reused > 0 ? ReuseInk : Ink;
                     TextIs(tile.Total, item.Total.ToString());
                     TextIs(tile.Covered, item.Covered.ToString());
+                    TextIs(tile.Missing, item.Missing.ToString());
                     TextIs(tile.Bindings, item.Bindings.ToString());
                     TextIs(tile.Reuse, reused.ToString());
                     BindMining(tile, item.Mining);
@@ -1005,6 +1254,7 @@ internal sealed partial class NativePanel : IDisposable
                     tile.Navigate.UpdateTip();
                 }
             }
+            selectionDirty = false;
         }
 
         private void BuildSettings()
@@ -1063,6 +1313,25 @@ internal sealed partial class NativePanel : IDisposable
                   "When off, shows K/M/G with two decimals; when on, shows the complete number. Applies to both the deposit and collector lists."));
             AddSlider(L("列表行数", "List rows"), AutoMinerPlugin.MaxDepositRowsEntry,
                 BatchPanelLayout.MinDepositRows, BatchPanelLayout.MaxDepositRows, BatchPanelLayout.DepositRowsSliderTop);
+            AddCheck(L("自动给矿簇补电", "Auto-cover deposit grid"), AutoMinerPlugin.AutoCoverGridEntry,
+                BatchPanelLayout.PowerCheckTop,
+                L("单点、批量或密铺提交后，给本轮矿簇的全部落地采矿建筑补电并接入最近的现有电网。全星并网请用「补齐电网」。",
+                  "After single, batch or dense placement, covers the touched deposits and connects them to the nearest existing grid. Use Complete grid for the planet-wide merge."));
+            Label(options, L("供电模式", "Supply mode"), 14, Ink, 0, BatchPanelLayout.PowerModeLabelTop, column, 18);
+            var modeWidth = (column - 6f) / 2f;
+            for (var i = 0; i < 2; ++i)
+            {
+                var mode = i;
+                var button = ButtonAt(options,
+                    mode == 0 ? L("A 电力感应塔", "A Tesla Tower") : L("B 卫星配电站", "B Satellite Substation"),
+                    i * (modeWidth + 6f), BatchPanelLayout.PowerModeTop, modeWidth, BatchPanelLayout.PowerModeHeight,
+                    () => AutoMinerPlugin.GridModeEntry.Value = mode, pointerOnly: true);
+                button.tips.tipTitle = mode == 0 ? L("电力感应塔（电线杆）", "Tesla Tower") : L("卫星配电站", "Satellite Substation");
+                button.tips.tipText = mode == 0
+                    ? L("覆盖半径 10.5 m，节点间连接距离 22.5 m。", "Coverage radius 10.5 m; connection distance 22.5 m.")
+                    : L("覆盖半径 26.5 m，节点间连接距离 53.5 m。", "Coverage radius 26.5 m; connection distance 53.5 m.");
+                configSync.Add(editable => State(button, editable, AutoMinerPlugin.GridModeEntry?.Value == mode));
+            }
             root.sizeDelta = new Vector2(width, BatchPanelLayout.SettingsHeight);
 
             void AddKey(string name, ConfigEntry<KeyboardShortcut> setting, KeyboardShortcut baseline, float top)

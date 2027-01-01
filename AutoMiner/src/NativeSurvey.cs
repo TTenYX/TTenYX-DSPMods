@@ -301,6 +301,105 @@ internal sealed class NativeSurvey : IDisposable
         }
     }
 
+    // Power nodes use the same cursor state, collision map and native range
+    // validator as the miner survey, but they have no ore parameters to read.
+    internal VerifiedSite EvaluatePower(SurveyPose pose, out EBuildCondition failure, bool allowOutsideRange, bool allowGround = false)
+    {
+        LastRejection = Rejection.None;
+        LastNativeNodes = LastTargetNodes = 0;
+        LastSearchRadius = 0f;
+        LastNeedsGround = false;
+        var (position, rotation) = (pose.Position, pose.Rotation);
+        if (!WorldOps.CanQueue(player, position, allowOutsideRange))
+        {
+            failure = EBuildCondition.OutOfReach;
+            LastRejection = NativeReach.Available ? Rejection.Range : Rejection.ValidatorUnavailable;
+            return null;
+        }
+        var state = player.controller.cmd;
+        var model = player.controller.actionBuild.model;
+        var cursor = CursorCode.GetValue(null);
+        var text = model.cursorText;
+        var status = model.cursorState;
+        muted.Clear();
+        try
+        {
+            Activate(position);
+            if (handTool != null && model.buildPreviewGroup != null)
+            {
+                previewModels.Clear();
+                model.buildPreviewGroup.GetComponentsInChildren(false, previewModels);
+                foreach (var preview in previewModels)
+                {
+                    if (!handTool.buildPreviews.Contains(preview.buildPreview) || preview.cols == null) continue;
+                    foreach (var col in preview.cols) Mute(col);
+                }
+            }
+            Physics.SyncTransforms();
+
+            scratch.ResetAll();
+            scratch.item = item;
+            scratch.desc = desc;
+            scratch.lpos = position;
+            scratch.lpos2 = pose.Position2;
+            scratch.lrot = rotation;
+            scratch.lrot2 = pose.Rotation2;
+            scratch.tilt = pose.Tilt;
+            tool.yaw = YawAt(position, rotation);
+            tool.cursorTarget = position;
+            tool.castGroundPosSnapped = position;
+            tool.RefillTestSlot(item.ID);
+            var up = position.normalized;
+            player.controller.cmd.test = Physics.Raycast(position + up * 10f, -up, out var ground,
+                20f, (1 << (int)Layer.Terrain) | (1 << (int)Layer.Platform) | (1 << (int)Layer.Water), QueryTriggerInteraction.Collide)
+                ? ground.point : position;
+            LastSearchRadius = player.controller.cmd.test.magnitude;
+            var valid = NativeReach.Check(tool, position, allowOutsideRange);
+            failure = scratch.condition;
+            var needsGround = failure == EBuildCondition.NeedGround && scratch.coverObjId == 0;
+            if (needsGround && allowGround) LastNeedsGround = true;
+            else if (!valid || failure != EBuildCondition.Ok || scratch.coverObjId != 0)
+            {
+                LastRejection = scratch.coverObjId != 0 ? Rejection.Occupied : Rejection.NativeCondition;
+                return null;
+            }
+            var data = new PrebuildData
+            {
+                protoId = (short)item.ID,
+                modelIndex = (short)desc.modelIndex,
+                itemRequired = 0,
+                pos = scratch.lpos, pos2 = scratch.lpos2,
+                rot = scratch.lrot, rot2 = scratch.lrot2,
+                tilt = scratch.tilt
+            };
+            return new VerifiedSite(data, Array.Empty<int>(), desc);
+        }
+        finally
+        {
+            try
+            {
+                foreach (var col in muted)
+                    if (col != null) col.enabled = true;
+                if (muted.Count != 0) Physics.SyncTransforms();
+            }
+            finally
+            {
+                muted.Clear();
+                player.controller.cmd = state;
+                model.cursorState = status;
+                model.cursorText = text;
+                CursorCode.SetValue(null, cursor);
+            }
+        }
+
+        void Mute(Collider col)
+        {
+            if (col == null || !col.enabled) return;
+            muted.Add(col);
+            col.enabled = false;
+        }
+    }
+
     internal static Rejection ReadAcceptedNodes(PlanetFactory factory, BuildPreview preview, bool valid, int first,
         HashSet<int> target, EVeinType type, int group, int minimum, int frozenWell, out List<int> ids, out int product,
         bool allowNeedGround = false)

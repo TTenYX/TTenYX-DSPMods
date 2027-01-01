@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0
+
+### 中文
+
+- 新增矿簇详情。主窗默认显示紧凑列表，右栏可展开并记住上次选择；收展时，「自动前往」和覆盖汇总始终对齐左表右缘。
+- 矿簇图标出矿点、矿机与采矿范围。已建范围为实线，待建为虚线；矿点按实际绑定区分已建覆盖、仅待建覆盖和无矿机覆盖。左表可按未覆盖矿点数排序，不改变施工顺序。
+- 新增矿簇补电及「补齐电网」。默认在铺矿完成后为本轮矿簇尝试补电；可选电力感应塔或卫星配电站。全星补电和并网可先预估、再确认施工；接入电网不代表有足够发电量。
+- 批量施工显示进度并可停止。停止会保留已排建筑，不再为该批次启动自动补电。大量矿簇的处理分摊到多帧。
+
+### English
+
+- Added deposit details. A compact list is the default, and the optional details pane remembers its last setting. The auto-travel toggle and coverage summary stay aligned to the list when the pane opens or closes.
+- The deposit map shows veins, miners, and mining ranges. Built outlines are solid and pending outlines are dashed; vein markers distinguish built coverage, pending-only coverage, and no miner by actual bindings. Sort by uncovered veins without changing placement order.
+- Added automatic deposit grid coverage and **Complete grid**. By default, finished placements try to cover the affected deposits with Tesla Towers or Satellite Substations. Preview proposed planet-wide coverage and grid connections before building. Grid connection does not guarantee sufficient generation.
+- Batch placement shows progress and can be stopped. Stopping keeps queued buildings and skips automatic grid work for that batch. Large deposit scans are spread over multiple frames.
+
 ## 0.4.3
 
 - 发布版本：包含下方 0.4.2 的全部修复；本版本无额外代码改动。

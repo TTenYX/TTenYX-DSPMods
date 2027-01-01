@@ -74,7 +74,7 @@ internal static partial class Program
         filter.Reconcile(snapshot.Resources, true);
         Expect(filter.Toggle(0) && filter.SelectedCount == 0 && filter.Toggle(0) && filter.All,
             "ALL clears a complete selection and restores the whole catalog when filtering");
-        var grid = new BatchPanelLayout(BatchPanelLayout.StandardWidth, 3, 10);
+        var grid = new BatchPanelLayout(BatchPanelLayout.GasWidth, 3, 10, isGas: true);
         Expect(BatchPanelLayout.GasNameEnd < BatchPanelLayout.GasBaseX && BatchPanelLayout.GasBaseEnd < BatchPanelLayout.GasCollectorsX &&
             BatchPanelLayout.GasCollectorsEnd < BatchPanelLayout.GasFullX && BatchPanelLayout.GasFullEnd < BatchPanelLayout.GasStockX &&
             BatchPanelLayout.GasStockEnd < BatchPanelLayout.GasRateX && BatchPanelLayout.GasRateEnd < grid.InnerWidth - BatchPanelLayout.DepositScrollbarSpace &&

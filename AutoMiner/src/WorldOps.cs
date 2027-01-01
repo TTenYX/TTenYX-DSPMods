@@ -553,7 +553,7 @@ internal static partial class WorldOps
         // prebuild id, so the tracked native event writes the speed instead.
     }
 
-    private static bool TakeOne(Player player, int item, out int inc)
+    internal static bool TakeOne(Player player, int item, out int inc)
     {
         if (player.inhandItemId == item && player.inhandItemCount > 0)
         {

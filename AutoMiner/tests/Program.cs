@@ -41,9 +41,14 @@ internal static partial class Program
             CheckShortcuts();
             CheckPlanetPlanning();
             CheckDepositList();
+            CheckDepositMap();
+            CheckDepositRangeContours();
             CheckCollectorResources();
             CheckBatch();
             CheckOverlayPolicy();
+            CheckPowerPlanning();
+            CheckBatchOptimization();
+            CheckGridOptimization();
             CheckCoverage();
             CheckSearch();
             CheckLayout();

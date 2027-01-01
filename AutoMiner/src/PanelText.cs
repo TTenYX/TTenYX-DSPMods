@@ -43,3 +43,17 @@ internal readonly struct PanelMessage
     internal PanelMessage(string chinese, string english) { Chinese = chinese; English = english; }
     internal string At(int lcid) => PanelText.UsesChinese(lcid) ? Chinese : English;
 }
+
+// UI-only snapshot. Unknown totals (scanning, estimating) never imply 0% or 100%.
+internal readonly struct PanelTask
+{
+    internal readonly PanelMessage Status, Heading;
+    internal readonly int Processed, Total;
+    internal readonly bool Grid, Active;
+    internal bool HasProgress => Active && Total > 0;
+    internal float Fraction => HasProgress ? System.Math.Clamp((float)Processed / Total, 0f, 1f) : 0f;
+
+    internal PanelTask(PanelMessage status, bool active = false, int processed = 0, int total = 0,
+        bool grid = false, PanelMessage heading = default) =>
+        (Status, Active, Processed, Total, Grid, Heading) = (status, active, processed, total, grid, heading);
+}

@@ -4,9 +4,9 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "AutoMiner"
-versionNumber = "0.4.3"
-description = "Place miners or extractors at the cursor or across the local planet. Rotate unconnected oil extractors. / 支持单点与全星批量铺矿，旋转未接线的原油萃取站。"
-websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/autominer-v0.4.3/AutoMiner"
+versionNumber = "0.5.0"
+description = "Place miners at the cursor or across the planet, inspect deposit coverage, and extend the local power grid. / 支持单点与全星批量铺矿、查看矿簇覆盖、补齐电网。"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/autominer-v0.5.0/AutoMiner"
 containsNsfwContent = false
 
 [package.dependencies]
@@ -24,6 +24,10 @@ target = "AutoMiner.dll"
 [[build.copy]]
 source = "./CHANGELOG.md"
 target = "CHANGELOG.md"
+
+[[build.copy]]
+source = "./assets/autominer-ui.png"
+target = "assets/autominer-ui.png"
 
 [publish]
 repository = "https://thunderstore.io"

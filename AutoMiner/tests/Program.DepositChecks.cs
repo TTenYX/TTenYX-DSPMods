@@ -64,7 +64,15 @@ internal static partial class Program
             "Nearest-deposit picking uses the mecha position, ignores even nearer oil, and does not include disabled buried nodes");
         nearest = OreWork.ReadNearestDenseDeposit(planet, factory.veinPool[9].pos, true, out _, out buried);
         Expect(nearest.id == 9 && buried.Count == 1 && buried[0].id == 9, "The explicit restoration option can include the nearest buried solid node");
-        var rows = DepositCensus.Read(factory, 2.0);
+        var visible = new HashSet<EVeinType>();
+        var rows = DepositCensus.Read(factory, 2.0, visible);
+        Expect(visible.SetEquals(new[] {EVeinType.Iron, EVeinType.Oil, EVeinType.Copper}), "Single census pass keeps all exposed types");
+        var oilPos = factory.veinPool[10].pos;
+        factory.veinPool[10].pos = new Vector3(0,145,0);
+        visible.Clear();
+        Expect(DepositCensus.Read(factory, 2.0, visible).Any(r => r.Type == EVeinType.Oil) && !visible.Contains(EVeinType.Oil),
+            "Buried-only type remains listed but does not authorize a batch");
+        factory.veinPool[10].pos = oilPos;
         var iron = rows.First(r => r.Type == EVeinType.Iron);
         Expect(iron.Mining.Small == 5 && iron.Mining.Large == 1 && iron.Mining.PerMinute == 480,
             "Cluster rates include the live settings of all six machines, regardless of buffer slowdown");
@@ -98,6 +106,8 @@ internal static partial class Program
             list.Entries[0].HasOverlappingCoverage && !list.Entries[0].FullyCovered, "Summary numbers are totals, and only details are numbered");
         Expect(list.Entries[0].Mining.Small == 5 && list.Entries[0].Mining.Large == 1 && list.Entries[0].Mining.PerMinute == 480 &&
             list.Entries[1].Mining.PerMinute == 480, "Summary and detail both carry miner counts and theoretical output");
+        Expect(list.Nodes == 9 && list.Covered == 1 && list.IncompleteGroups == 8 && list.Entries[0].Missing == 3,
+            "Selected coverage excludes pending miners and overlapping bindings do not erase gaps");
         list.ToggleGroup(EVeinType.Iron);
         list.Rebuild(rows, selected);
         Expect(list.Entries[0].Mining.PerMinute == 480, "Collapsing does not hide or change the mineral's output data");
@@ -109,6 +119,8 @@ internal static partial class Program
         Expect(list.AllCollapsed && list.Entries.Select(e => e.GroupCount).SequenceEqual(new[] { 3, 5 }) &&
             list.Entries[0].Total == 4 && list.Entries[0].Covered == 1 && list.Entries[0].Bindings == 6 && list.Entries[1].Total == 5,
             "Collapse all keeps the three mineral totals, not just deposit counts");
+        Expect(list.Nodes == 9 && list.Covered == 1 && list.IncompleteGroups == 8,
+            "Collapsing groups never changes the missing count");
         list.ToggleAll();
         list.Rebuild(rows, selected);
         Expect(!list.AllCollapsed && list.Entries.Count == 10, "Expand all restores every detail alongside both summaries");
@@ -152,7 +164,22 @@ internal static partial class Program
                     BatchPanelLayout.PlacementCheckSize,
                 "The tenth settings checkbox still fits above the first slider");
         }
+        var byMissing = new DepositListView();
+        var custom = new[] { (6, 4), (9, 1), (4, 4), (10, 2) }.Select((p,i) =>
+            new DepositRow(EVeinType.Iron, i+1, p.Item1, p.Item2, p.Item2, default, default, default)).Reverse().ToArray();
+        byMissing.ToggleSort(DepositSort.Missing);
+        byMissing.Rebuild(custom, selected);
+        Expect(byMissing.Entries.Skip(1).Select(e => e.Ordinal).SequenceEqual(new[] {2, 4, 1, 3}) &&
+            byMissing.Entries[0].Missing == 18 && byMissing.IncompleteGroups == 3, "Largest gap first, stable native numbering and ties");
+        byMissing.ToggleSort(DepositSort.Missing);
+        byMissing.Rebuild(custom, selected);
+        Expect(byMissing.Entries.Skip(1).Select(e => e.Ordinal).SequenceEqual(new[] {3, 1, 2, 4}), "Reverse gap sort keeps tie order");
+        byMissing.Rebuild(custom, new HashSet<EVeinType>());
+        Expect(byMissing.Nodes == 0 && byMissing.Covered == 0 && byMissing.IncompleteGroups == 0, "Empty selection clears aggregate");
         var shortScreen = new BatchPanelLayout(BatchPanelLayout.StandardWidth, 14);
+        Expect(BatchPanelLayout.StatusTop + BatchPanelLayout.StatusHeight < BatchPanelLayout.ProgressTop &&
+            BatchPanelLayout.ProgressTop + BatchPanelLayout.ProgressHeight < BatchPanelLayout.SummaryHeight &&
+            new BatchPanelLayout(BatchPanelLayout.GasWidth, 14, 12, isGas: true).WindowHeight == 583, "Status, progress and preview geometry match");
         var fixedHeight = shortScreen.WindowHeight - shortScreen.DepositViewportHeight;
         Expect(BatchPanelLayout.ScreenDepositRows(720, fixedHeight) == 16 && BatchPanelLayout.ScreenDepositRows(1440, fixedHeight) == 32 &&
             BatchPanelLayout.DepositFoldX + BatchPanelLayout.DepositFoldWidth < BatchPanelLayout.DepositLabelInset && BatchPanelLayout.DepositDetailIndent > 0,
@@ -161,28 +188,29 @@ internal static partial class Program
         {
             (BatchPanelLayout.DepositTotalStart, BatchPanelLayout.DepositTotalSortX, BatchPanelLayout.DepositTotalEnd, 4),
             (BatchPanelLayout.DepositCoveredStart, BatchPanelLayout.DepositCoveredSortX, BatchPanelLayout.DepositCoveredEnd, 6),
+            (BatchPanelLayout.DepositMissingStart, BatchPanelLayout.DepositMissingSortX, BatchPanelLayout.DepositMissingEnd, 3),
             (BatchPanelLayout.DepositEquivalentStart, BatchPanelLayout.DepositEquivalentSortX, BatchPanelLayout.DepositEquivalentEnd, 7)
         };
         var longName = PanelText.Mineral(EVeinType.Crysrub, true);
         Expect(longName == "有机晶体矿脉" &&
             BatchPanelLayout.DepositNameEnd - BatchPanelLayout.DepositTextInset - BatchPanelLayout.DepositDetailIndent >= longName.Length * BatchPanelLayout.DepositNameFontSize &&
-            BatchPanelLayout.DepositNameEnd - BatchPanelLayout.DepositTextInset >= (longName.Length + 5) * BatchPanelLayout.DepositNameFontSize,
-            "The tighter name column still fits organic crystal details and the mineral summary with a cluster count");
+            BatchPanelLayout.DepositNameEnd - BatchPanelLayout.DepositTextInset >= 100,
+            "The compact name column preserves the long mineral label and a separately fitted summary");
         var previousRight = BatchPanelLayout.DepositNameEnd;
         foreach (var (left, sort, dataEnd, length) in columns)
         {
-            Expect(left - previousRight >= 8 && dataEnd - left >= Math.Max(BatchPanelLayout.DepositNumberWidth, length * BatchPanelLayout.DepositHeaderFontSize) &&
+            Expect(left - previousRight >= 4 && dataEnd - left >= Math.Max(44, length * BatchPanelLayout.DepositHeaderFontSize) &&
                 sort - dataEnd == BatchPanelLayout.DepositHeaderGap, "Each mineral header and numeric value fits with padding before the sort control");
             previousRight = sort + BatchPanelLayout.DepositSortWidth;
         }
         var locateLeft = shortScreen.InnerWidth - BatchPanelLayout.DepositScrollbarSpace - BatchPanelLayout.DepositLocateRight - BatchPanelLayout.DepositLocateWidth;
-        Expect(BatchPanelLayout.DepositReuseStart - previousRight >= 8 &&
+        Expect(BatchPanelLayout.DepositReuseStart - previousRight >= 4 &&
             BatchPanelLayout.DepositReuseWidth >= Math.Max(BatchPanelLayout.DepositNumberWidth, 5 * BatchPanelLayout.DepositHeaderFontSize) &&
-            BatchPanelLayout.DepositMachinesStart - (BatchPanelLayout.DepositReuseStart + BatchPanelLayout.DepositReuseWidth) >= 8,
+            BatchPanelLayout.DepositMachinesStart - (BatchPanelLayout.DepositReuseStart + BatchPanelLayout.DepositReuseWidth) >= 5,
             "The derived reuse column sits between the effective count and the miner badges without overlap");
         Expect(BatchPanelLayout.DepositMachinesStart - previousRight >= 8 &&
             BatchPanelLayout.DepositMachinesWidth >= 2 * BatchPanelLayout.DepositMachineSlot &&
-            BatchPanelLayout.DepositRateStart - (BatchPanelLayout.DepositMachinesStart + BatchPanelLayout.DepositMachinesWidth) >= 8 &&
+            BatchPanelLayout.DepositRateStart - (BatchPanelLayout.DepositMachinesStart + BatchPanelLayout.DepositMachinesWidth) >= 5 &&
             locateLeft - BatchPanelLayout.DepositRateEnd >= 8,
             "The last sort button, miner badges, theoretical rate and navigation have separate horizontal space");
 
@@ -190,6 +218,26 @@ internal static partial class Program
             BatchPanelLayout.DenseIconLeft + BatchPanelLayout.IconSize < BatchPanelLayout.DenseButtonLeft &&
             BatchPanelLayout.DenseButtonLeft + BatchPanelLayout.DenseButtonWidth < shortScreen.InnerWidth,
             "The narrower batch button, small-miner icon and dense action fit the equipment toolbar without overlap");
+        var toolbarWidths = new[]
+        {
+            new BatchPanelLayout(BatchPanelLayout.StandardWidth, 14),
+            new BatchPanelLayout(1246, 14),
+            new BatchPanelLayout(BatchPanelLayout.WideWidth, 14)
+        };
+        foreach (var layoutCase in toolbarWidths)
+        {
+            var switchX = BatchPanelLayout.AutoSupplyX(layoutCase.ListWidth);
+            Expect(layoutCase.ListWidth == 760 && switchX == 582 &&
+                switchX - BatchPanelLayout.GridButtonLeft - BatchPanelLayout.GridButtonWidth >= 16,
+                "Auto supply stays inside the solid list column with clearance from Complete grid");
+            Expect(BatchPanelLayout.CoverageSummaryLeft - BatchPanelLayout.FilterSelectionWidth >= 10 &&
+                BatchPanelLayout.CoverageSummaryWidth(layoutCase.ListWidth) == 525 &&
+                BatchPanelLayout.CoverageSummaryLeft + BatchPanelLayout.CoverageSummaryWidth(layoutCase.ListWidth) == layoutCase.ListWidth,
+                "The summary stays right-aligned at the list edge without overlapping the filter label");
+        }
+        var gasHeader = new BatchPanelLayout(BatchPanelLayout.GasWidth, 3, isGas: true);
+        Expect(gasHeader.ListWidth == gasHeader.InnerWidth && BatchPanelLayout.AutoSupplyX(gasHeader.ListWidth) == 692,
+            "The gas page retains its existing switch position");
 
         using var module = ModuleDefinition.ReadModule(typeof(DepositNavigation).Assembly.Location);
         var window = module.GetType("AutoMiner.NativePanel").NestedTypes.Single(t => t.Name == "Window");

@@ -426,6 +426,7 @@ internal sealed partial class OreWork : IDisposable
     }
 
     internal BatchResult BatchOutcome { get; private set; } = BatchResult.Blocked;
+    internal HashSet<int> TargetVeinIds => targets;
     internal List<int> Uncovered { get; } = new();
     internal int CoveredNodes { get; private set; }
     internal int TargetNodes { get; private set; }

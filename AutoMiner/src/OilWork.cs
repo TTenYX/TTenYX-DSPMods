@@ -7,9 +7,14 @@ namespace AutoMiner;
 
 internal static class OilWork
 {
+    // The well that the most recent single-site Place call queued (0 when it did
+    // not queue anything). The plugin uses it to request automatic grid coverage.
+    internal static int LastPlacedWell { get; private set; }
+
     internal static void Place(Player player, PlanetData planet, BuildTool_Click click, ItemProto item, PrefabDesc desc,
         PlacementRules rules, Vector3 aim, float heading, CursorSite cursor)
     {
+        LastPlacedWell = 0;
         var factory = planet.factory;
         var ray = player.controller.cmd.raycast;
         if (ray != null && (ray.castEntity.protoId == WorldOps.Oil || ray.castPrebuild.protoId == WorldOps.Oil))
@@ -95,6 +100,7 @@ internal static class OilWork
         }
         var count = WorldOps.ApplyReplacement(player, factory, new List<WorldOps.ObjectStamp>(), new List<WorldOps.ObjectStamp>(),
             new List<VerifiedSite> { site }, WorldOps.Oil, rules);
+        if (count == 1) LastPlacedWell = well.id;
         if (count != 1)
             AutoMinerPlugin.Notify("未能安排原油萃取站，请检查库存和现场。", "The extractor could not be queued. Check your inventory and the site.");
         else if (!WorldOps.InReach(player, site.Data.pos))

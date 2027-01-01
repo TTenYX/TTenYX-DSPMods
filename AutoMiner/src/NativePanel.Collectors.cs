@@ -44,8 +44,9 @@ internal sealed partial class NativePanel
             gasAll.tips.tipTitle = L("全选／清空可见资源", "Show or hide all resources");
             gasAll.tips.tipText = L("只改变列表显示，不改变采集。", "Changes the list only, not collection.");
             gasSelection = Label(gasFilters, "", 13, Hint, 0, 0, inner, 19);
-            gasRowsRoot = Box(depositContent, "collector-resources", 0, 0, depositRowWidth, 0);
-            gasHeader = Box(depositSection, "gas-header", 0, 0, inner, h);
+            gasRowsRoot = Box(depositContent, "collector-resources", 0, 0,
+                BatchPanelLayout.GasTableWidth - BatchPanelLayout.DepositScrollbarSpace, 0);
+            gasHeader = Box(depositSection, "gas-header", 0, 0, BatchPanelLayout.GasTableWidth, h);
             GasCell(gasHeader, L("气巨资源", "Gas giant resource"), 8, BatchPanelLayout.GasNameEnd, h, Hint, TextAnchor.MiddleLeft);
             GasHeading(L("基础丰富度 /s", "Base rate /s"), BatchPanelLayout.GasBaseX, BatchPanelLayout.GasBaseEnd);
             GasHeading(L("采集器数量", "Collectors"), BatchPanelLayout.GasCollectorsX, BatchPanelLayout.GasCollectorsEnd);
@@ -65,8 +66,9 @@ internal sealed partial class NativePanel
             if (switched)
             {
                 showingGas = isGas;
-                SetVisible(filters, !isGas);
-                SetVisible(selection, !isGas);
+                SetVisible(filters, !isGas && ore.Count > 0);
+                SetVisible(selection, !isGas && ore.Count > 0);
+                SetVisible(coverage, !isGas && ore.Count > 0);
                 SetVisible(depositHeader, !isGas);
                 SetVisible(depositRowsRoot, !isGas);
                 SetVisible(gasFilters, isGas);
@@ -95,14 +97,14 @@ internal sealed partial class NativePanel
             gasCensus = census;
             var choicesChanged = changed && !SameGasChoices(census.Resources);
             if (newTarget || choicesChanged) gasFilter.Reconcile(census.Resources, newTarget);
-            var grid = new BatchPanelLayout(width, Math.Max(1, gasFilter.AvailableCount), maxRows, (root.parent as RectTransform)?.rect.height ?? 0);
+            var grid = new BatchPanelLayout(width, Math.Max(1, gasFilter.AvailableCount), maxRows, screenHeight, isGas: true);
             if (choicesChanged) RebuildGasChoices(census.Resources, grid);
             if (switched || choicesChanged)
             {
                 gasFilters.sizeDelta = new Vector2(inner, grid.FilterHeight);
                 Move(gasSelection, grid.FilterHeight - 20);
             }
-            var layoutChanged = layoutRows != grid.DepositViewportRows || layoutTop != grid.DepositTop;
+            var layoutChanged = NeedsDepositLayout(grid);
             if (layoutChanged) ApplyDepositLayout(grid);
             if (changed)
                 TextIs(mode, L($"采集器：已建 {census.Built} 台 · 待建 {census.Pending} 台　｜　筛选仅影响列表",
@@ -128,6 +130,8 @@ internal sealed partial class NativePanel
                     $"Resource types selected: {gasFilter.SelectedCount}/{gasFilter.AvailableCount}"));
                 firstGasRow = -1;
             }
+            var fullRate = AutoMinerPlugin.FullRateEnabled;
+            if (lastFullRate != fullRate) { lastFullRate = fullRate; firstGasRow = -1; }
             BindGasTiles();
         }
 

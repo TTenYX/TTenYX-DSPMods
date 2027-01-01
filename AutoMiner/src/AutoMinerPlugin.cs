@@ -14,13 +14,16 @@ namespace AutoMiner;
 public sealed class AutoMinerPlugin : BaseUnityPlugin
 {
     public const string Guid = "TTenYX.dsp.AutoMiner";
-    public const string Version = "0.4.3";
+    public const string Version = "0.5.0";
     private static AutoMinerPlugin instance;
     private ConfigEntry<KeyboardShortcut> place, turn, openPanel;
     private ConfigEntry<bool> details, allowOutsideRange, replaceExisting, replacePlanet, layFoundation, denseSmall, restoreBuried, reuseLarge, minerSpeed, fullRate, autoSupply;
+    private ConfigEntry<bool> autoCoverGrid;
+    private ConfigEntry<int> gridMode;
     private ConfigEntry<int> smallMinimum, maxDepositRows;
     private Harmony patches;
     private OreWork job;
+    private PowerWork powerWork;
     private PlanetData densePanelPlanet;
     private PlanetFactory densePanelFactory;
     private GameData densePanelWorld;
@@ -42,9 +45,10 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     private readonly HashSet<EVeinType> censusTypes = new();
     private readonly HashSet<EVeinType> scannedTypes = new();
     private int nextCensusFrame;
+    private int panelEscapeFrame = -1;
     private readonly HashSet<EVeinType> solidFilter = new();
 
-    private PanelMessage batchSummary;
+    private PanelTask batchSummary;
     private Action confirmedBatch;
 
     internal static ConfigEntry<KeyboardShortcut> PanelKeyEntry => instance?.openPanel;
@@ -69,6 +73,11 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     internal static bool FullRateEnabled => instance?.fullRate?.Value == true;
     internal static bool MinerSpeedEnabled => instance?.minerSpeed?.Value ?? true;
     internal static bool ReuseLargeEnabled => instance?.reuseLarge?.Value == true;
+    internal static ConfigEntry<bool> AutoCoverGridEntry => instance?.autoCoverGrid;
+    internal static ConfigEntry<int> GridModeEntry => instance?.gridMode;
+    internal static bool AutoCoverGridEnabled => instance?.autoCoverGrid?.Value == true;
+    internal static int GridMode => instance?.gridMode?.Value == 1 ? PowerWork.Substation : PowerWork.Tesla;
+    internal static bool PowerWorkActive => instance?.powerWork != null;
     internal static string FormatKey(KeyboardShortcut value)
     {
         if (value.MainKey == KeyCode.None) return Local("未设置", "Not set");
@@ -153,7 +162,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             "矿簇列表和采集器列表的理论产量显示完整数字，不使用 K/M/G 缩写。 / Show the complete theoretical output instead of K/M/G abbreviations.");
         minerSpeed = Config.Bind("Placement", "LargeMinerSpeed300", true,
             "星球范围内的大矿机按 300% 速度运行（耗电按原版公式变为 9 倍）；关闭后本模组调整过的大矿机恢复原版 100%。手摆的与以前版本排的同样生效。 / Run every advanced miner on the planet at 300% speed (nine times the vanilla energy). Turning the option off restores the miners this mod raised to 100%, including hand-built and previously placed ones.");
-        panel = new NativePanel(censusTypes, solidFilter, StartPlanetBatch, CancelPlanetBatch, ToggleDensePanel, ToggleDepositNavigation, navigation.IsActive);
+        autoCoverGrid = Config.Bind("Placement", "AutoCoverGrid", true,
+            "单点、批量或密铺提交后，给本轮矿簇的全部落地采矿建筑补电并接入最近的现有电网；全星并网由面板的「补齐电网」按钮单独触发。 / After single, batch or dense placement, cover the touched deposits and connect them to the nearest existing grid. Planet-wide merging is the separate Complete grid button.");
+        gridMode = Config.Bind("Placement", "GridSupplyMode", 0,
+            new ConfigDescription("矿簇补电的电力节点：0 = A 电力感应塔（默认），1 = B 卫星配电站；覆盖与桥接都用同一种。 / Power node used for deposit coverage: 0 = A Tesla Tower (default), 1 = B Satellite Substation; also used for bridging.",
+                new AcceptableValueList<int>(0, 1)));
+        panel = new NativePanel(censusTypes, solidFilter, StartPlanetBatch, StopPanelTask, ToggleDensePanel, ToggleDepositNavigation, navigation.IsActive, StartPowerCoverage);
         if (!FoundationWork.FlattenAvailable) Logger.LogWarning("Unrecognized terrain reform signature; automatic foundation is unavailable.");
         patches = new Harmony(Guid);
         try
@@ -194,6 +208,8 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         Stop();
         planetBatch?.Dispose();
         planetBatch = null;
+        powerWork?.Dispose();
+        powerWork = null;
         panel?.Dispose();
         navigation.Dispose();
         patches?.UnpatchSelf();
@@ -207,7 +223,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             try { MinerSpeed.Tick(GameMain.localPlanet?.factory); }
             catch (Exception ex) { Logger.LogWarning("Miner speed follow-up skipped: " + ex.Message); }
             navigation.Tick();
-            try { PrebuildSupply.Tick(GameMain.mainPlayer, GameMain.localPlanet, job != null || planetBatch != null || densePanelPlanet != null); }
+            try { PrebuildSupply.Tick(GameMain.mainPlayer, GameMain.localPlanet, job != null || planetBatch != null || powerWork != null || densePanelPlanet != null); }
             catch (Exception ex) { Logger.LogWarning("prebuild supply skipped: " + ex.Message); }
             var capturing = panel.CapturingShortcut && panel.CaptureInput(PanelControlsAvailable(UIRoot.instance?.uiGame));
             var panelToggled = UpdatePlanetBatch(capturing);
@@ -216,7 +232,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
                 TickDensePanel(capturing);
                 return;
             }
-            if (panelToggled || capturing || planetBatch != null) return;
+            if (panelToggled || capturing || planetBatch != null || powerWork != null) return;
             var placeDown = ShortcutInput.Down(place.Value);
             var turnDown = ShortcutInput.Down(turn.Value);
             if (job == null && !placeDown)
@@ -253,7 +269,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
                     CancelSearch("manual build confirmation");
                     return;
                 }
-                if (job.Tick()) Stop();
+                if (job.Tick())
+                {
+                    var finished = job;
+                    Stop();
+                    AfterMiningJob(finished, player, planet);
+                }
                 return;
             }
             if (Input.GetMouseButton(0) || Input.GetMouseButtonUp(0) || Input.GetMouseButton(1)) return;
@@ -272,7 +293,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
                 var rules = new PlacementRules(smallMinimum.Value, allowOutsideRange.Value, replaceExisting.Value,
                     denseSmallMiners: denseSmall.Value, restoreBuried: restoreBuried.Value, reuseLarge: reuseLarge.Value);
                 FoundationWork.ResetWarn();
-                if (item.ID == WorldOps.Oil) OilWork.Place(player, planet, click, item, desc, rules, aim, yaw, cursor);
+                if (item.ID == WorldOps.Oil)
+                {
+                    OilWork.Place(player, planet, click, item, desc, rules, aim, yaw, cursor);
+                    if (OilWork.LastPlacedWell != 0)
+                        RequestAutoCover(player, planet, new HashSet<int> { OilWork.LastPlacedWell });
+                }
                 else
                 {
                     job = OreWork.Start(player, planet, click, item, desc, rules, cursor, aim);
@@ -286,6 +312,8 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         {
             Stop();
             CancelPlanetBatch();
+            powerWork?.Dispose();
+            powerWork = null;
             Logger.LogError(ex);
             Notify("AutoMiner 操作中止，请查看 BepInEx 日志并确认现场。", "AutoMiner stopped. Check the site and BepInEx log.");
         }
@@ -322,13 +350,20 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         }
         // A temporary input/tool restriction is a wait, never a call to OreWork.Tick
         // with a false Current predicate (which would finish the task).
-        if (!capturing && !VFInput.inputing && job.Current && job.Tick()) Stop();
+        if (!capturing && !VFInput.inputing && job.Current && job.Tick())
+        {
+            var finished = job;
+            var densePlanet = densePanelPlanet;
+            var densePlayer = densePanelPlayer;
+            Stop();
+            AfterMiningJob(finished, densePlayer, densePlanet);
+        }
     }
 
     private void ToggleDensePanel()
     {
         if (densePanelPlanet != null) { CancelSearch("dense panel button"); return; }
-        if (job != null || planetBatch != null) return;
+        if (job != null || planetBatch != null || powerWork != null) return;
         if (!BatchContext(UIRoot.instance?.uiGame, false, out var player, out var planet) || planet != panelPlanet ||
             !DensePlayerReady(player, planet) || !CursorSite.HasPoint(player.position))
         {
@@ -455,6 +490,20 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             confirmedBatch = null;
             confirm();
         }
+        if (powerWork != null)
+        {
+            if (powerWork.IsCurrent && !capturing && !VFInput.inputing && UIMessageBox.activeCount == 0 &&
+                panelEscapeFrame != Time.frameCount && Input.GetKeyDown(KeyCode.Escape) && !panel.IsOpen && !powerWork.AwaitingConfirmation)
+                CancelPowerWork();
+            else if (powerWork.IsCurrent && powerWork.AwaitingConfirmation)
+            {
+                if (BatchCanOperate(game) && powerWork.TakeConfirmationPrompt()) ShowPowerConfirm(powerWork);
+            }
+            else if (powerWork.Tick())
+            {
+                FinishPowerWork();
+            }
+        }
         // Validate live input/overlays only while a batch is actually doing work.
         if (planetBatch != null && BatchCanOperate(game) && planetBatch.Tick()) FinishPlanetBatch();
         var panelKey = openPanel.Value;
@@ -474,10 +523,13 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         panelPlanet = displayed;
         panelReplace = replacePlanet.Value;
         var currentCensus = displayed != null && displayed == censusPlanet && displayed.factory == censusFactory;
-        panel.Refresh(game, displayed, toggle, displayed != null && !batchScreen.Blocked, planetBatch != null, panelReplace,
-            (planetBatch?.Progress ?? (displayed == summaryPlanet ? batchSummary : default)).At(Localization.CurrentLanguageLCID), censusSolid, censusOil,
+        var task = powerWork != null ? powerWork.Progress : planetBatch != null ?
+            new PanelTask(planetBatch.Progress, true, planetBatch.Processed, planetBatch.TargetCount) :
+            displayed == summaryPlanet && job == null ? batchSummary : default;
+        panel.Refresh(game, displayed, toggle, displayed != null && !batchScreen.Blocked, task, panelReplace,
+            censusSolid, censusOil,
             CollectorWork.CanCollect(displayed), currentCensus ? depositRows : Array.Empty<DepositRow>(),
-            currentCensus ? collectorCensus : CollectorCensus.Empty, maxDepositRows.Value, job != null, densePanelPlanet != null);
+            currentCensus ? collectorCensus : CollectorCensus.Empty, maxDepositRows.Value, job != null || powerWork != null, densePanelPlanet != null);
         return toggle;
     }
 
@@ -495,13 +547,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         var isGas = planet.type == EPlanetType.Gas;
         var miningSpeed = GameMain.history?.miningSpeedScale ?? 1f;
         collectorCensus = isGas ? CollectorCensus.Read(planet, miningSpeed, CollectorWork.IsCollector) : CollectorCensus.Empty;
-        depositRows = !isGas && factory != null ? DepositCensus.Read(factory, miningSpeed) : Array.Empty<DepositRow>();
-        if (!isGas && factory?.veinPool != null)
-        {
-            var end = Math.Min(factory.veinCursor, factory.veinPool.Length);
-            for (var id = 1; id < end; ++id)
-                if (WorldOps.TryVein(factory, id, out var vein) && WorldOps.Visible(planet, vein)) scannedTypes.Add(vein.type);
-        }
+        depositRows = !isGas && factory != null ? DepositCensus.Read(factory, miningSpeed, scannedTypes) : Array.Empty<DepositRow>();
         // Physically buried clusters still belong in the list, but do not turn
         // a stock batch into a recovery operation.
         censusOil = scannedTypes.Contains(EVeinType.Oil);
@@ -540,7 +586,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             Notify(zh, en);
         }
 
-        if (planetBatch != null || job != null)
+        if (planetBatch != null || job != null || powerWork != null)
         { Refuse("已有铺设任务，请等当前任务结束。", "Another placement task is already running."); return; }
         var game = UIRoot.instance?.uiGame;
         if (BatchOverlayOpen(game))
@@ -693,6 +739,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             $"Orbital collectors: {built} built, {dismantled} dismantled, {total} on the equator.{whiteEn}");
     }
 
+    private void StopPanelTask()
+    {
+        if (powerWork != null) CancelPowerWork();
+        else CancelPlanetBatch();
+    }
+
     private void CancelPlanetBatch()
     {
         if (planetBatch == null) return;
@@ -704,10 +756,112 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     {
         var previous = planetBatch;
         planetBatch = null;
-        batchSummary = previous.Progress;
+        batchSummary = new PanelTask(previous.Progress);
         summaryPlanet = previous.Planet;
+        var touched = previous.ShouldCover ? previous.TouchedVeins : null;
         previous.Dispose();
-        Note($"planet batch ended: planet={previous.Planet.id}, {batchSummary.At(Localization.CurrentLanguageLCID)}");
+        nextCensusFrame = 0;
+        Note($"planet batch ended: planet={previous.Planet.id}, {previous.Progress.At(Localization.CurrentLanguageLCID)}");
+        if (touched != null) RequestAutoCover(GameMain.mainPlayer, previous.Planet, touched);
+    }
+
+    // Called after a single-site or dense OreWork finishes. Only a round that
+    // really queued a miner asks for coverage; cancelled/blocked search did not
+    // change the deposit and must not spend power-node stock.
+    private void AfterMiningJob(OreWork finished, Player player, PlanetData planet)
+    {
+        if (finished == null || finished.BatchOutcome != BatchResult.Placed) return;
+        var seeds = new HashSet<int>(finished.TargetVeinIds);
+        if (seeds.Count > 0) RequestAutoCover(player, planet, seeds);
+    }
+
+    private void RequestAutoCover(Player player, PlanetData planet, HashSet<int> seeds)
+    {
+        if (!AutoCoverGridEnabled || seeds == null || seeds.Count == 0) return;
+        if (player == null || planet?.factory == null || GameMain.mainPlayer != player || GameMain.localPlanet != planet) return;
+        if (powerWork != null || job != null || planetBatch != null || densePanelPlanet != null)
+        {
+            Note("auto grid coverage skipped: another job is active");
+            return;
+        }
+        try
+        {
+            powerWork = new PowerWork(player, planet, GridMode, false, seeds,
+                () => BatchWorld(player, planet) && BatchCanOperate(UIRoot.instance?.uiGame));
+            Note($"auto grid coverage started: planet={planet.id}, seeds={seeds.Count}, node={GridMode}");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("auto grid coverage not started: " + ex);
+        }
+    }
+
+    private void StartPowerCoverage()
+    {
+        if (powerWork != null || planetBatch != null || job != null || densePanelPlanet != null)
+        {
+            Notify("已有任务在运行，稍后再补齐电网。", "Another job is running; try Complete grid again later.");
+            return;
+        }
+        var game = UIRoot.instance?.uiGame;
+        if (game == null || game.escMenu?.active == true || game.starmap?.active == true || game.dysonEditor?.active == true ||
+            UIMessageBox.activeCount != 0 || GameMain.isPaused || GameMain.isFullscreenPaused || !Application.isFocused ||
+            !BatchContext(game, false, out var player, out var planet))
+        {
+            Note("complete grid refused: context unavailable");
+            Notify("请在本地固体星球地表使用「补齐电网」。", "Use Complete grid on the surface of the local solid planet.");
+            return;
+        }
+        try
+        {
+            powerWork = new PowerWork(player, planet, GridMode, true, null,
+                () => BatchWorld(player, planet) && BatchCanOperate(UIRoot.instance?.uiGame));
+            Note($"complete grid started: planet={planet.id}, node={GridMode}");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("complete grid not started: " + ex);
+            Notify("无法开始补齐电网，详情见 BepInEx 日志。", "Could not start Complete grid. See the BepInEx log.");
+        }
+    }
+
+    private void ShowPowerConfirm(PowerWork work)
+    {
+        var title = Local("确认补齐电网", "Confirm Complete grid");
+        var prompt = PanelText.UsesChinese(Localization.CurrentLanguageLCID) ? work.ConfirmationZh() : work.ConfirmationEn();
+        UIMessageBox.Show(title, prompt, Local("取消", "Cancel"), Local("确认补齐", "Confirm"), UIMessageBox.WARNING,
+            () => { if (powerWork == work) CancelPowerWork(); },
+            () => { if (powerWork == work) work.Confirm(); });
+        Note("complete grid: estimate confirmation shown");
+    }
+
+    private void FinishPowerWork()
+    {
+        var previous = powerWork;
+        powerWork = null;
+        if (previous == null) return;
+        if (!string.IsNullOrEmpty(previous.SummaryZh))
+        {
+            batchSummary = new PanelTask(new PanelMessage(previous.SummaryZh, previous.SummaryEn), grid: true, heading: previous.ResultHeading);
+            summaryPlanet = previous.Planet;
+            if (!panel.IsOpen) Notify(previous.SummaryZh, previous.SummaryEn);
+        }
+        previous.Dispose();
+    }
+
+    private void CancelPowerWork()
+    {
+        var previous = powerWork;
+        powerWork = null;
+        if (previous == null) return;
+        var count = previous.CommittedSites;
+        previous.Dispose();
+        var status = new PanelMessage($"已停止补电 · 本轮已排 {count} 个节点，保留已排建筑。",
+            $"Grid work stopped · {count} node(s) queued this round. Existing orders kept.");
+        batchSummary = new PanelTask(status, grid: true, heading: previous.ResultHeading);
+        summaryPlanet = previous.Planet;
+        Note($"grid work cancelled by player: committed={count}");
+        if (!panel.IsOpen) Notify(status.Chinese, status.English);
     }
 
     private static bool ForPlacement(Player player, out BuildTool_Click click)
@@ -859,7 +1013,11 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     {
         var panel = instance?.panel;
         if (panel == null || panel.CapturingShortcut || !VFInput.escape || VFInput.inputing || !PanelControlsAvailable(__instance)) return;
-        if (panel.TryEscape()) VFInput.UseEscape();
+        if (panel.TryEscape())
+        {
+            instance.panelEscapeFrame = Time.frameCount;
+            VFInput.UseEscape();
+        }
     }
 
     internal static string Local(string chinese, string english) =>

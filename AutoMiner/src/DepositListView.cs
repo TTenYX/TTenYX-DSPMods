@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace AutoMiner;
 
-internal enum DepositSort { Native, Total, Covered, Equivalent }
+internal enum DepositSort { Native, Total, Covered, Missing, Equivalent }
 
 // Presentation-only: sorting and folding do not change census snapshots or native vein ids.
 internal sealed class DepositListView
@@ -14,6 +14,9 @@ internal sealed class DepositListView
     private readonly List<EVeinType> visibleTypes = new();
     internal DepositSort Sort { get; private set; }
     internal bool Descending { get; private set; }
+    internal long Nodes { get; private set; }
+    internal long Covered { get; private set; }
+    internal int IncompleteGroups { get; private set; }
     internal bool AllCollapsed => visibleTypes.Count != 0 && visibleTypes.TrueForAll(collapsed.Contains);
 
     internal void ResetGroups() => collapsed.Clear();
@@ -33,7 +36,7 @@ internal sealed class DepositListView
 
     internal void ToggleSort(DepositSort sort)
     {
-        Descending = Sort == sort && !Descending;
+        Descending = Sort == sort ? !Descending : sort == DepositSort.Missing;
         Sort = sort;
     }
 
@@ -42,9 +45,18 @@ internal sealed class DepositListView
         Entries.Clear();
         sorted.Clear();
         visibleTypes.Clear();
+        Nodes = Covered = IncompleteGroups = 0;
+        var ordered = true;
         foreach (var row in rows)
-            if (selected.Contains(row.Type)) sorted.Add(row);
-        sorted.Sort(CompareNative);
+        {
+            if (!selected.Contains(row.Type)) continue;
+            if (sorted.Count != 0 && CompareNative(sorted[sorted.Count - 1], row) > 0) ordered = false;
+            sorted.Add(row);
+            Nodes += row.Total;
+            Covered += row.Covered;
+            if (row.Total > row.Covered) ++IncompleteGroups;
+        }
+        if (!ordered) sorted.Sort(CompareNative);
         nativeOrdinals.Clear();
         var ordinal = 0;
         var previous = EVeinType.None;
@@ -90,6 +102,7 @@ internal sealed class DepositListView
         {
             DepositSort.Total => a.Total.CompareTo(b.Total),
             DepositSort.Covered => a.Covered.CompareTo(b.Covered),
+            DepositSort.Missing => (a.Total - a.Covered).CompareTo(b.Total - b.Covered),
             DepositSort.Equivalent => a.Bindings.CompareTo(b.Bindings),
             _ => 0
         };
@@ -106,6 +119,7 @@ internal sealed class DepositListView
         internal readonly DepositMining Mining;
         internal readonly long Total, Covered, Bindings;
         internal bool IsSummary => GroupCount > 0;
+        internal long Missing => Total - Covered;
         internal bool FullyCovered => Total > 0 && Covered == Total;
         internal bool HasOverlappingCoverage => Bindings > Covered;
 

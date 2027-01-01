@@ -295,9 +295,9 @@ internal static class PrebuildSupply
         UIMessageBox.Show(
             AutoMinerPlugin.Local("自动建造暂停", "Automatic building paused"),
             AutoMinerPlugin.Local(
-                "缺少 " + missingCount + " 台矿机建筑，无法继续补给白模：\n" + missingNames +
+                "缺少 " + missingCount + " 个待建建筑（矿机或电力节点），无法继续补给白模：\n" + missingNames +
                 "\n\n确认后关闭「自动前往待建造矿机」。",
-                "Missing " + missingCount + " miner building(s); cannot supply more ghosts:\n" + missingNames +
+                "Missing " + missingCount + " building(s) (miners or power nodes); cannot supply more ghosts:\n" + missingNames +
                 "\n\nConfirm to turn off \"Go to unfinished miners\"."),
             AutoMinerPlugin.Local("确认", "Confirm"), UIMessageBox.WARNING,
             () => { if (entry != null) entry.Value = false; });
@@ -342,6 +342,9 @@ internal static class PrebuildSupply
     private static bool IsMining(int proto)
     {
         if (proto <= 0) return false;
+        // The same auto-supply / walk loop also funds power-node ghosts created by
+        // the deposit grid coverage step. They are ordinary native prebuilds.
+        if (proto == PowerWork.Tesla || proto == PowerWork.Substation) return true;
         var desc = LDB.items.Select(proto)?.prefabDesc;
         return desc != null && (desc.veinMiner || desc.oilMiner);
     }
