@@ -11,7 +11,7 @@ namespace BpToolOpt.UI;
 internal sealed class FoldHeader
 {
     internal RectTransform Root;
-    internal Text Arrow;
+    internal Image Arrow;
     internal Text Label;
     internal ConfigEntry<bool> State;
 
@@ -22,7 +22,12 @@ internal sealed class FoldHeader
 
     internal void SetCollapsed(bool collapsed)
     {
-        if (Arrow != null) Arrow.text = collapsed ? "▶" : "▼";
+        if (Arrow != null) Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, collapsed ? 0f : -90f);
+    }
+
+    internal void SetArrowVisible(bool visible)
+    {
+        if (Arrow != null && Arrow.gameObject.activeSelf != visible) Arrow.gameObject.SetActive(visible);
     }
 }
 
@@ -33,10 +38,14 @@ internal sealed class FoldHeader
 internal sealed partial class InspectorView : MonoBehaviour
 {
     internal const float HeaderHeight = 26f;
-    // The native description title row is 22px high (label 30px, input starts at -22).
-    private const float DescHeaderHeight = 22f;
-    private const float DescHeaderHitWidth = 60f;
-    private const float PaneGap = 18f;
+    private const float ArrowBox = 11f;
+    // Native confirm-button blue sampled from UIBlueprintInspector's save/add
+    // buttons; the fold arrows use it so they read as part of the same UI.
+    private static readonly Color ArrowColor = new Color(0.297f, 0.689f, 1f, 0.95f);
+    private static Sprite _arrowSprite;
+    private const float DescHeaderHeight = InspectorLayout.DescriptionRow;
+    private const float DescHeaderHitWidth = InspectorLayout.DescriptionHit;
+    private const float PaneGap = InspectorLayout.Gap;
 
     private UIBlueprintInspector _inspector;
     private ScrollRect _scroll;
@@ -45,6 +54,16 @@ internal sealed partial class InspectorView : MonoBehaviour
     private InputField _inputTemplate;
     private Button _buttonTemplate;
     private bool _built;
+    private Sprite _nativeTileHoverSprite;
+    private Image.Type _nativeTileHoverType = Image.Type.Simple;
+    private bool _nativeTileHoverResolved;
+    private Text _nativeCountTemplate;
+    private bool _nativeTipResolved;
+    private float _nativeTipDelay = 0.2f;
+    private int _nativeTipCorner = 2;
+    private Vector2 _nativeTipOffset = Vector2.zero;
+    private bool _nativeTipTopLevel;
+    private int _nativeTipLevel;
 
     private RectTransform _g1;
     private RectTransform _g2;
@@ -120,7 +139,7 @@ internal sealed partial class InspectorView : MonoBehaviour
         _inputTemplate = _inspector.savePathInput;
         _buttonTemplate = _inspector.copyButton;
 
-        if (_textTemplate == null || _inputTemplate == null || _buttonTemplate == null ||
+        if (_textTemplate == null || _inputTemplate == null || _buttonTemplate == null || _inspector.descTextInput == null ||
             _g1 == null || _g2 == null || _g3 == null || _g4 == null || _descGroup == null)
         {
             BpToolOptPlugin.Log.LogWarning("Inspector UI template references are missing; fold view not built.");
@@ -133,7 +152,9 @@ internal sealed partial class InspectorView : MonoBehaviour
         CreateDescriptionHeader();
         CreateFacilitiesWrapperAndHeader();
         _descOriginalTitle = FindLabelObject(_descGroup, true);
+        ResolveNativeTipSettings();
         BuildExtraPanels();
+        AlignInspectorSections();
     }
 
     private void CreateScrollView()
@@ -153,7 +174,10 @@ internal sealed partial class InspectorView : MonoBehaviour
         cloneRt.anchorMin = Vector2.zero;
         cloneRt.anchorMax = Vector2.one;
         cloneRt.pivot = new Vector2(0.5f, 0.5f);
-        cloneRt.offsetMin = new Vector2(6f, 30f);
+        // Match the native viewport bottom (55 UI units). The fixed delete/save
+        // buttons occupy y=20..50; a 30-unit inset lets scrolled rows draw over
+        // their top 20 units and (before the geometry fix) intercept their clicks.
+        cloneRt.offsetMin = new Vector2(6f, 55f);
         cloneRt.offsetMax = new Vector2(-6f, -30f);
 
         _scroll = cloneGo.GetComponent<ScrollRect>();
@@ -217,11 +241,10 @@ internal sealed partial class InspectorView : MonoBehaviour
 
     private void CreateDescriptionHeader()
     {
-        // Same 22px row as the vanilla title; title font 12 keeps the text inside
-        // the 60px hit area so UXA's "自动填写…" button (placed at x=61 by UXA) is
-        // not covered and stays on the same line as "蓝图介绍".
-        _descHeader = CreateFoldHeader(_g1, "BpDescHeader", "蓝图介绍", "Blueprint description", ModConfig.CollapseDescription,
-            DescHeaderHeight, 12, DescHeaderHitWidth);
+        // The auto-fill button starts at pane x = 12 + 61. Never let the
+        // fold listener intercept its left edge, even in the English layout.
+        _descHeader = CreateFoldHeader(_g1, "BpDescHeader", "蓝图介绍", "Description", ModConfig.CollapseDescription,
+            DescHeaderHeight, Loc.Chinese ? 13 : 11, DescHeaderHitWidth);
         _descHeader.Root.SetAsLastSibling();
         _descHeader.Root.anchorMin = new Vector2(0f, 1f);
         _descHeader.Root.anchorMax = new Vector2(1f, 1f);
@@ -258,9 +281,7 @@ internal sealed partial class InspectorView : MonoBehaviour
         RectTransform root = UiKit.Rect(name, parent, 0f, 0f, 0f, rowHeight);
         UiKit.PlaceTopStretch(root, 0f, rowHeight);
         var header = new FoldHeader { Root = root, State = state };
-        header.Arrow = UiKit.Label(_textTemplate, root, "arrow", "▼",
-            0f, 0f, 12f, rowHeight, 12, TextAnchor.MiddleCenter,
-            new Color(0.42f, 0.85f, 0.92f, 0.95f));
+        header.Arrow = CreateArrow(root, rowHeight);
         UiKit.ClickArea(root.gameObject, () =>
         {
             state.Value = !state.Value;
@@ -275,19 +296,15 @@ internal sealed partial class InspectorView : MonoBehaviour
         UiKit.PlaceTopStretch(root, 0f, height);
 
         var header = new FoldHeader { Root = root, State = state };
-        header.Arrow = UiKit.Label(_textTemplate, root, "arrow", "▼",
-            0f, 0f, 12f, height, 12, TextAnchor.MiddleCenter,
-            new Color(0.42f, 0.85f, 0.92f, 0.95f));
+        header.Arrow = CreateArrow(root, height);
         header.Label = UiKit.Label(_textTemplate, root, "title", Loc.L(zh, en),
-            12f, 0f, 360f, height, fontSize, TextAnchor.MiddleLeft,
-            new Color(1f, 1f, 1f, 0.94f));
+            14f, 0f, hitWidth > 0 ? hitWidth - 14f : 360f, height, fontSize, TextAnchor.MiddleLeft, Ink);
+        if (hitWidth > 0) FitOneLine(header.Label, 9);
         // ConfigFile.SettingChanged marks the view pending; the next update
         // calls InspectorEnhancer.OnSettingsChanged. This also avoids relying
         // on a specific DSPCore settings-page implementation.
         if (hitWidth > 0f)
         {
-            // Only the arrow + title are clickable: other mods (UXA's "自动填写…"
-            // button, x=61) share this row, so a full-width hit area would cover it.
             RectTransform hit = UiKit.Rect("hit", root, 0f, 0f, hitWidth, height);
             UiKit.ClickArea(hit.gameObject, () => { state.Value = !state.Value; });
         }
@@ -296,6 +313,150 @@ internal sealed partial class InspectorView : MonoBehaviour
             UiKit.ClickArea(root.gameObject, () => { state.Value = !state.Value; });
         }
         return header;
+    }
+
+    /// <summary>
+    /// Draws a crisp, font-independent triangle centred on the header row. Using
+    /// an Image avoids the glyph-baseline drift that made the old ▼/▶ labels sit
+    /// lower than the title (worst on the 24px "Included facilities" row).
+    /// </summary>
+    private Image CreateArrow(Transform parent, float rowHeight)
+    {
+        var go = new GameObject("arrow", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        // Centre pivot: the expanded arrow is rotated -90°, and a top-left
+        // pivot would swing it out of the 11px box and clip it away.
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(6f, -rowHeight * 0.5f);
+        rt.sizeDelta = new Vector2(ArrowBox, ArrowBox);
+        var image = go.GetComponent<Image>();
+        image.sprite = ArrowSprite;
+        image.color = ArrowColor;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    /// <summary>
+    /// Recipe, logistics and belt-marker tiles reuse the native facility tile's
+    /// hover skin (sprite + type) so the pointer-over tint matches "Included
+    /// facilities" instead of being a custom colour.
+    /// </summary>
+    private Button CreateTileButton(RectTransform root, Action onClick)
+    {
+        ResolveNativeTileHoverSkin();
+        // Configure the new selectable before its first OnEnable. Otherwise a
+        // newly allocated tile fades from opaque white to idle for 0.3 s.
+        root.gameObject.SetActive(false);
+        Button button = UiKit.HoverArea(root.gameObject, _nativeTileHoverSprite, _nativeTileHoverType, onClick);
+        root.gameObject.SetActive(true);
+        return button;
+    }
+
+    private void ResolveNativeTileHoverSkin()
+    {
+        if (_nativeTileHoverResolved || _g2Content == null) return;
+        UIBlueprintComponentItem item = _g2Content.GetComponentInChildren<UIBlueprintComponentItem>(true);
+        if (item == null || item.button == null) return;
+        UIButton.Transition[] transitions = item.button.transitions;
+        if (transitions == null || transitions.Length == 0 || !(transitions[0].target is Image target)) return;
+        _nativeTileHoverSprite = target.sprite;
+        _nativeTileHoverType = target.type;
+        _nativeTileHoverResolved = true;
+    }
+
+    /// <summary>
+    /// Recipe, logistics and belt-marker tiles reuse the native facility tile's
+    /// tooltip delay, corner and offset. If the native tile is not available
+    /// yet, the defaults keep the hover working until the next refresh.
+    /// </summary>
+    private void ResolveNativeTipSettings()
+    {
+        if (_nativeTipResolved || _g2Content == null) return;
+        UIBlueprintComponentItem item = _g2Content.GetComponentInChildren<UIBlueprintComponentItem>(true);
+        if (item == null || item.button == null) return;
+        UIButton.TipSettings tips = item.button.tips;
+        if (tips.corner == 0) return;
+        _nativeTipDelay = tips.delay;
+        _nativeTipCorner = tips.corner;
+        _nativeTipOffset = tips.offset;
+        _nativeTipTopLevel = tips.topLevel;
+        _nativeTipLevel = tips.level;
+        _nativeTipResolved = true;
+    }
+
+    private TileTip CreateTileTip(RectTransform root, RectTransform anchor)
+    {
+        TileTip tip = root.GetComponent<TileTip>();
+        if (tip == null) tip = root.gameObject.AddComponent<TileTip>();
+        ResolveNativeTipSettings();
+        tip.Configure(anchor, _nativeTipDelay, _nativeTipCorner, _nativeTipOffset, _nativeTipTopLevel, _nativeTipLevel);
+        return tip;
+    }
+
+    /// <summary>
+    /// The native facility count Text carries the game's own font, material and
+    /// effects. Belt-marker counts clone this template instead of the regular
+    /// description label so their numbers render exactly like "Included facilities".
+    /// </summary>
+    private Text ResolveNativeCountTemplate()
+    {
+        if (_nativeCountTemplate != null) return _nativeCountTemplate;
+        if (_g2Content == null) return null;
+        UIBlueprintComponentItem item = _g2Content.GetComponentInChildren<UIBlueprintComponentItem>(true);
+        if (item != null && item.countText != null) _nativeCountTemplate = item.countText;
+        return _nativeCountTemplate;
+    }
+
+    private static Sprite ArrowSprite
+    {
+        get
+        {
+            if (_arrowSprite != null) return _arrowSprite;
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "BpToolOpt-fold-arrow",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            var pixels = new Color[size * size];
+            const int samples = 4;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    int inside = 0;
+                    for (int sy = 0; sy < samples; sy++)
+                    {
+                        for (int sx = 0; sx < samples; sx++)
+                        {
+                            float px = x + (sx + 0.5f) / samples;
+                            float py = y + (sy + 0.5f) / samples;
+                            // Right-pointing isosceles triangle; 4..28 by 2..30 in
+                            // texture pixels, so the 11px Image shows an 8.25x9.6
+                            // triangle (same footprint as the old glyph).
+                            if (px >= 4f && px <= 28f)
+                            {
+                                float half = 14f * (28f - px) / 24f;
+                                if (Mathf.Abs(py - 16f) <= half) inside++;
+                            }
+                        }
+                    }
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, inside / (float)(samples * samples));
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            _arrowSprite = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+            _arrowSprite.name = "BpToolOpt-fold-arrow";
+            _arrowSprite.hideFlags = HideFlags.HideAndDontSave;
+            return _arrowSprite;
+        }
     }
 
     private static GameObject FindLabelObject(Transform parent, bool nonNegativeX)
@@ -321,38 +482,28 @@ internal sealed partial class InspectorView : MonoBehaviour
         ApplyFacilitiesFold();
         RefreshExtraPanels(blueprint);
         LayoutPane();
+        ScheduleDecorTipLayout();
     }
 
     private void ApplyDescriptionFold()
     {
         bool foldEnabled = ModConfig.EnableFolding.Value;
+        bool collapsed = foldEnabled && ModConfig.CollapseDescription.Value;
         _descHeader.SetVisible(foldEnabled);
         if (_descOriginalTitle != null) _descOriginalTitle.SetActive(!foldEnabled);
-        if (!foldEnabled)
-        {
-            _descGroup.gameObject.SetActive(true);
-            _descGroup.anchoredPosition = new Vector2(_vanillaDescX, _vanillaDescTop);
-            _g1.sizeDelta = new Vector2(_g1.sizeDelta.x, -_vanillaDescTop + _vanillaDescHeight);
-            return;
-        }
-
-        bool collapsed = ModConfig.CollapseDescription.Value;
         _descHeader.SetCollapsed(collapsed);
         _descHeader.Root.anchoredPosition = new Vector2(0f, _vanillaDescTop);
-        if (collapsed)
-        {
-            _descGroup.gameObject.SetActive(false);
-            _g1.sizeDelta = new Vector2(_g1.sizeDelta.x, -_vanillaDescTop + DescHeaderHeight);
-        }
-        else
-        {
-            // Do NOT push descGroup down: the header shares the native 22px title
-            // row, so UXA's "自动填写…" button (a child of descGroup at the old
-            // title row) lands on the same line as 蓝图介绍, exactly like vanilla.
-            _descGroup.gameObject.SetActive(true);
-            _descGroup.anchoredPosition = new Vector2(_vanillaDescX, _vanillaDescTop);
-            _g1.sizeDelta = new Vector2(_g1.sizeDelta.x, -_vanillaDescTop + _vanillaDescHeight);
-        }
+        _descGroup.gameObject.SetActive(!collapsed);
+        // Centre the stock 22-unit auto-fill control in the new 28-unit band
+        // by moving its native parent, without editing a third-party button.
+        const float inset = (DescHeaderHeight - 22f) / 2f;
+        _descGroup.anchoredPosition = new Vector2(_vanillaDescX, _vanillaDescTop - inset);
+        float height = InspectorLayout.DescriptionHeight(_vanillaDescHeight);
+        RectTransform input = (RectTransform)_inspector.descTextInput.transform;
+        input.anchoredPosition = new Vector2(input.anchoredPosition.x, inset - InspectorLayout.DescriptionInputTop);
+        input.sizeDelta = new Vector2(input.sizeDelta.x, height);
+        float used = collapsed ? DescHeaderHeight : InspectorLayout.DescriptionInputTop + height;
+        _g1.sizeDelta = new Vector2(_g1.sizeDelta.x, -_vanillaDescTop + used);
     }
 
     private void ApplyFacilitiesFold()
@@ -393,20 +544,13 @@ internal sealed partial class InspectorView : MonoBehaviour
         float scrollOffset = _pane.anchoredPosition.y;
         float cursor = 0f;
         bool first = true;
-        AppendLayoutBlock(_g1, _g1.sizeDelta.y, ref cursor, ref first);
-
-        LayoutExtraPanels(ref cursor, ref first);
-
-        if (_vanillaG4Active && _g4.sizeDelta.y > 0.5f)
-            AppendLayoutBlock(_g4, _g4.sizeDelta.y, ref cursor, ref first);
-        AppendLayoutBlock(_g2, _g2.sizeDelta.y, ref cursor, ref first);
-
-        LayoutExtraPanelsAfterFacilities(ref cursor, ref first);
-
-        // group3 has sizeDelta.y == 0 in current builds, but its children
-        // overflow below it. Place the footer after the panels and reserve
-        // enough room for those visible children to remain reachable.
-        AppendLayoutBlock(_g3, _g3.sizeDelta.y, ref cursor, ref first);
+        foreach (InspectorSection section in InspectorLayout.SectionOrder)
+        {
+            if (section == InspectorSection.Foundation && (!_vanillaG4Active || _g4.sizeDelta.y <= 0.5f))
+                continue;
+            RectTransform block = SectionBlock(section);
+            if (block != null) AppendLayoutBlock(block, block.sizeDelta.y, ref cursor, ref first);
+        }
         cursor += 120f;
 
         float height = cursor + 24f;
@@ -417,6 +561,24 @@ internal sealed partial class InspectorView : MonoBehaviour
         float viewportHeight = _scroll != null && _scroll.viewport != null ? _scroll.viewport.rect.height : 0f;
         float maxOffset = Mathf.Max(0f, height - viewportHeight);
         _pane.anchoredPosition = new Vector2(0f, Mathf.Clamp(scrollOffset, 0f, maxOffset));
+    }
+
+    private RectTransform SectionBlock(InspectorSection section)
+    {
+        switch (section)
+        {
+            case InspectorSection.Description: return _g1;
+            case InspectorSection.Facilities: return _g2;
+            case InspectorSection.Foundation: return _g4;
+            case InspectorSection.Decorations: return _decorRoot;
+            case InspectorSection.Recipes: return _recipeRoot;
+            case InspectorSection.BeltMarkers: return _hintsRoot;
+            case InspectorSection.Logistics: return _logisticsRoot;
+            case InspectorSection.SizeAnchor: return _sizeRoot;
+            case InspectorSection.Shortcuts: return _keyHintsRoot;
+            case InspectorSection.Share: return _g3;
+            default: return null;
+        }
     }
 
     private static void AppendLayoutBlock(RectTransform rt, float height, ref float cursor, ref bool first)

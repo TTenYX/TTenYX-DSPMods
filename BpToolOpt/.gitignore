@@ -11,3 +11,5 @@ tools/__pycache__/
 tools/*.log
 tools/*.pid
 tools/e2e-runner-state.json
+tests/**/out*/
+tests/**/__pycache__/

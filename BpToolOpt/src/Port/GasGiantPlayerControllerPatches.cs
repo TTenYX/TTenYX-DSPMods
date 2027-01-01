@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using BpToolOpt.Config;
 // ReSharper disable InconsistentNaming
 
 namespace BlueprintTweaks
@@ -16,9 +17,46 @@ namespace BlueprintTweaks
         private static readonly MethodInfo CastDistanceMethod =
             AccessTools.Method(typeof(PlayerControllerPatch), nameof(GetBlueprintCastDistance));
 
+        private static readonly MethodInfo ToolActiveSetter =
+            AccessTools.PropertySetter(typeof(BuildTool), "active");
+
         public static float GetBlueprintCastDistance()
         {
             return GameCamera.instance.blueprintPoser.planetRadius * 2.4f;
+        }
+
+        private static bool IsGasGiant(PlanetData planet)
+        {
+            return planet != null && planet.gasItems != null && planet.gasItems.Length > 0;
+        }
+
+        private static bool GasGiantToolsAllowedOn(PlanetData planet)
+        {
+            if (!IsGasGiant(planet)) return true;
+            return ModConfig.BlueprintOnGasGiants != null && ModConfig.BlueprintOnGasGiants.Value;
+        }
+
+        [HarmonyPatch(typeof(PlayerController), "OpenBlueprintCopyMode")]
+        [HarmonyPatch(typeof(PlayerController), "OpenBlueprintPasteMode")]
+        [HarmonyPrefix]
+        public static bool BlockGasGiantOpenWhenDisabled(PlayerController __instance)
+        {
+            if (__instance == null || __instance.gameData == null) return true;
+            PlanetData planet = __instance.gameData.localPlanet;
+            if (!IsGasGiant(planet) || GasGiantToolsAllowedOn(planet)) return true;
+            UIRealtimeTip.Popup("CantPasteThisInGasGiantWarn".Translate());
+            return false;
+        }
+
+        [HarmonyPatch(typeof(BuildTool_BlueprintCopy), "DetermineActive")]
+        [HarmonyPatch(typeof(BuildTool_BlueprintPaste), "DetermineActive")]
+        [HarmonyPostfix]
+        public static void CloseGasGiantToolWhenDisabled(BuildTool __instance)
+        {
+            if (__instance == null || !__instance.active || ToolActiveSetter == null) return;
+            PlanetData planet = GameMain.data != null ? GameMain.data.localPlanet : null;
+            if (IsGasGiant(planet) && !GasGiantToolsAllowedOn(planet))
+                ToolActiveSetter.Invoke(__instance, new object[] { false });
         }
 
         [HarmonyPatch(typeof(PlayerController), "OpenBlueprintCopyMode")]
@@ -83,6 +121,12 @@ namespace BlueprintTweaks
             if (planet == null || planet.gasItems == null || planet.gasItems.Length == 0)
             {
                 return true;
+            }
+
+            if (!GasGiantToolsAllowedOn(planet))
+            {
+                UIRealtimeTip.Popup("CantPasteThisInGasGiantWarn".Translate());
+                return false;
             }
 
             foreach (BlueprintBuilding building in data.buildings)

@@ -10,6 +10,27 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="QuickBlueprintShelfChecks.cs" />
+    <Compile Include="HotkeyPlanChecks.cs" />
+    <Compile Include="../src/Core/HotkeyPlan.cs" Link="HotkeyPlan.cs" />
+    <Compile Include="../src/UI/QuickBlueprintLayout.cs" Link="QuickBlueprintLayout.cs" />
+    <Compile Include="../src/Features/QuickBlueprintShelf.cs" Link="QuickBlueprintShelf.cs" />
     <Compile Include="../src/BlueprintData/BlueprintExtensionCodec.cs" Link="BlueprintExtensionCodec.cs" />
+    <Compile Include="../src/Port/DragRemove/DismantleBatch.cs" Link="DismantleBatch.cs" />
+    <Compile Include="../src/BulkRemoval/RemovalTypes.cs" Link="RemovalTypes.cs" />
+    <Compile Include="../src/BulkRemoval/RemovalPlanner.cs" Link="RemovalPlanner.cs" />
+    <Compile Include="../src/BulkRemoval/RemovalLedger.cs" Link="RemovalLedger.cs" />
+    <Compile Include="../src/Decoration/DecorationPasteRecorder.cs" Link="DecorationPasteRecorder.cs" />
+    <Compile Include="../src/Port/FactoryUndo/PasteCommitSelection.cs" Link="PasteCommitSelection.cs" />
+    <Compile Include="../src/UI/BatchModelLayout.cs" Link="BatchModelLayout.cs" />
+    <Compile Include="../src/UI/InspectorTipRules.cs" Link="InspectorTipRules.cs" />
+    <Compile Include="../src/UI/InspectorLayout.cs" Link="InspectorLayout.cs" />
+    <Compile Include="../src/Features/AutoFoundationGridMap.cs" Link="AutoFoundationGridMap.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>..\..\..\10.游戏源码\01游戏各个版本的源码\Assembly-CSharp\bin\Release\netstandard2.1\UnityEngine.CoreModule.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
   </ItemGroup>
 </Project>

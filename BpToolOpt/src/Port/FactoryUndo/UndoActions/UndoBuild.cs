@@ -15,15 +15,18 @@ namespace BlueprintTweaks.FactoryUndo
 
         protected List<int> trackedIds;
         protected List<BuildPreview> savedPreviews;
+        protected bool tracksStation;
 
         public UndoBuild(PlayerUndo undoData, int objectId) : base(undoData)
         {
             trackedIds = new List<int>(1) { objectId };
+            tracksStation = RemoveHelper.ContainsStation(GameMain.localPlanet?.factory, trackedIds);
         }
 
         public UndoBuild(PlayerUndo undoData, IEnumerable<int> objectIds) : base(undoData)
         {
             trackedIds = new List<int>(objectIds);
+            tracksStation = RemoveHelper.ContainsStation(GameMain.localPlanet?.factory, trackedIds);
         }
 
         public override void NotifyBuild(int preObjId, int postObjId)
@@ -59,8 +62,16 @@ namespace BlueprintTweaks.FactoryUndo
 
         public override bool Undo(PlanetFactory factory, PlayerAction_Build actionBuild)
         {
-            bool captured = CapturePreviews(factory, actionBuild);
+            if (tracksStation && BlueprintTweaksPlugin.undoExcludeStations.Value)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogInfo("Undo skipped: the action rebuilds a logistics station and UndoExcludeStations is enabled.");
+                return false;
+            }
 
+            bool captured = CapturePreviews(factory, actionBuild);
+            if (!captured) return false;
+
+            bool allDeleted = true;
             using (UndoManager.IgnoreAllEvents.On())
             {
                 for (int i = 0; i < trackedIds.Count; i++)
@@ -68,16 +79,26 @@ namespace BlueprintTweaks.FactoryUndo
                     int objectId = trackedIds[i];
                     if (objectId == 0) continue;
 
-                    PrefabDesc desc = actionBuild.noneTool.GetPrefabDesc(objectId);
-                    if (desc != null && desc.isStation && BlueprintTweaksPlugin.undoExcludeStations.Value)
-                        continue;
-
-                    actionBuild.DoDismantleObject(objectId);
+                    try
+                    {
+                        if (!actionBuild.DoDismantleObject(objectId)) allDeleted = false;
+                    }
+                    catch (System.Exception e)
+                    {
+                        allDeleted = false;
+                        BpToolOpt.BpToolOptPlugin.Log.LogWarning($"Undo dismantle failed for object {objectId}: {e.Message}");
+                    }
                 }
             }
 
+            if (!allDeleted)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogWarning("Undo dismantle was incomplete; the action is not reported as applied.");
+                return false;
+            }
+
             StopTrackingChanges();
-            return captured;
+            return true;
         }
 
         protected bool CapturePreviews(PlanetFactory factory, PlayerAction_Build actionBuild)
@@ -164,6 +185,11 @@ namespace BlueprintTweaks.FactoryUndo
         public override bool Redo(PlanetFactory factory, PlayerAction_Build actionBuild)
         {
             if (savedPreviews == null) return false;
+            if (tracksStation && BlueprintTweaksPlugin.undoExcludeStations.Value)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogInfo("Redo skipped: the action placement includes a logistics station and UndoExcludeStations is enabled.");
+                return false;
+            }
 
             BuildTool_Click clickTool = actionBuild.clickTool;
             clickTool.InitTool();
@@ -176,7 +202,6 @@ namespace BlueprintTweaks.FactoryUndo
             for (int i = 0; i < replay.Count; i++)
             {
                 BuildPreview preview = replay[i];
-                if (preview.desc.isStation && BlueprintTweaksPlugin.undoExcludeStations.Value) continue;
                 clickTool.buildPreviews.Add(preview);
             }
 

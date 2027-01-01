@@ -131,6 +131,38 @@ internal static class UiKit
         return button;
     }
 
+    /// <summary>
+    /// Transparent click target that reproduces the native facility tile hover:
+    /// blue 30/255 on pointer-over, 10/255 while pressed, 0.3s fade. The base
+    /// Image keeps the native blue and the ColorBlock only drives its alpha, so
+    /// the tile shows exactly the same tint as UIBlueprintComponentItem's hover.
+    /// </summary>
+    internal static Button HoverArea(GameObject go, Sprite sprite, Image.Type spriteType, Action onClick)
+    {
+        var image = go.GetComponent<Image>();
+        if (image == null) image = go.AddComponent<Image>();
+        image.sprite = sprite;
+        image.type = sprite != null ? spriteType : Image.Type.Simple;
+        image.color = new Color(0.3537736f, 0.8353952f, 1f, 1f);
+        image.raycastTarget = true;
+        var button = go.GetComponent<Button>();
+        if (button == null) button = go.AddComponent<Button>();
+        button.transition = Selectable.Transition.ColorTint;
+        button.targetGraphic = image;
+        ColorBlock colors = button.colors;
+        colors.normalColor = new Color(1f, 1f, 1f, 0f);
+        colors.highlightedColor = new Color(1f, 1f, 1f, 30f / 255f);
+        colors.pressedColor = new Color(1f, 1f, 1f, 10f / 255f);
+        colors.selectedColor = new Color(1f, 1f, 1f, 0f);
+        colors.disabledColor = new Color(1f, 1f, 1f, 0f);
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = 0.3f;
+        button.colors = colors;
+        button.onClick.RemoveAllListeners();
+        if (onClick != null) button.onClick.AddListener(() => onClick());
+        return button;
+    }
+
     internal static void StripLocalizers(GameObject go)
     {
         MonoBehaviour[] behaviours = go.GetComponentsInChildren<MonoBehaviour>(true);

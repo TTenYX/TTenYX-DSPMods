@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
+using BpToolOpt.Decoration;
 
 namespace BlueprintTweaks.FactoryUndo
 {
@@ -43,32 +44,62 @@ namespace BlueprintTweaks.FactoryUndo
             }
 
             List<int> results = DetermineDismantle(__instance).ToList();
-            if (results.Count == 0)
+            List<DecorationVegetationSnapshot> vegetation = DecorationDismantleSupport.CapturePendingSnapshots(__instance);
+            if (results.Count == 0 && vegetation.Count == 0)
             {
                 return;
             }
 
-            int originalCount = results.Count;
-            for (int i = 0; i < originalCount; i++)
+            BlueprintData blueprint = BlueprintData.CreateNew();
+            Vector3 position = Vector3.zero;
+            bool buildingUndo = false;
+            if (results.Count > 0)
             {
-                List<int> linkedIds = FindConnectedBeltIds(__instance, results[i]);
-                foreach (int linkedId in linkedIds)
+                int originalCount = results.Count;
+                for (int i = 0; i < originalCount; i++)
                 {
-                    if (!results.Contains(linkedId))
+                    List<int> linkedIds = FindConnectedBeltIds(__instance, results[i]);
+                    foreach (int linkedId in linkedIds)
                     {
-                        results.Add(linkedId);
+                        if (!results.Contains(linkedId))
+                        {
+                            results.Add(linkedId);
+                        }
                     }
+                }
+
+                BlueprintData generated = UndoUtils.GenerateBlueprint(results, out position);
+                buildingUndo = generated != null && generated.buildings != null &&
+                    generated.buildings.Length > 0 && !position.Equals(Vector3.zero);
+                if (buildingUndo)
+                {
+                    blueprint = generated;
+                }
+                else if (vegetation.Count == 0)
+                {
+                    return;
+                }
+                else
+                {
+                    // Buildings are not undoable in this call; still record the
+                    // vegetation in its own UndoDismantle without stale building ids.
+                    results.Clear();
                 }
             }
 
-            BlueprintData blueprint = UndoUtils.GenerateBlueprint(results, out Vector3 position);
-            if (blueprint.buildings.Length == 0 || position.Equals(Vector3.zero))
-            {
-                return;
-            }
-
             PlayerUndo data = UndoManager.GetCurrentPlayerData();
-            data.AddUndoItem(new UndoDismantle(data, results, blueprint, new[] { position }, 0));
+            if (data == null) return;
+            UndoDismantle action = new UndoDismantle(data, results, blueprint,
+                buildingUndo ? new[] { position } : new[] { Vector3.zero }, 0f, vegetation);
+            data.AddUndoItem(action);
+            // The native DismantleAction deletes these very ids right after
+            // this prefix. AddUndoItem registers the action as a dismantle
+            // listener, so without detaching it the first NotifyDismantled
+            // would erase trackedIds before Undo can use them. This action
+            // owns its frozen ids and must not react to its own batch (or to
+            // later unrelated dismantles).
+            data.notifyBuildListeners.Remove(action);
+            data.notifyDismantleListeners.Remove(action);
         }
 
         private static HashSet<int> GetCollectedIds()

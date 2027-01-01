@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using BpToolOpt.BulkRemoval;
+using BpToolOpt.Decoration;
 
 namespace BlueprintTweaks
 {
@@ -73,9 +75,25 @@ namespace BlueprintTweaks
 
         private bool waitingForPlayerInput;
 
+        private struct PrebuildMark
+        {
+            public int ProtoId;
+            public int ModelIndex;
+            public Vector3 Pos;
+        }
+
+        private readonly Dictionary<int, PrebuildMark> selectedPrebuildMarks = new Dictionary<int, PrebuildMark>();
+        private readonly Dictionary<int, RemovalNode> selectedIdentities = new Dictionary<int, RemovalNode>();
+        private readonly HashSet<int> selectedRootIds = new HashSet<int>();
+        private readonly List<DecorationVegetationSnapshot> selectedVegetation = new List<DecorationVegetationSnapshot>();
+
         public override void _OnInit()
         {
             selectObjIds = new HashSet<int>();
+            selectedPrebuildMarks.Clear();
+            selectedIdentities.Clear();
+            selectedRootIds.Clear();
+            selectedVegetation.Clear();
 
             ResizePreviewBuffers(InitialPreviewCapacity);
             waitingForPlayerInput = false;
@@ -84,6 +102,10 @@ namespace BlueprintTweaks
         public override void _OnFree()
         {
             selectObjIds = null;
+            selectedPrebuildMarks.Clear();
+            selectedIdentities.Clear();
+            selectedRootIds.Clear();
+            selectedVegetation.Clear();
             FreeBuildPreviews();
             waitingForPlayerInput = false;
         }
@@ -102,6 +124,45 @@ namespace BlueprintTweaks
         public override void _OnClose()
         {
             DismantleQueryRemove();
+            ResetAfterSelection();
+        }
+
+        public override void NotifyBuilt(int preObjId, int postObjId)
+        {
+            base.NotifyBuilt(preObjId, postObjId);
+            if (preObjId >= 0 || selectObjIds == null) return;
+
+            // A selected planned object finished while its drag box or the
+            // confirmation dialog was open. Follow it to the real entity id;
+            // leaving the old negative id would silently skip it (or refer to
+            // a different prebuild if the slot is reused).
+            if (selectObjIds.Remove(preObjId))
+            {
+                selectObjIds.Add(postObjId);
+            }
+            selectedPrebuildMarks.Remove(preObjId);
+            if (selectedIdentities.TryGetValue(preObjId, out RemovalNode identity))
+            {
+                selectedIdentities.Remove(preObjId);
+                if (RemovalSnapshotBuilder.TryReadNode(factory, this, postObjId, out RemovalNode live))
+                    selectedIdentities[postObjId] = live;
+                if (selectedRootIds.Remove(preObjId)) selectedRootIds.Add(postObjId);
+            }
+        }
+
+        public override void NotifyDismantled(int objId)
+        {
+            base.NotifyDismantled(objId);
+            if (selectObjIds == null) return;
+            selectObjIds.Remove(objId);
+            if (objId < 0) selectedPrebuildMarks.Remove(objId);
+            selectedIdentities.Remove(objId);
+            selectedRootIds.Remove(objId);
+        }
+
+        private void ResetAfterSelection()
+        {
+            isSelecting = false;
             ClearSelection();
             ResetBuildPreviews();
             ResetPointerState();
@@ -109,6 +170,7 @@ namespace BlueprintTweaks
 
         private void ResetPointerState()
         {
+            isSelecting = false;
             castGroundPosSnapped = Vector3.zero;
             startGroundPosSnapped = Vector3.zero;
             lastGroundPosSnapped = Vector3.zero;
@@ -232,65 +294,91 @@ namespace BlueprintTweaks
                 lastGroundPosSnapped = startGroundPosSnapped;
                 SeedSelectionBox();
                 VFInput.UseMouseLeft();
-            }
-
-            bool dragged = (castGroundPosSnapped - startGroundPosSnapped).sqrMagnitude > 0.01f;
-            bool operateDown = VFInput.blueprintCopyOperate0.onDown || VFInput.blueprintCopyOperate1.onDown;
-            bool finishSelection = isSelecting
-                && ((operateDown && cursorValid) || (VFInput.blueprintCopyOperate0.onUp && castObjectId != 0 && !dragged));
-
-            if (finishSelection)
-            {
-                CheckDismantle();
-                if (waitingForPlayerInput) return;
-
-                ResetBuildPreviews();
-                isSelecting = false;
-                VFInput.UseMouseLeft();
-                VFInput.UseEnterConfirm();
-            }
-            else if (isSelecting && VFInput.rtsCancel.onUp)
-            {
-                isSelecting = false;
-                startGroundPosSnapped = castGroundPosSnapped;
-                lastGroundPosSnapped = startGroundPosSnapped;
-                ClearSelection();
-                ResetBuildPreviews();
-            }
-
-            if (isSelecting)
-            {
                 DetermineSelectGratBox();
-                if (lastSelectGratBox != selectGratBox)
-                {
-                    DetermineAddSelection();
-                    lastSelectGratBox = selectGratBox;
-                }
-            }
-            else
-            {
-                startGroundPosSnapped = castGroundPosSnapped;
-                ReDeterminePreviews();
+                DetermineAddSelection();
+                lastSelectGratBox = selectGratBox;
             }
 
-            if (dragged)
+            if (isSelecting && !waitingForPlayerInput)
             {
+                // Apply the cursor position from this frame before deciding on
+                // release. Otherwise releasing after moving would confirm the
+                // previous frame's box rather than the visible one.
+                if (cursorValid)
+                {
+                    DetermineSelectGratBox();
+                    if (lastSelectGratBox != selectGratBox)
+                    {
+                        DetermineAddSelection();
+                        lastSelectGratBox = selectGratBox;
+                    }
+                }
+
+                DragReleaseAction action = DragReleasePolicy.Decide(
+                    isSelecting: true,
+                    waitingForPlayerInput: false,
+                    cancelReleased: VFInput.rtsCancel.onUp,
+                    confirmReleased: VFInput.blueprintCopyOperate0.onUp,
+                    explicitConfirm: VFInput.blueprintCopyOperate1.onDown,
+                    cursorValid: cursorValid);
+
+                if (action == DragReleaseAction.Cancel)
+                {
+                    isSelecting = false;
+                    startGroundPosSnapped = castGroundPosSnapped;
+                    lastGroundPosSnapped = startGroundPosSnapped;
+                    ClearSelection();
+                    ResetBuildPreviews();
+                    return;
+                }
+
+                if (action == DragReleaseAction.Commit)
+                {
+                    CheckDismantle();
+                    if (waitingForPlayerInput) return;
+
+                    VFInput.UseMouseLeft();
+                    VFInput.UseEnterConfirm();
+                    return;
+                }
+
+                bool dragged = (castGroundPosSnapped - startGroundPosSnapped).sqrMagnitude > 0.01f;
+                if (dragged)
+                {
+                    ReDeterminePreviews();
+                }
+                return;
+            }
+
+            if (!isSelecting)
+            {
+                startGroundPosSnapped = castGroundPosSnapped;
                 ReDeterminePreviews();
             }
         }
 
         public void CheckDismantle()
         {
-            if (BuildTool_Dismantle.showDemolishContainerQuery)
+            RefreshSelectionTargets();
+            if (selectObjIds.Count == 0)
             {
-                foreach (int objId in selectObjIds)
+                DismantleAction();
+                return;
+            }
+
+            bool instant = GameMain.preferences.instantDismantle && GameMain.sandboxToolsEnabled;
+            if (BuildTool_Dismantle.showDemolishContainerQuery && !instant)
+            {
+                foreach (int objId in new List<int>(selectObjIds))
                 {
                     if (objId <= 0) continue;
 
-                    PrefabDesc desc = GetPrefabDesc(objId);
+                    PrefabDesc desc = GetValidPrefab(objId);
+                    if (desc == null) continue;
                     EntityData entity = factory.entityPool[objId];
 
-                    if (desc.isStorage && !factory.factoryStorage.TryTakeBackItems_Storage(player.package, entity.storageId))
+                    if (desc.isStorage && !desc.isBattleBase &&
+                        !factory.factoryStorage.TryTakeBackItems_Storage(player.package, entity.storageId))
                     {
                         ShowDismantleQuery("拆除储物仓标题", "拆除储物仓文字");
                         return;
@@ -302,10 +390,58 @@ namespace BlueprintTweaks
                         return;
                     }
 
-                    if (desc.isStation && factory.transport.stationPool[entity.stationId] != null)
+                    if (desc.isStation)
                     {
-                        ShowDismantleQuery("拆除物流站标题", "拆除物流站文字");
-                        return;
+                        StationComponent station = factory.transport.stationPool[entity.stationId];
+                        if (station == null) continue;
+
+                        if (station.isVeinCollector)
+                        {
+                            if (station.storage != null && station.storage.Length > 0 && station.storage[0].count > 0)
+                            {
+                                ShowDismantleQuery("拆除大型采矿机标题", "拆除大型采矿机文字");
+                                return;
+                            }
+                            continue;
+                        }
+
+                        bool occupied = station.workDroneCount > 0 || station.workShipCount > 0;
+                        if (!occupied && station.storage != null)
+                        {
+                            for (int i = 0; i < station.storage.Length; i++)
+                            {
+                                ref StationStore store = ref station.storage[i];
+                                if (store.count > 0 ||
+                                    store.remoteLogic == ELogisticStorage.Demand ||
+                                    store.localLogic == ELogisticStorage.Demand ||
+                                    store.localOrder != 0 ||
+                                    store.remoteOrder != 0)
+                                {
+                                    occupied = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (occupied)
+                        {
+                            ShowDismantleQuery("拆除物流站标题", "拆除物流站文字");
+                            return;
+                        }
+                    }
+
+                    if (desc.isBattleBase)
+                    {
+                        // The native dismantle precheck treats the battle base
+                        // as two inventories: ordinary storage and fighters.
+                        // Both must fit; otherwise the user is asked first.
+                        bool storageFits = factory.factoryStorage.TryTakeBackItems_Storage(player.package, entity.storageId);
+                        bool fightersFit = factory.defenseSystem.TryTakeBackItems_BattleBase(player.package, entity.battleBaseId);
+                        if (!(storageFits && fightersFit))
+                        {
+                            ShowDismantleQuery("拆除战场分析基站标题", "拆除战场分析基站文字");
+                            return;
+                        }
                     }
                 }
             }
@@ -321,24 +457,43 @@ namespace BlueprintTweaks
 
         public void DismantleAction()
         {
-            RemoveHelper.SwitchDelete(factory, new List<int>(selectObjIds));
-            VFAudio.Create("demolish-large", null, GameMain.mainPlayer.position, true, 5);
-            ClearSelection();
-            isSelecting = false;
-            waitingForPlayerInput = false;
+            RefreshSelectionTargets();
+            if (selectObjIds.Count > 0 || selectedVegetation.Count > 0)
+            {
+                RemovalSnapshot expected = new RemovalSnapshot(selectedIdentities.Values);
+                var vegetation = new List<DecorationVegetationSnapshot>(selectedVegetation);
+                DismantleResult result = RemoveHelper.ExecutePlannedRemoval(
+                    factory,
+                    new List<int>(selectObjIds),
+                    BlueprintTweaksPlugin.excludeStations.Value,
+                    expected,
+                    vegetation);
+                if (result.Clean && result.FailedVegetationCount == 0 &&
+                    (result.DeletedIds.Count > 0 || result.DeletedVegetationCount > 0))
+                {
+                    VFAudio.Create("demolish-large", null, GameMain.mainPlayer.position, true, 5);
+                }
+                else if (result.FailedIds.Count > 0 || result.StaleIds.Count > 0 || result.FailedVegetationCount > 0)
+                {
+                    BlueprintTweaksPlugin.logger.LogWarning(
+                        $"F3 dismantle incomplete: deleted buildings {result.DeletedIds.Count}, vegetation {result.DeletedVegetationCount}; failed {result.FailedIds.Count}, stale {result.StaleIds.Count}, excluded {result.ExcludedIds.Count}, failed vegetation {result.FailedVegetationCount}.");
+                }
+            }
+
+            ResetAfterSelection();
         }
 
         public void DismantleQueryCancel()
         {
-            ClearSelection();
             dismantleQueryBox = null;
-            waitingForPlayerInput = false;
+            ResetAfterSelection();
         }
 
         public void DismantleQueryConfirm()
         {
-            DismantleAction();
             dismantleQueryBox = null;
+            waitingForPlayerInput = false;
+            DismantleAction();
         }
 
         public void DismantleQueryRemove()
@@ -433,14 +588,18 @@ namespace BlueprintTweaks
         public void DetermineAddSelection()
         {
             selectObjIds.Clear();
+            selectedIdentities.Clear();
+            selectedRootIds.Clear();
+            selectedVegetation.Clear();
 
             bool tinyArc = Mathf.Abs(selectArcBox.x - selectArcBox.z) < 0.01f
                 && Mathf.Abs(selectArcBox.y - selectArcBox.w) < 0.01f;
+            var roots = new List<int>();
             if (tinyArc && castObjectId != 0)
             {
                 if (ShouldAddObject(castObjectId))
                 {
-                    selectObjIds.Add(castObjectId);
+                    roots.Add(castObjectId);
                 }
             }
             else
@@ -450,7 +609,7 @@ namespace BlueprintTweaks
                 {
                     if (entities[i].id == i && selectGratBox.InGratBox(entities[i].pos) && ShouldAddObject(i))
                     {
-                        selectObjIds.Add(i);
+                        roots.Add(i);
                     }
                 }
 
@@ -459,36 +618,234 @@ namespace BlueprintTweaks
                 {
                     if (prebuilds[i].id == i && selectGratBox.InGratBox(prebuilds[i].pos) && ShouldAddObject(-i))
                     {
-                        selectObjIds.Add(-i);
+                        roots.Add(-i);
                     }
                 }
             }
 
-            DetermineChainSelection();
-            ExpandAttachedPreviewSelection();
+            // Vegetation is part of the F3 box selection too (only when the
+            // decoration runtime is active). A tiny click that hit a building
+            // must not also grab nearby trees.
+            if (DecorationRuntime.Active && !(tinyArc && castObjectId != 0))
+            {
+                List<int> vegeIds = DecorationSnapshotUtil.CollectInBox(factory, selectGratBox);
+                var seenVege = new HashSet<int>();
+                for (int i = 0; i < vegeIds.Count; i++)
+                {
+                    int vegeId = vegeIds[i];
+                    if (vegeId == 0 || !seenVege.Add(vegeId)) continue;
+                    if (DecorationSnapshotUtil.TryCapture(factory, vegeId, out DecorationVegetationSnapshot snap) && snap != null)
+                        selectedVegetation.Add(snap);
+                }
+            }
+
+            if (roots.Count == 0 && selectedVegetation.Count == 0)
+            {
+                RememberSelectedPrebuilds();
+                DeterminePreviews();
+                return;
+            }
+
+            // Main-thread freeze of the reachable graph (complete fixed-point
+            // input), then the legacy chain-reaction pre-selection as extra
+            // roots (gated by ShouldAddObject), then the pure planner.
+            RemovalSnapshot snapshot = RemovalSnapshotBuilder.CaptureGraph(factory, this, roots, RemovalMode.DragRemove);
+            if (VFInput._chainReaction)
+            {
+                var rootLookup = new HashSet<int>(roots);
+                var extraRoots = new List<int>();
+                for (int r = 0; r < roots.Count; r++)
+                {
+                    if (!snapshot.TryGet(roots[r], out RemovalNode rootNode)) continue;
+                    int slotCount = Mathf.Min(rootNode.SlotCount, RemovalNode.PortCount);
+                    for (int port = 0; port < slotCount; port++)
+                    {
+                        int linkedId = rootNode.Links[port];
+                        if (linkedId == 0 || !rootLookup.Add(linkedId)) continue;
+                        if (ShouldAddObject(linkedId)) extraRoots.Add(linkedId);
+                    }
+                }
+                if (extraRoots.Count > 0)
+                {
+                    roots.AddRange(extraRoots);
+                    snapshot = RemovalSnapshotBuilder.CaptureGraph(factory, this, roots, RemovalMode.DragRemove);
+                }
+            }
+
+            RemovalPlan plan = RemovalPlanner.Plan(snapshot, RemovalMode.DragRemove, roots);
+            for (int i = 0; i < plan.PlannedIds.Length; i++)
+            {
+                int id = plan.PlannedIds[i];
+                if (!snapshot.TryGet(id, out RemovalNode node)) continue;
+                selectObjIds.Add(id);
+                selectedIdentities[id] = node;
+            }
+            for (int i = 0; i < plan.RootIds.Length; i++) selectedRootIds.Add(plan.RootIds[i]);
+
+            RememberSelectedPrebuilds();
             DeterminePreviews();
+        }
+
+        private void RememberSelectedPrebuilds()
+        {
+            selectedPrebuildMarks.Clear();
+            PrebuildData[] prebuilds = factory.prebuildPool;
+            foreach (int objId in selectObjIds)
+            {
+                if (objId >= 0) continue;
+                int index = -objId;
+                if (index >= prebuilds.Length || prebuilds[index].id != index) continue;
+                selectedPrebuildMarks[objId] = new PrebuildMark
+                {
+                    ProtoId = prebuilds[index].protoId,
+                    ModelIndex = prebuilds[index].modelIndex,
+                    Pos = prebuilds[index].pos
+                };
+            }
+        }
+
+        /// <summary>
+        /// Revalidates the stored selection against the live factory and current
+        /// reach/coverage/filter rules. A negative id only survives while its
+        /// recorded prebuild still occupies that slot with the same identity.
+        /// </summary>
+        public void RefreshSelectionTargets()
+        {
+            if (selectObjIds == null) return;
+
+            // Revalidation BEFORE deletion: every selected object must still
+            // have the same frozen identity. Root eligibility (ShouldAddObject:
+            // filter/range/coverage) is rechecked for ROOTS only; dependencies
+            // added by the closure are not dropped by the root filters.
+            var invalid = new List<int>();
+            foreach (int objId in new List<int>(selectObjIds))
+            {
+                if (!RemovalSnapshotBuilder.TryReadNode(factory, this, objId, out RemovalNode live))
+                {
+                    invalid.Add(objId);
+                    continue;
+                }
+                if (!selectedIdentities.TryGetValue(objId, out RemovalNode expected))
+                {
+                    // Should not happen for selections created by this build;
+                    // adopt the live node rather than silently dropping it.
+                    selectedIdentities[objId] = live;
+                    selectedRootIds.Add(objId);
+                    expected = live;
+                }
+                if (!expected.SameIdentity(live))
+                {
+                    invalid.Add(objId);
+                    continue;
+                }
+                if (selectedRootIds.Contains(objId) && !ShouldAddObject(objId))
+                {
+                    invalid.Add(objId);
+                }
+            }
+
+            for (int i = 0; i < invalid.Count; i++)
+            {
+                int objId = invalid[i];
+                selectObjIds.Remove(objId);
+                selectedIdentities.Remove(objId);
+                selectedRootIds.Remove(objId);
+                selectedPrebuildMarks.Remove(objId);
+            }
+
+            // Vegetation roots: drop only entries that vanished, changed
+            // identity, or when the decoration runtime became inactive.
+            for (int i = selectedVegetation.Count - 1; i >= 0; i--)
+            {
+                DecorationVegetationSnapshot snap = selectedVegetation[i];
+                if (snap == null || !DecorationRuntime.Active ||
+                    !DecorationSnapshotUtil.TryCapture(factory, snap.Id, out DecorationVegetationSnapshot live) ||
+                    !DecorationSnapshotUtil.SameIdentity(snap, live))
+                {
+                    selectedVegetation.RemoveAt(i);
+                }
+            }
+        }
+
+        private PrefabDesc GetValidPrefab(int objId)
+        {
+            if (objId > 0)
+            {
+                if (objId >= factory.entityPool.Length || factory.entityPool[objId].id != objId) return null;
+            }
+            else if (objId < 0)
+            {
+                int index = -objId;
+                if (index >= factory.prebuildPool.Length || factory.prebuildPool[index].id != index) return null;
+            }
+            else
+            {
+                return null;
+            }
+
+            try
+            {
+                return GetPrefabDesc(objId);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         public bool ShouldAddObject(int objId)
         {
-            PrefabDesc desc = GetPrefabDesc(objId);
+            PrefabDesc desc = GetValidPrefab(objId);
+            if (desc == null) return false;
 
+            bool allowed;
             if (desc.isStation)
             {
-                return !BlueprintTweaksPlugin.excludeStations.Value;
+                allowed = !BlueprintTweaksPlugin.excludeStations.Value;
             }
-
-            if (desc.isInserter)
+            else if (desc.isInserter)
             {
-                return actionBuild.dismantleTool.filterInserter;
+                allowed = actionBuild.dismantleTool.filterInserter;
             }
-
-            if (desc.isBelt)
+            else if (desc.isBelt)
             {
-                return actionBuild.dismantleTool.filterBelt;
+                allowed = actionBuild.dismantleTool.filterBelt;
+            }
+            else
+            {
+                allowed = actionBuild.dismantleTool.filterFacility;
             }
 
-            return actionBuild.dismantleTool.filterFacility;
+            if (!allowed) return false;
+            if (!IsWithinBuildReach(objId)) return false;
+            if (IsCovered(objId, desc)) return false;
+            return true;
+        }
+
+        private bool IsWithinBuildReach(int objId)
+        {
+            Vector3 origin = player.position;
+            PlanetData planetData = player.planetData;
+            if (planetData != null && planetData.type == EPlanetType.Gas)
+            {
+                origin = origin.normalized;
+                origin *= planetData.realRadius;
+            }
+
+            Vector3 objectPos = GetObjectPose(objId).position;
+            float range = player.mecha.buildArea;
+            return (objectPos - origin).sqrMagnitude <= range * range;
+        }
+
+        private bool IsCovered(int objId, PrefabDesc desc)
+        {
+            if (!desc.multiLevel && !desc.isBattleBase) return false;
+
+            factory.ReadObjectConn(objId, 15, out _, out int otherObjId, out _);
+            if (otherObjId != 0) return true;
+
+            factory.ReadObjectConn(objId, 13, out _, out otherObjId, out _);
+            return otherObjId != 0;
         }
 
         public void DetermineChainSelection()
@@ -533,7 +890,11 @@ namespace BlueprintTweaks
 
         public void ClearSelection()
         {
-            selectObjIds.Clear();
+            selectObjIds?.Clear();
+            selectedPrebuildMarks.Clear();
+            selectedIdentities.Clear();
+            selectedRootIds.Clear();
+            selectedVegetation.Clear();
             lastSelectGratBox = selectGratBox = selectArcBox = BPGratBox.zero;
         }
 
@@ -588,7 +949,8 @@ namespace BlueprintTweaks
                     {
                         int adjacentBelt = ReadConnection(objId, port);
                         if (adjacentBelt == 0
-                            || !factory.ObjectIsBelt(adjacentBelt)
+                            || !ObjectIsBelt(adjacentBelt)
+                            || !ShouldAddObject(adjacentBelt)
                             || selectObjIds.Contains(adjacentBelt)
                             || extraIds.Contains(adjacentBelt))
                         {
@@ -635,6 +997,7 @@ namespace BlueprintTweaks
             if (linkedId != 0
                 && !selectObjIds.Contains(linkedId)
                 && !pending.Contains(linkedId)
+                && ShouldAddObject(linkedId)
                 && IsBeltOrInserter(linkedId))
             {
                 pending.Add(linkedId);

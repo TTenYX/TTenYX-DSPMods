@@ -68,16 +68,27 @@ namespace BlueprintTweaks.FactoryUndo
         [HarmonyPostfix]
         public static void OnPaste(BuildTool_BlueprintPaste __instance)
         {
+            // Decoration entries are planted after native CreatePrebuilds (so the
+            // native foundation reform cannot delete them). Flush them before
+            // reading the recorder, regardless of which postfix Harmony runs first
+            // or whether undo/redo is suppressing new history entries.
+            try { BpToolOpt.Decoration.DecorationPatches.FlushPendingDecorations(__instance); }
+            catch (Exception e) { BpToolOpt.BpToolOptPlugin.Log.LogWarning("Decoration flush before paste undo capture failed: " + e.Message); }
             if (UndoManager.IgnoreAllEvents.Value)
             {
                 return;
             }
 
             List<int> objectIds = new List<int>(__instance.bpCursor);
+            List<int> committedEntries = new List<int>(__instance.bpCursor);
             PlanetFactory factory = __instance.factory;
             for (int i = 0; i < __instance.bpCursor; i++)
             {
                 int objId = __instance.bpPool[i].objId;
+                // Decoration placeholders keep objId == 0: they are not factory
+                // objects and must never enter trackedIds. Their real
+                // vegetation ids are captured from the paste recorder below.
+                if (objId == 0) continue;
                 if (objId < 0 && factory != null && factory.prebuildPool != null &&
                     -objId < factory.prebuildPool.Length && factory.prebuildPool[-objId].id != -objId)
                 {
@@ -86,6 +97,7 @@ namespace BlueprintTweaks.FactoryUndo
                     objId = InstantBuildMap.Resolve(objId);
                 }
                 objectIds.Add(objId);
+                committedEntries.Add(i);
             }
             InstantBuildMap.Clear();
 
@@ -93,7 +105,28 @@ namespace BlueprintTweaks.FactoryUndo
             Array.Copy(__instance.dotsSnapped, dots, __instance.dotsCursor);
 
             PlayerUndo data = UndoManager.GetCurrentPlayerData();
-            UndoBlueprint undo = new UndoBlueprint(data, objectIds, __instance.blueprint, dots, __instance.yaw);
+            System.Collections.Generic.IReadOnlyList<int> plantedDecorationIds = null;
+            System.Collections.Generic.IReadOnlyList<int> plantedDecorationEntries = null;
+            try
+            {
+                plantedDecorationIds = BpToolOpt.Decoration.DecorationPasteRecorder.CapturedIds;
+                plantedDecorationEntries = BpToolOpt.Decoration.DecorationPasteRecorder.CapturedEntryIndices;
+            }
+            catch (System.Exception e)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogWarning("Could not read planted decoration ids for undo: " + e.Message);
+            }
+            if (plantedDecorationEntries != null) committedEntries.AddRange(plantedDecorationEntries);
+            bool[] committedMask = PasteCommitSelection.Build(__instance.bpCursor, committedEntries);
+            if (PasteCommitSelection.Count(committedMask) == 0)
+            {
+                // A rejected or disabled force-paste is a real no-op. Do not
+                // push an empty action that would consume a later Undo press.
+                BpToolOpt.BpToolOptPlugin.Log.LogInfo("Paste committed nothing; no undo record added.");
+                return;
+            }
+            UndoBlueprint undo = new UndoBlueprint(data, objectIds, __instance.blueprint, dots, __instance.yaw,
+                plantedDecorationIds, committedMask);
             data.AddUndoItem(undo);
         }
 

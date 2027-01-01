@@ -21,6 +21,18 @@ namespace BlueprintTweaks.FactoryUndo
             undos[LocalUserId] = new PlayerUndo(LocalUserId);
         }
 
+        /// <summary>
+        /// Drops history when the game session ends or a new/loaded session
+        /// begins. Unlike LeavePlanet's reset, the lifecycle path is silent.
+        /// </summary>
+        public static void ClearForSessionBoundary()
+        {
+            foreach (PlayerUndo history in undos.Values)
+            {
+                history.ResetUndo(notify: false);
+            }
+        }
+
         public static ushort GetLocalUserId()
         {
             return LocalUserId;
@@ -33,7 +45,9 @@ namespace BlueprintTweaks.FactoryUndo
 
         public static PlayerUndo GetCurrentPlayerData()
         {
-            return GetPlayerData(LocalUserId);
+            PlayerUndo current = GetPlayerData(LocalUserId);
+            current?.SyncCapacity(BlueprintTweaksPlugin.undoMaxHistory.Value);
+            return current;
         }
 
         public static void TryUndo()

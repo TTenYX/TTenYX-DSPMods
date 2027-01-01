@@ -11,9 +11,8 @@ namespace BpToolOpt.UI;
 
 internal sealed partial class InspectorView
 {
-    private const float SizeBodyHeight = 122f;
-    private const float TileHeight = 46f;
-    private const float TileGap = 0f;
+    private const float SizeBodyHeight = InspectorLayout.SizeHeight;
+    private const float TileHeight = InspectorLayout.Cell;
 
     private static readonly byte[] AnchorData = { 3, 13, 1, 23, 2, 20, 4, 10, 0 };
     private static readonly string[] AnchorGlyphs = { "↖", "↑", "↗", "←", "●", "→", "↙", "↓", "↘" };
@@ -39,9 +38,12 @@ internal sealed partial class InspectorView
     private RectTransform _keyHintsRoot;
     private RectTransform _keyHintsBody;
     private FoldHeader _keyHintsHeader;
-    private Text _keyHintsFooter;
-    private readonly List<Text> _keyHintKeys = new List<Text>();
-    private readonly List<Text> _keyHintDescs = new List<Text>();
+    private float _keyHintsHeight;
+    private readonly Text[] _keyHintDescs = new Text[15];
+    private readonly Text[] _keyHintKeys = new Text[15];
+    private readonly RectTransform[] _keyHintDividers = new RectTransform[15];
+    private Text _keyHintFooter;
+    private string _keyHintSignature;
     private RectTransform _recipeRoot;
     private RectTransform _recipeBody;
     private FoldHeader _recipeHeader;
@@ -59,6 +61,12 @@ internal sealed partial class InspectorView
         new[] { "Ctrl+Z", "撤销" },
         new[] { "Shift+Z", "重做" },
         new[] { "F3", "切换框选拆除（先进入拆除模式）" },
+        new[] { "Ctrl+X", "删除蓝图选区内的建筑与植被" },
+        new[] { "Alt+A", "全选蓝图建筑、装饰物与植被" },
+        new[] { "Ctrl+H", "选区建筑批量设置" },
+        new[] { "Alt+R", "手植 90° 步进（植被/矿脉）" },
+        new[] { "Ctrl+O", "开关快速蓝图库" },
+        new[] { "Shift+左键", "复制装饰/植被保留原大小与朝向" },
     };
 
     private static readonly string[][] KeyHintRowsEn =
@@ -72,6 +80,12 @@ internal sealed partial class InspectorView
         new[] { "Ctrl+Z", "Undo" },
         new[] { "Shift+Z", "Redo" },
         new[] { "F3", "Toggle drag remove (enter dismantle mode first)" },
+        new[] { "Ctrl+X", "Dismantle selected blueprint buildings & vegetation" },
+        new[] { "Alt+A", "Select all blueprint buildings, decorations & vegetation" },
+        new[] { "Ctrl+H", "Batch settings for selection" },
+        new[] { "Alt+R", "Step-rotate hand-planted vegetation/veins by 90°" },
+        new[] { "Ctrl+O", "Toggle quick blueprint library" },
+        new[] { "Shift+LMB", "Copy decoration/vegetation with original scale & yaw" },
     };
 
     private sealed class LogisticsTile
@@ -80,7 +94,10 @@ internal sealed partial class InspectorView
         internal Image Icon;
         internal Text LocalText;
         internal Text RemoteText;
+        internal Text LimitText;
+        internal Text LimitCaption;
         internal Button Button;
+        internal TileTip Tip;
         internal int BuildingIndex;
         internal int SlotId;
         internal int ItemId;
@@ -92,6 +109,7 @@ internal sealed partial class InspectorView
         internal Image Icon;
         internal Text CountText;
         internal Button Button;
+        internal TileTip Tip;
         internal int SignalId;
         internal int Count;
     }
@@ -101,6 +119,7 @@ internal sealed partial class InspectorView
         internal RectTransform Root;
         internal Image Icon;
         internal Button Button;
+        internal TileTip Tip;
         internal int RecipeId;
         internal ERecipeType Filter;
     }
@@ -110,6 +129,7 @@ internal sealed partial class InspectorView
         internal int BuildingIndex;
         internal int SlotId;
         internal int ItemId;
+        internal int ItemCountMax;
         internal ELogisticStorage Local;
         internal ELogisticStorage Remote;
         internal bool IsStellar;
@@ -124,6 +144,7 @@ internal sealed partial class InspectorView
     private void BuildExtraPanels()
     {
         BuildSizePanel();
+        BuildDecorPanel();
         BuildRecipePanel();
         BuildLogisticsPanel();
         BuildHintsPanel();
@@ -140,18 +161,19 @@ internal sealed partial class InspectorView
         _sizeBody = UiKit.Rect("body", _sizeRoot, 0f, 0f, 0f, 0f);
         UiKit.PlaceTopStretch(_sizeBody, -HeaderHeight, SizeBodyHeight);
 
+        Divider(_sizeBody, 202f, -10f, 1f, 72f);
         UiKit.Label(_textTemplate, _sizeBody, "width-label", Loc.L("宽度", "Width"),
-            12f, -1f, 110f, 20f, 13);
-        _widthInput = UiKit.Input(_inputTemplate, _sizeBody, "width-input", 12f, -21f, 120f, 26f);
+            12f, -15f, 44f, 26f, 13, TextAnchor.MiddleLeft, Caption);
+        _widthInput = UiKit.Input(_inputTemplate, _sizeBody, "width-input", InspectorLayout.SizeInputX, -15f, InspectorLayout.SizeInputWidth, 26f);
         _widthInput.onEndEdit.AddListener(OnWidthEdited);
 
         UiKit.Label(_textTemplate, _sizeBody, "height-label", Loc.L("高度", "Height"),
-            12f, -53f, 110f, 20f, 13);
-        _heightInput = UiKit.Input(_inputTemplate, _sizeBody, "height-input", 12f, -73f, 120f, 26f);
+            12f, -51f, 44f, 26f, 13, TextAnchor.MiddleLeft, Caption);
+        _heightInput = UiKit.Input(_inputTemplate, _sizeBody, "height-input", InspectorLayout.SizeInputX, -51f, InspectorLayout.SizeInputWidth, 26f);
         _heightInput.onEndEdit.AddListener(OnHeightEdited);
 
         UiKit.Label(_textTemplate, _sizeBody, "anchor-label", Loc.L("锚点", "Anchor"),
-            156f, -1f, 120f, 20f, 13);
+            224f, -33f, 54f, 26f, 13, TextAnchor.MiddleLeft, Caption);
 
         _anchorButtons = new Button[9];
         _anchorImages = new Image[9];
@@ -160,7 +182,9 @@ internal sealed partial class InspectorView
         {
             int index = i;
             Button button = UiKit.Button(_buttonTemplate, _sizeBody, "anchor-" + i, AnchorGlyphs[i],
-                156f + (i % 3) * 31f, -23f - (i / 3) * 31f, 26f, 26f, null, 15);
+                InspectorLayout.AnchorX + (i % 3) * InspectorLayout.AnchorPitch,
+                -InspectorLayout.AnchorY - (i / 3) * InspectorLayout.AnchorPitch,
+                InspectorLayout.AnchorSide, InspectorLayout.AnchorSide, null, 15);
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(() => OnAnchorClicked(index));
             _anchorButtons[i] = button;
@@ -186,7 +210,7 @@ internal sealed partial class InspectorView
         _recipeHeader = CreateFoldHeader(_recipeRoot, "BpRecipeHeader", "配方", "Recipes", ModConfig.CollapseRecipe);
         _recipeHeader.Root.SetAsFirstSibling();
         UiKit.Label(_textTemplate, _recipeHeader.Root, "hint", Loc.L("左键点击更改配方", "Left-click to change recipe"),
-            160f, 0f, 214f, HeaderHeight, 13, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.5f));
+            158f, 0f, 214f, HeaderHeight, 12, TextAnchor.MiddleRight, Hint);
         _recipeBody = UiKit.Rect("body", _recipeRoot, 0f, 0f, 0f, 0f);
         UiKit.PlaceTopStretch(_recipeBody, -HeaderHeight, 0f);
         _selectRecipeSprite = Resources.Load<Sprite>("ui/textures/sprites/icons/select-recipe");
@@ -196,7 +220,7 @@ internal sealed partial class InspectorView
     {
         _hintsRoot = UiKit.Rect("BpHintsPanel", _pane, 0f, 0f, 0f, 0f);
         UiKit.PlaceTopStretch(_hintsRoot, 0f, 0f);
-        _hintsHeader = CreateFoldHeader(_hintsRoot, "BpHintsHeader", "腰带提示", "Belt hints", ModConfig.CollapseBeltHints);
+        _hintsHeader = CreateFoldHeader(_hintsRoot, "BpHintsHeader", "传送带标记", "Belt markers", ModConfig.CollapseBeltHints);
         _hintsHeader.Root.SetAsFirstSibling();
         _hintsBody = UiKit.Rect("body", _hintsRoot, 0f, 0f, 0f, 0f);
         UiKit.PlaceTopStretch(_hintsBody, -HeaderHeight, 0f);
@@ -206,7 +230,7 @@ internal sealed partial class InspectorView
     {
         _keyHintsRoot = UiKit.Rect("BpKeyHintsPanel", _pane, 0f, 0f, 0f, 0f);
         UiKit.PlaceTopStretch(_keyHintsRoot, 0f, 0f);
-        _keyHintsHeader = CreateFoldHeader(_keyHintsRoot, "BpKeyHintsHeader", "按键绑定提示", "Key binding hints", ModConfig.CollapseKeyHints);
+        _keyHintsHeader = CreateFoldHeader(_keyHintsRoot, "BpKeyHintsHeader", "快捷键说明", "Shortcut guide", ModConfig.CollapseKeyHints);
         _keyHintsHeader.Root.SetAsFirstSibling();
         _keyHintsBody = UiKit.Rect("body", _keyHintsRoot, 0f, 0f, 0f, 0f);
         UiKit.PlaceTopStretch(_keyHintsBody, -HeaderHeight, 0f);
@@ -216,43 +240,98 @@ internal sealed partial class InspectorView
     private void BuildKeyHintRows()
     {
         string[][] rows = Loc.Chinese ? KeyHintRowsZh : KeyHintRowsEn;
+        float cursor = 0f;
         for (int i = 0; i < rows.Length; i++)
         {
-            float y = -2f - i * 18f;
-            Text key = UiKit.Label(_textTemplate, _keyHintsBody, "key", rows[i][0], 12f, y, 62f, 18f, 13,
-                TextAnchor.MiddleLeft, new Color(0.42f, 0.85f, 0.92f, 0.95f));
-            Text desc = UiKit.Label(_textTemplate, _keyHintsBody, "desc", rows[i][1], 78f, y, 300f, 18f, 13,
-                TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.88f));
-            _keyHintKeys.Add(key);
-            _keyHintDescs.Add(desc);
+            float gap = InspectorLayout.GroupGap(i);
+            if (gap > 0f)
+            {
+                _keyHintDividers[i] = Divider(_keyHintsBody, 12f, -cursor - 2f, 358f, 1f);
+                cursor += gap;
+            }
+            Text desc = UiKit.Label(_textTemplate, _keyHintsBody, "desc", rows[i][1],
+                InspectorLayout.HelpX, -cursor, InspectorLayout.HelpWidth, 22f, 13, TextAnchor.MiddleLeft, Ink);
+            _keyHintDescs[i] = desc;
+            float height = InspectorLayout.KeyHeight(desc.preferredHeight);
+            desc.rectTransform.sizeDelta = new Vector2(InspectorLayout.HelpWidth, height);
+            float keyTop = -cursor - (height - 18f) * .5f;
+            Text key = UiKit.Label(_textTemplate, _keyHintsBody, "key", rows[i][0],
+                12f, keyTop, InspectorLayout.KeyWidth, 18f, 13, TextAnchor.MiddleCenter, KeyInk);
+            _keyHintKeys[i] = key;
+            FitOneLine(key, 10);
+            cursor += height;
         }
-        _keyHintsFooter = UiKit.Label(_textTemplate, _keyHintsBody, "footer",
+        _keyHintFooter = UiKit.Label(_textTemplate, _keyHintsBody, "footer",
             Loc.L("以上快捷键可在 DSPCore 按键页重绑。", "Rebind these keys on the DSPCore key page."),
-            12f, -2f - rows.Length * 18f - 4f, 360f, 18f, 13, TextAnchor.MiddleLeft,
-            new Color(1f, 1f, 1f, 0.55f));
+            12f, -cursor - 6f, 358f, 20f, 12, TextAnchor.MiddleLeft, Hint);
+        _keyHintsHeight = cursor + InspectorLayout.KeyFooterHeight;
+        _keyHintSignature = null;
+        RefreshKeyHintContents(force: true);
     }
 
-    private void LayoutExtraPanels(ref float cursor, ref bool first)
+    private static string KeyHintFooterText(int mode)
     {
-        if (_sizeRoot != null && _sizeRoot.gameObject.activeSelf)
-            AppendLayoutBlock(_sizeRoot, _sizeRoot.sizeDelta.y, ref cursor, ref first);
+        switch (mode)
+        {
+            case HotkeyPlan.FooterAllLocal:
+                return Loc.L("快捷键可在配置文件 Hotkeys 节修改。", "Edit these keys in the Hotkeys section of the cfg.");
+            case HotkeyPlan.FooterMixed:
+                return Loc.L("回退键在 cfg Hotkeys 节改，其余在按键页改。", "Fallback keys: cfg Hotkeys. Others: key page.");
+            default:
+                return Loc.L("以上快捷键可在 DSPCore 按键页重绑。", "Rebind these keys on the DSPCore key page.");
+        }
     }
 
-    private void LayoutExtraPanelsAfterFacilities(ref float cursor, ref bool first)
+    private void RefreshKeyHintContents(bool force = false)
     {
-        if (_recipeRoot != null && _recipeRoot.gameObject.activeSelf)
-            AppendLayoutBlock(_recipeRoot, _recipeRoot.sizeDelta.y, ref cursor, ref first);
-        if (_logisticsRoot != null && _logisticsRoot.gameObject.activeSelf)
-            AppendLayoutBlock(_logisticsRoot, _logisticsRoot.sizeDelta.y, ref cursor, ref first);
-        if (_hintsRoot != null && _hintsRoot.gameObject.activeSelf)
-            AppendLayoutBlock(_hintsRoot, _hintsRoot.sizeDelta.y, ref cursor, ref first);
-        if (_keyHintsRoot != null && _keyHintsRoot.gameObject.activeSelf)
-            AppendLayoutBlock(_keyHintsRoot, _keyHintsRoot.sizeDelta.y, ref cursor, ref first);
+        if (_keyHintFooter == null) return;
+        string[][] rows = Loc.Chinese ? KeyHintRowsZh : KeyHintRowsEn;
+        string footer = KeyHintFooterText(HotkeyPlan.FooterMode(LocalHotkeyFallback.LocalFallbackCount()));
+        var labels = new string[rows.Length];
+        string signature = (Loc.Chinese ? "zh|" : "en|") + footer + "|";
+        for (int r = 0; r < rows.Length; r++)
+        {
+            int b = InspectorLayout.KeyHintBindingIndices[r];
+            string label = b >= 0 && !DspCoreBridge.KeyRegistered[b]
+                ? LocalHotkeyFallback.GetEffectiveDisplay(b)
+                : rows[r][0];
+            labels[r] = label;
+            signature += label + "|";
+        }
+        if (!force && string.Equals(_keyHintSignature, signature, StringComparison.Ordinal)) return;
+        _keyHintSignature = signature;
+
+        float cursor = 0f;
+        for (int r = 0; r < rows.Length; r++)
+        {
+            float gap = InspectorLayout.GroupGap(r);
+            if (gap > 0f && _keyHintDividers[r] != null)
+            {
+                UiKit.PlaceTopLeft(_keyHintDividers[r], 12f, -cursor - 2f, 358f, 1f);
+                cursor += gap;
+            }
+            Text desc = _keyHintDescs[r];
+            Text key = _keyHintKeys[r];
+            if (desc == null || key == null) continue;
+            desc.text = rows[r][1];
+            UiKit.PlaceTopLeft(desc.rectTransform, InspectorLayout.HelpX, -cursor, InspectorLayout.HelpWidth, 22f);
+            float height = InspectorLayout.KeyHeight(desc.preferredHeight);
+            desc.rectTransform.sizeDelta = new Vector2(InspectorLayout.HelpWidth, height);
+            float keyTop = -cursor - (height - 18f) * .5f;
+            key.text = labels[r];
+            UiKit.PlaceTopLeft(key.rectTransform, 12f, keyTop, InspectorLayout.KeyWidth, 18f);
+            FitOneLine(key, 10);
+            cursor += height;
+        }
+        _keyHintFooter.text = footer;
+        UiKit.PlaceTopLeft(_keyHintFooter.rectTransform, 12f, -cursor - 6f, 358f, 20f);
+        _keyHintsHeight = cursor + InspectorLayout.KeyFooterHeight;
     }
 
     private void RefreshExtraPanels(BlueprintData blueprint)
     {
         RefreshSizePanel(blueprint);
+        RefreshDecorPanel(blueprint);
         RefreshRecipePanel(blueprint);
         RefreshLogisticsPanel(blueprint);
         RefreshHintsPanel(blueprint);
@@ -271,6 +350,7 @@ internal sealed partial class InspectorView
         {
             for (int i = 0; i < blueprint.buildings.Length; i++)
             {
+                if (DecorationInspectorRules.IsDecoration(blueprint.buildings[i])) continue;
                 int id = EffectiveRecipeId(blueprint.buildings[i]);
                 if (id == 0 || ids.Contains(id)) continue;
                 ids.Add(id);
@@ -285,7 +365,7 @@ internal sealed partial class InspectorView
             if (!tile.Root.gameObject.activeSelf) tile.Root.gameObject.SetActive(true);
             int id = ids[i];
             tile.RecipeId = id;
-            UiKit.PlaceTopLeft(tile.Root, 12f + (i % 8) * TileHeight, -(i / 8) * TileHeight, TileHeight, TileHeight);
+            PlaceGridTile(tile.Root, i);
             Sprite sprite = null;
             ERecipeType filter = ERecipeType.None;
             if (id > 0)
@@ -306,15 +386,27 @@ internal sealed partial class InspectorView
             tile.Icon.sprite = sprite;
             tile.Icon.color = sprite != null ? Color.white : new Color(1f, 1f, 1f, 0f);
             tile.Button.interactable = RuntimeState.WorldEditsAllowed;
+            if (id > 0 && LDB.recipes != null && LDB.recipes.Select(id) != null)
+                tile.Tip.SetRecipe(id);
+            else if (id > 0)
+                tile.Tip.SetSimple(Loc.L("配方不可用", "Recipe unavailable"), "");
+            else
+                tile.Tip.SetSimple(Loc.L("选择配方", "Select recipe"), Loc.L("左键点击更改配方", "Left-click to change recipe"));
         }
         for (int i = count; i < _recipeTiles.Count; i++)
         {
             if (_recipeTiles[i].Root.gameObject.activeSelf) _recipeTiles[i].Root.gameObject.SetActive(false);
         }
 
-        int rows = (count + 7) / 8;
+        int rows = InspectorLayout.Rows(count, InspectorLayout.Columns);
         float bodyHeight = rows * TileHeight;
         ApplyRecipeFold(bodyHeight);
+    }
+
+    private static void PlaceGridTile(RectTransform tile, int index)
+    {
+        UiKit.PlaceTopLeft(tile, InspectorLayout.GridX + (index % InspectorLayout.Columns) * TileHeight,
+            -(index / InspectorLayout.Columns) * TileHeight, TileHeight, TileHeight);
     }
 
     private void ApplyRecipeFold(float bodyHeight)
@@ -328,8 +420,8 @@ internal sealed partial class InspectorView
         // With the fold switch off the recipe panel still needs its title; show
         // the header without the arrow and keep the body below it.
         _recipeHeader.SetVisible(true);
+        _recipeHeader.SetArrowVisible(false);
         _recipeHeader.SetCollapsed(false);
-        _recipeHeader.Arrow.text = "";
         _recipeHeader.Root.anchoredPosition = Vector2.zero;
         _recipeBody.anchoredPosition = new Vector2(0f, -HeaderHeight);
         _recipeBody.sizeDelta = new Vector2(0f, bodyHeight);
@@ -354,7 +446,7 @@ internal sealed partial class InspectorView
     {
         var tile = new RecipeTile();
         tile.Root = UiKit.Rect("recipe-tile", _recipeBody, 0f, 0f, TileHeight, TileHeight);
-        tile.Button = UiKit.ClickArea(tile.Root.gameObject, () => OnRecipeTileClicked(tile));
+        tile.Button = CreateTileButton(tile.Root, () => OnRecipeTileClicked(tile));
         var iconGo = new GameObject("icon", typeof(RectTransform), typeof(Image));
         iconGo.transform.SetParent(tile.Root, false);
         var iconRt = (RectTransform)iconGo.transform;
@@ -362,12 +454,14 @@ internal sealed partial class InspectorView
         tile.Icon = iconGo.GetComponent<Image>();
         tile.Icon.raycastTarget = false;
         tile.Icon.preserveAspect = true;
+        tile.Tip = CreateTileTip(tile.Root, iconRt);
         _recipeTiles.Add(tile);
         return tile;
     }
 
     private void OnRecipeTileClicked(RecipeTile tile)
     {
+        if (tile.Tip != null) tile.Tip.HideNow();
         if (!RuntimeState.WorldEditsAllowed || _inspector == null || _inspector.blueprint == null) return;
         UIRecipePicker.Close();
         UIRecipePicker.Popup(new Vector2(-300f, 238f), proto => OnRecipePicked(tile, proto), tile.Filter);
@@ -385,7 +479,7 @@ internal sealed partial class InspectorView
             for (int i = 0; i < buildings.Length; i++)
             {
                 BlueprintBuilding building = buildings[i];
-                if (building == null || building.recipeId != 0) continue;
+                if (building == null || building.recipeId != 0 || DecorationInspectorRules.IsDecoration(building)) continue;
                 ItemProto item = LDB.items.Select(building.itemId);
                 if (item == null || item.prefabDesc == null) continue;
                 if (item.prefabDesc.assemblerRecipeType == kind)
@@ -405,7 +499,7 @@ internal sealed partial class InspectorView
             for (int i = 0; i < buildings.Length; i++)
             {
                 BlueprintBuilding building = buildings[i];
-                if (building != null && building.recipeId == oldRecipe) building.recipeId = newRecipe.ID;
+                if (building != null && building.recipeId == oldRecipe && !DecorationInspectorRules.IsDecoration(building)) building.recipeId = newRecipe.ID;
             }
         }
         if (_inspector.usage == UIBlueprintInspector.EUsage.Paste && _inspector.pasteBuildTool != null)
@@ -419,8 +513,9 @@ internal sealed partial class InspectorView
         if (_sizeRoot.gameObject.activeSelf != show) _sizeRoot.gameObject.SetActive(show);
         if (!show) return;
 
-        _widthInput.interactable = RuntimeState.WorldEditsAllowed;
-        _heightInput.interactable = RuntimeState.WorldEditsAllowed;
+        bool decorationLayoutLocked = DecorationInspectorRules.ContainsDecorations(blueprint.buildings);
+        _widthInput.interactable = RuntimeState.WorldEditsAllowed && !decorationLayoutLocked;
+        _heightInput.interactable = RuntimeState.WorldEditsAllowed && !decorationLayoutLocked;
         if (!_widthInput.isFocused) _widthInput.text = blueprint.dragBoxSize_x.ToString();
         if (!_heightInput.isFocused) _heightInput.text = blueprint.dragBoxSize_y.ToString();
 
@@ -438,25 +533,25 @@ internal sealed partial class InspectorView
             else if (blueprint.areas[0].width == 1) enabledByShape = data > 15 || data == 2;
             else enabledByShape = data < 5;
 
-            bool interactable = enabledByShape && RuntimeState.WorldEditsAllowed;
+            bool interactable = enabledByShape && RuntimeState.WorldEditsAllowed && !decorationLayoutLocked;
             bool selected = interactable && currentAnchor == actual;
             _anchorButtons[i].interactable = interactable;
             Color bg;
             Color fg;
             if (!interactable)
             {
-                bg = new Color(1f, 1f, 1f, 0.035f);
-                fg = new Color(1f, 1f, 1f, 0.22f);
+                bg = new Color(1f, 1f, 1f, .035f);
+                fg = new Color(1f, 1f, 1f, .22f);
             }
             else if (selected)
             {
-                bg = new Color(0.275f, 0.67f, 0.95f, 0.86f);
+                bg = new Color(.275f, .67f, .95f, .86f);
                 fg = Color.white;
             }
             else
             {
-                bg = new Color(0.42f, 0.68f, 0.78f, 0.14f);
-                fg = new Color(1f, 1f, 1f, 0.8f);
+                bg = new Color(.42f, .68f, .78f, .14f);
+                fg = new Color(1f, 1f, 1f, .8f);
             }
             _anchorImages[i].color = bg;
             _anchorTexts[i].color = fg;
@@ -475,7 +570,7 @@ internal sealed partial class InspectorView
     private void OnWidthEdited(string value)
     {
         if (_inspector == null || _inspector.blueprint == null) return;
-        if (!RuntimeState.WorldEditsAllowed || !ModConfig.SizeAnchorEditing.Value)
+        if (!RuntimeState.WorldEditsAllowed || !ModConfig.SizeAnchorEditing.Value || DecorationInspectorRules.ContainsDecorations(_inspector.blueprint.buildings))
         {
             _widthInput.text = _inspector.blueprint.dragBoxSize_x.ToString();
             return;
@@ -496,7 +591,7 @@ internal sealed partial class InspectorView
     private void OnHeightEdited(string value)
     {
         if (_inspector == null || _inspector.blueprint == null) return;
-        if (!RuntimeState.WorldEditsAllowed || !ModConfig.SizeAnchorEditing.Value)
+        if (!RuntimeState.WorldEditsAllowed || !ModConfig.SizeAnchorEditing.Value || DecorationInspectorRules.ContainsDecorations(_inspector.blueprint.buildings))
         {
             _heightInput.text = _inspector.blueprint.dragBoxSize_y.ToString();
             return;
@@ -517,6 +612,7 @@ internal sealed partial class InspectorView
     private void OnAnchorClicked(int index)
     {
         if (_inspector == null || _inspector.blueprint == null || !RuntimeState.WorldEditsAllowed) return;
+        if (DecorationInspectorRules.ContainsDecorations(_inspector.blueprint.buildings)) return;
         int type = GetCorrectAnchorType(AnchorData[index]);
         BlueprintExtStore.SetAnchor(_inspector.blueprint, (byte)type);
         if (_inspector.usage == UIBlueprintInspector.EUsage.Paste && _inspector.pasteBuildTool != null)
@@ -556,6 +652,7 @@ internal sealed partial class InspectorView
                         BuildingIndex = bi,
                         SlotId = slot,
                         ItemId = itemId,
+                        ItemCountMax = InspectorTipRules.ReadItemCountMax(parameters, slot),
                         Local = (ELogisticStorage)parameters[slot * 6 + 1],
                         Remote = (ELogisticStorage)parameters[slot * 6 + 2],
                         IsStellar = proto.prefabDesc.isStellarStation
@@ -573,20 +670,34 @@ internal sealed partial class InspectorView
             tile.BuildingIndex = rec.BuildingIndex;
             tile.SlotId = rec.SlotId;
             tile.ItemId = rec.ItemId;
-            UiKit.PlaceTopLeft(tile.Root, 12f + (i % 2) * 184f, -(i / 2) * TileHeight, 184f, TileHeight);
+            UiKit.PlaceTopLeft(tile.Root, InspectorLayout.GridX + (i % 2) * InspectorLayout.LogisticsWidth,
+                -(i / 2) * TileHeight, InspectorLayout.LogisticsWidth, TileHeight);
             ItemProto item = LDB.items.Select(rec.ItemId);
             if (item != null)
             {
                 tile.Icon.sprite = item.iconSprite;
                 tile.Icon.color = tile.Icon.sprite != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+                tile.Tip.SetItem(rec.ItemId);
             }
             else
             {
                 tile.Icon.sprite = null;
                 tile.Icon.color = new Color(1f, 1f, 1f, 0f);
+                tile.Tip.Clear();
             }
             tile.LocalText.text = LocalLogisticText(rec.Local, rec.IsStellar);
             tile.RemoteText.text = rec.IsStellar ? RemoteLogisticText(rec.Remote) : "";
+            tile.LocalText.color = ModeColor(rec.Local);
+            tile.RemoteText.color = ModeColor(rec.Remote);
+            tile.LocalText.rectTransform.anchoredPosition = new Vector2(InspectorLayout.ModeLeft, rec.IsStellar ? -3f : -13f);
+            tile.LimitText.text = rec.ItemCountMax.ToString();
+            tile.LimitCaption.text = Loc.L("上限", "Limit");
+            tile.LimitCaption.rectTransform.anchoredPosition =
+                new Vector2(InspectorLayout.LimitCaptionXFor(tile.LimitText.preferredWidth), 0f);
+            // Reserve enough space for unusually large modded limits without
+            // changing the right-aligned white number or the row's hit area.
+            float labelWidth = InspectorLayout.ModeWidthFor(tile.LimitText.preferredWidth);
+            tile.LocalText.rectTransform.sizeDelta = tile.RemoteText.rectTransform.sizeDelta = new Vector2(labelWidth, 20f);
             tile.Button.interactable = RuntimeState.WorldEditsAllowed;
         }
         for (int i = count; i < _logisticsTiles.Count; i++)
@@ -594,7 +705,7 @@ internal sealed partial class InspectorView
             if (_logisticsTiles[i].Root.gameObject.activeSelf) _logisticsTiles[i].Root.gameObject.SetActive(false);
         }
 
-        int rows = (count + 1) / 2;
+        int rows = InspectorLayout.Rows(count, 2);
         float bodyHeight = rows * TileHeight;
         ApplyPanelFold(_logisticsRoot, _logisticsHeader, _logisticsBody, ModConfig.CollapseLogistics, bodyHeight);
     }
@@ -602,8 +713,8 @@ internal sealed partial class InspectorView
     private LogisticsTile CreateLogisticsTile()
     {
         var tile = new LogisticsTile();
-        tile.Root = UiKit.Rect("logistics-tile", _logisticsBody, 0f, 0f, 184f, TileHeight);
-        tile.Button = UiKit.ClickArea(tile.Root.gameObject, () => OnLogisticsTileClicked(tile));
+        tile.Root = UiKit.Rect("logistics-tile", _logisticsBody, 0f, 0f, InspectorLayout.LogisticsWidth, TileHeight);
+        tile.Button = CreateTileButton(tile.Root, () => OnLogisticsTileClicked(tile));
 
         var iconGo = new GameObject("icon", typeof(RectTransform), typeof(Image));
         iconGo.transform.SetParent(tile.Root, false);
@@ -614,15 +725,31 @@ internal sealed partial class InspectorView
         tile.Icon.preserveAspect = true;
 
         tile.LocalText = UiKit.Label(_textTemplate, tile.Root, "local-setting", "",
-            48f, -1f, 132f, 22f, 12, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.88f));
+            InspectorLayout.ModeLeft, -3f, 94f, 20f, 12, TextAnchor.MiddleLeft, Caption);
         tile.RemoteText = UiKit.Label(_textTemplate, tile.Root, "remote-setting", "",
-            48f, -22f, 132f, 22f, 12, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.88f));
+            InspectorLayout.ModeLeft, -22f, 94f, 20f, 12, TextAnchor.MiddleLeft, Caption);
+        FitOneLine(tile.LocalText, 9);
+        FitOneLine(tile.RemoteText, 9);
+        tile.LocalText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        tile.RemoteText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        tile.LimitText = UiKit.Label(_textTemplate, tile.Root, "item-limit", "",
+            InspectorLayout.LimitRight - InspectorLayout.LimitBoxWidth, 0f, InspectorLayout.LimitBoxWidth, TileHeight,
+            InspectorLayout.LimitFontSize, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.88f));
+        tile.LimitText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        tile.LimitText.verticalOverflow = VerticalWrapMode.Overflow;
+        tile.LimitCaption = UiKit.Label(_textTemplate, tile.Root, "item-limit-caption", Loc.L("上限", "Limit"),
+            InspectorLayout.LimitCaptionX, 0f, InspectorLayout.LimitCaptionWidth, TileHeight,
+            InspectorLayout.LimitCaptionSize, TextAnchor.MiddleRight, LimitCaption);
+        tile.LimitCaption.horizontalOverflow = HorizontalWrapMode.Overflow;
+        tile.LimitCaption.verticalOverflow = VerticalWrapMode.Overflow;
+        tile.Tip = CreateTileTip(tile.Root, iconRt);
         _logisticsTiles.Add(tile);
         return tile;
     }
 
     private void OnLogisticsTileClicked(LogisticsTile tile)
     {
+        if (tile.Tip != null) tile.Tip.HideNow();
         if (!RuntimeState.WorldEditsAllowed || _inspector == null || _inspector.blueprint == null) return;
         UIItemPicker.Close();
         UIItemPicker.Popup(new Vector2(-300f, 238f), proto =>
@@ -710,19 +837,20 @@ internal sealed partial class InspectorView
             HintRecord rec = records[i];
             tile.SignalId = rec.SignalId;
             tile.Count = rec.Count;
-            UiKit.PlaceTopLeft(tile.Root, 12f + (i % 8) * TileHeight, -(i / 8) * TileHeight, TileHeight, TileHeight);
+            PlaceGridTile(tile.Root, i);
             Sprite sprite = LDB.signals.IconSprite(rec.SignalId);
             tile.Icon.sprite = sprite;
             tile.Icon.color = sprite != null ? Color.white : new Color(1f, 1f, 1f, 0f);
             tile.CountText.text = rec.Count != 0 ? rec.Count.ToString() : "";
             tile.Button.interactable = RuntimeState.WorldEditsAllowed;
+            ApplyHintTip(tile, rec.SignalId);
         }
         for (int i = countItems; i < _hintTiles.Count; i++)
         {
             if (_hintTiles[i].Root.gameObject.activeSelf) _hintTiles[i].Root.gameObject.SetActive(false);
         }
 
-        int rows = (countItems + 7) / 8;
+        int rows = InspectorLayout.Rows(countItems, InspectorLayout.Columns);
         float bodyHeight = rows * TileHeight;
         ApplyPanelFold(_hintsRoot, _hintsHeader, _hintsBody, ModConfig.CollapseBeltHints, bodyHeight);
     }
@@ -731,7 +859,7 @@ internal sealed partial class InspectorView
     {
         var tile = new HintTile();
         tile.Root = UiKit.Rect("hint-tile", _hintsBody, 0f, 0f, TileHeight, TileHeight);
-        tile.Button = UiKit.ClickArea(tile.Root.gameObject, () => OnHintTileClicked(tile));
+        tile.Button = CreateTileButton(tile.Root, () => OnHintTileClicked(tile));
 
         var iconGo = new GameObject("icon", typeof(RectTransform), typeof(Image));
         iconGo.transform.SetParent(tile.Root, false);
@@ -741,14 +869,28 @@ internal sealed partial class InspectorView
         tile.Icon.raycastTarget = false;
         tile.Icon.preserveAspect = true;
 
-        tile.CountText = UiKit.Label(_textTemplate, tile.Root, "item-count", "",
-            0f, -23f, 42f, 18f, 12, TextAnchor.LowerRight, new Color(0.64f, 0.86f, 1f, 0.9f));
+        Color countColor = new Color(0.382f, 0.8455f, 1f, 0.8f);
+        Text countTemplate = ResolveNativeCountTemplate();
+        if (countTemplate != null)
+        {
+            tile.CountText = UiKit.Label(countTemplate, tile.Root, "item-count", "",
+                0f, -23f, 42f, 18f, countTemplate.fontSize, countTemplate.alignment, countColor);
+            tile.CountText.horizontalOverflow = countTemplate.horizontalOverflow;
+            tile.CountText.verticalOverflow = countTemplate.verticalOverflow;
+        }
+        else
+        {
+            tile.CountText = UiKit.Label(_textTemplate, tile.Root, "item-count", "",
+                0f, -23f, 42f, 18f, 12, TextAnchor.LowerRight, countColor);
+        }
+        tile.Tip = CreateTileTip(tile.Root, iconRt);
         _hintTiles.Add(tile);
         return tile;
     }
 
     private void OnHintTileClicked(HintTile tile)
     {
+        if (tile.Tip != null) tile.Tip.HideNow();
         if (!RuntimeState.WorldEditsAllowed || _inspector == null || _inspector.blueprint == null) return;
         UISignalPicker.Close();
         UISignalPicker.Popup(new Vector2(-300f, 238f), signalId =>
@@ -773,10 +915,72 @@ internal sealed partial class InspectorView
         });
     }
 
+    /// <summary>
+    /// Belt markers are signal IDs. Mirror SignalProtoSet.IconSprite's ranges:
+    /// item signals show the native item tooltip, recipe signals the native
+    /// recipe tooltip, and the remaining signal kinds use a simple name +
+    /// description tooltip.
+    /// </summary>
+    private static void ApplyHintTip(HintTile tile, int signalId)
+    {
+        if (tile == null || tile.Tip == null || signalId <= 0)
+        {
+            if (tile != null && tile.Tip != null) tile.Tip.Clear();
+            return;
+        }
+        try
+        {
+            switch (InspectorTipRules.ClassifySignal(signalId))
+            {
+                case HintSignalKind.General:
+                {
+                    SignalProto signal = LDB.signals != null ? LDB.signals.Select(signalId) : null;
+                    if (signal != null) tile.Tip.SetSimple(signal.name, signal.description);
+                    else tile.Tip.Clear();
+                    break;
+                }
+                case HintSignalKind.Item:
+                    if (LDB.items != null && LDB.items.Select(signalId) != null) tile.Tip.SetItem(signalId);
+                    else tile.Tip.Clear();
+                    break;
+                case HintSignalKind.Vein:
+                {
+                    VeinProto vein = LDB.veins != null ? LDB.veins.Select(signalId - 12000) : null;
+                    if (vein != null) tile.Tip.SetSimple(vein.name, vein.description);
+                    else tile.Tip.Clear();
+                    break;
+                }
+                case HintSignalKind.Recipe:
+                {
+                    RecipeProto recipe = LDB.recipes != null ? LDB.recipes.Select(signalId - 20000) : null;
+                    if (recipe != null) tile.Tip.SetRecipe(recipe.ID);
+                    else tile.Tip.Clear();
+                    break;
+                }
+                case HintSignalKind.Tech:
+                {
+                    TechProto tech = LDB.techs != null ? LDB.techs.Select(signalId - 40000) : null;
+                    if (tech != null) tile.Tip.SetSimple(tech.name, tech.description);
+                    else tile.Tip.Clear();
+                    break;
+                }
+                default:
+                    tile.Tip.Clear();
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            tile.Tip.Clear();
+            BpToolOptPlugin.Log.LogWarning("Belt marker tooltip lookup failed for signal " + signalId + ": " + e.Message);
+        }
+    }
+
     private float ApplyPanelFold(RectTransform root, FoldHeader header, RectTransform body,
         ConfigEntry<bool> collapseEntry, float bodyHeight)
     {
         bool foldEnabled = ModConfig.EnableFolding.Value;
+        header.SetArrowVisible(foldEnabled);
         header.SetVisible(foldEnabled);
         bool collapsed = foldEnabled && collapseEntry.Value;
         header.SetCollapsed(collapsed);
@@ -796,9 +1000,8 @@ internal sealed partial class InspectorView
         if (_keyHintsRoot.gameObject.activeSelf != show) _keyHintsRoot.gameObject.SetActive(show);
         if (!show) return;
 
-        int rowCount = Loc.Chinese ? KeyHintRowsZh.Length : KeyHintRowsEn.Length;
-        float height = 2f + rowCount * 18f + 4f + 18f + 8f;
-        ApplyPanelFold(_keyHintsRoot, _keyHintsHeader, _keyHintsBody, ModConfig.CollapseKeyHints, height);
+        RefreshKeyHintContents();
+        ApplyPanelFold(_keyHintsRoot, _keyHintsHeader, _keyHintsBody, ModConfig.CollapseKeyHints, _keyHintsHeight);
     }
 
     private void RefreshTierEditing()
@@ -820,8 +1023,8 @@ internal sealed partial class InspectorView
 
     internal void HandleTierClick(int oldItemId)
     {
-        if (oldItemId <= 0 || oldItemId == 1131 || !RuntimeState.WorldEditsAllowed || !ModConfig.TierEditing.Value) return;
-        if (_inspector == null || _inspector.blueprint == null) return;
+        if (oldItemId <= 0 || oldItemId == 1131 || oldItemId == 1099 || !RuntimeState.WorldEditsAllowed || !ModConfig.TierEditing.Value) return;
+        if (_inspector == null || _inspector.blueprint == null || DecorationInspectorRules.ContainsDecorations(_inspector.blueprint.buildings)) return;
         UIItemPicker.Close();
         UIItemPicker.Popup(new Vector2(-300f, 238f), proto =>
         {
@@ -838,7 +1041,7 @@ internal sealed partial class InspectorView
             for (int i = 0; i < buildings.Length; i++)
             {
                 BlueprintBuilding building = buildings[i];
-                if (building == null || building.itemId != oldItemId) continue;
+                if (building == null || building.itemId != oldItemId || DecorationInspectorRules.IsDecoration(building)) continue;
                 building.itemId = (short)proto.ID;
                 building.modelIndex = (short)proto.ModelIndex;
             }

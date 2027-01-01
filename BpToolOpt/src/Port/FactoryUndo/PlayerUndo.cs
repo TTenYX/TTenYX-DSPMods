@@ -24,27 +24,63 @@ namespace BlueprintTweaks.FactoryUndo
         {
             this.playerId = playerId;
 
-            int capacity = BlueprintTweaksPlugin.undoMaxHistory.Value;
+            int capacity = Math.Max(5, Math.Min(200, BlueprintTweaksPlugin.undoMaxHistory.Value));
             undoStack = new FixedSizeStack<IUndoAction>(capacity);
             redoStack = new FixedSizeStack<IUndoAction>(capacity);
         }
 
-        internal void ResetUndo()
+        internal void ResetUndo(bool notify = true)
         {
             undoStack.Clear();
             redoStack.Clear();
             notifyBuildListeners.Clear();
             notifyDismantleListeners.Clear();
 
-            if (BlueprintTweaksPlugin.showUndoClearedMessage.Value)
+            if (notify && BlueprintTweaksPlugin.showUndoClearedMessage.Value)
             {
                 UIRealtimeTip.Popup("UndoClearedMessage".Translate(), false);
                 VFAudio.Create("cancel-0", null, Vector3.zero, true, 4);
             }
         }
 
+        internal void SyncCapacity(int capacity)
+        {
+            int target = Math.Max(5, Math.Min(200, capacity));
+            if (undoStack != null && redoStack != null &&
+                undoStack.Size == target && redoStack.Size == target)
+                return;
+
+            var dropped = new List<IUndoAction>();
+            FixedSizeStack<IUndoAction> newUndo = RebuildStack(undoStack, target, dropped);
+            FixedSizeStack<IUndoAction> newRedo = RebuildStack(redoStack, target, dropped);
+            undoStack = newUndo;
+            redoStack = newRedo;
+
+            foreach (IUndoAction action in dropped)
+            {
+                if (!undoStack.Contains(action) && !redoStack.Contains(action))
+                    StopWatching(action);
+            }
+        }
+
+        private static FixedSizeStack<IUndoAction> RebuildStack(
+            FixedSizeStack<IUndoAction> source, int capacity, List<IUndoAction> dropped)
+        {
+            var result = new FixedSizeStack<IUndoAction>(capacity);
+            if (source == null) return result;
+
+            // Index 0 is the most recently pushed item; keep the newest entries.
+            int keep = Math.Min(source.Count, capacity);
+            for (int i = keep - 1; i >= 0; i--)
+                result.Push(source[i]);
+            for (int i = keep; i < source.Count; i++)
+                dropped.Add(source[i]);
+            return result;
+        }
+
         internal void AddUndoItem(IUndoAction action)
         {
+            SyncCapacity(BlueprintTweaksPlugin.undoMaxHistory.Value);
             if (!ModConfig.FactoryUndo.Value) return;
 
             undoStack.Push(action);

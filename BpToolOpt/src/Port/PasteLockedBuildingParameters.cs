@@ -36,12 +36,20 @@ namespace BlueprintTweaks
                     continue;
 
                 // The original call already consumed its receiver and arguments.
-                // Discard its return value and push true in its place instead.
-                patched.Add(new CodeInstruction(OpCodes.Pop));
-                patched.Add(new CodeInstruction(OpCodes.Ldc_I4_1));
+                // Preserve its unlock result when the setting is off; only allow
+                // locked recipes when PasteLockedRecipes is enabled and allowed.
+                patched.Add(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(BuildingParameters_Patch), nameof(KeepOrAllowUnlock))));
             }
 
             return patched;
+        }
+
+        public static bool KeepOrAllowUnlock(bool unlocked)
+        {
+            return unlocked ||
+                (BpToolOpt.Core.RuntimeState.WorldEditsAllowed &&
+                 BpToolOpt.Config.ModConfig.PasteLockedRecipes != null &&
+                 BpToolOpt.Config.ModConfig.PasteLockedRecipes.Value);
         }
 
         private static bool IsUnlockCheck(CodeInstruction instruction)

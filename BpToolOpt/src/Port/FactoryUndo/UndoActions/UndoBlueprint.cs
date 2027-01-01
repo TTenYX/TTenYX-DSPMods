@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
+using BpToolOpt.BulkRemoval;
+using BpToolOpt.Decoration;
 
 namespace BlueprintTweaks.FactoryUndo
 {
@@ -16,6 +18,10 @@ namespace BlueprintTweaks.FactoryUndo
         protected BlueprintData blueprintData;
         protected Vector3[] snapshotDots;
         protected float snapshotYaw;
+        /// <summary>Vegetation actually planted by the paste this action tracks (paste Undo removes them, Redo recaptures new ids).</summary>
+        protected readonly List<DecorationVegetationSnapshot> trackedVegetation = new List<DecorationVegetationSnapshot>();
+        /// <summary>Entries actually committed by the original paste; null on legacy records that replay the whole blueprint.</summary>
+        protected readonly bool[] committedEntries;
 
         public UndoBlueprint(PlayerUndo undoData, IEnumerable<int> objectIds, BlueprintData blueprint, Vector3[] dotsSnapped, float yaw)
             : base(undoData, objectIds)
@@ -25,30 +31,141 @@ namespace BlueprintTweaks.FactoryUndo
             snapshotYaw = yaw;
         }
 
+        /// <summary>
+        /// Paste variant: additionally tracks the decoration ids actually
+        /// planted by that paste (from DecorationPasteRecorder.CapturedIds).
+        /// objId=0 decoration placeholders must never enter objectIds.
+        /// </summary>
+        public UndoBlueprint(PlayerUndo undoData, IEnumerable<int> objectIds, BlueprintData blueprint, Vector3[] dotsSnapped, float yaw,
+            IEnumerable<int> decorationIds, bool[] committedEntries = null)
+            : this(undoData, objectIds, blueprint, dotsSnapped, yaw)
+        {
+            CaptureTrackedVegetation(decorationIds);
+            if (committedEntries != null) this.committedEntries = (bool[])committedEntries.Clone();
+        }
+
+        protected void CaptureTrackedVegetation(IEnumerable<int> decorationIds)
+        {
+            trackedVegetation.Clear();
+            if (decorationIds == null) return;
+            PlanetFactory factory = GameMain.localPlanet?.factory;
+            foreach (int id in decorationIds)
+            {
+                if (id == 0) continue;
+                if (DecorationSnapshotUtil.TryCapture(factory, id, out DecorationVegetationSnapshot snap) && snap != null)
+                {
+                    trackedVegetation.Add(snap);
+                    DecorationPasteUndoPositions.Track(factory, snap);
+                }
+                else
+                    BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint: planted decoration id " + id + " could not be snapshotted for undo.");
+            }
+        }
+
         public override bool Undo(PlanetFactory factory, PlayerAction_Build actionBuild)
         {
-            return EraseTrackedObjects(factory);
+            // UndoExcludeStations refuses the whole paste action, not only its
+            // buildings: do not remove the plants this paste placed either.
+            if (tracksStation && BlueprintTweaksPlugin.undoExcludeStations.Value)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogInfo("Undo skipped: the action involves a logistics station and UndoExcludeStations is enabled.");
+                return false;
+            }
+
+            bool hasBuildings = trackedIds != null && trackedIds.Count > 0;
+            bool buildingsOk = !hasBuildings || EraseTrackedObjects(factory);
+
+            int failed = 0;
+            int stale = 0;
+            for (int i = trackedVegetation.Count - 1; i >= 0; i--)
+            {
+                DecorationVegetationSnapshot snap = trackedVegetation[i];
+                if (snap == null) { trackedVegetation.RemoveAt(i); continue; }
+                if (!DecorationSnapshotUtil.TryCapture(factory, snap.Id, out DecorationVegetationSnapshot live))
+                {
+                    // Already gone: nothing left to undo for this tree.
+                    trackedVegetation.RemoveAt(i);
+                    continue;
+                }
+                if (!DecorationPasteUndoPositions.Matches(factory, snap, live))
+                {
+                    stale++;
+                    trackedVegetation.RemoveAt(i);
+                    BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint: decoration id " + snap.Id + " no longer matches its snapshot; left untouched.");
+                    continue;
+                }
+                if (DecorationSnapshotUtil.Remove(factory, snap.Id))
+                {
+                    trackedVegetation.RemoveAt(i);
+                }
+                else
+                {
+                    bool presentAfter = DecorationSnapshotUtil.TryCapture(factory, snap.Id, out _);
+                    if (!presentAfter) trackedVegetation.RemoveAt(i);
+                    else
+                    {
+                        failed++;
+                        BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint: failed to remove planted decoration id " + snap.Id + ".");
+                    }
+                }
+            }
+
+            bool ok = buildingsOk && failed == 0 && stale == 0;
+            if (ok) StopTrackingChanges();
+            else BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint undo incomplete: buildingsOk=" + buildingsOk + " failedDecor=" + failed + " staleDecor=" + stale);
+            return ok;
         }
 
         public override bool Redo(PlanetFactory factory, PlayerAction_Build actionBuild)
         {
-            return RebuildFromBlueprint(actionBuild);
+            bool ok = RebuildFromBlueprint(actionBuild);
+            if (!ok) return false;
+
+            // The paste tool re-planted the blueprint's decoration placeholders;
+            // the recorder holds exactly the ids planted by that paste.
+            trackedVegetation.Clear();
+            try
+            {
+                IReadOnlyList<int> planted = DecorationPasteRecorder.CapturedIds;
+                if (planted != null && planted.Count > 0) CaptureTrackedVegetation(planted);
+            }
+            catch (Exception e)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint: could not read planted decoration ids after redo: " + e.Message);
+            }
+            if (trackedVegetation.Count > 0) StartTrackingChanges();
+            return true;
+        }
+
+        public override bool IsEmpty()
+        {
+            return (trackedIds == null || trackedIds.Count == 0) && trackedVegetation.Count == 0;
         }
 
         /// <summary>Deletes the objects currently represented by this action.</summary>
         protected bool EraseTrackedObjects(PlanetFactory factory)
         {
+            if (tracksStation && BlueprintTweaksPlugin.undoExcludeStations.Value)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogInfo("Redo skipped: the action involves a logistics station and UndoExcludeStations is enabled.");
+                return false;
+            }
+
+            DismantleResult result;
+            // Suppress recording while replaying an undo/redo action. The
+            // guard wraps the whole call because SwitchDelete captures its
+            // pending record before entering its own IgnoreAllEvents lease.
             using (UndoManager.IgnoreAllEvents.On())
             {
-                RemoveHelper.excludeStationOverride = BlueprintTweaksPlugin.undoExcludeStations.Value;
-                try
-                {
-                    RemoveHelper.SwitchDelete(factory, trackedIds);
-                }
-                finally
-                {
-                    RemoveHelper.excludeStationOverride = false;
-                }
+                result = RemoveHelper.SwitchDelete(factory, trackedIds, excludeStations: false);
+            }
+            // AlreadyGone is tolerated (planned item no longer exists); real
+            // failures and stale identities make the replay incomplete.
+            if (result.FailedIds.Count > 0 || result.StaleIds.Count > 0 || result.ExcludedIds.Count > 0)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogWarning(
+                    $"Redo dismantle was incomplete: {result.DeletedIds.Count}/{result.Requested} deleted, {result.FailedIds.Count} failed, {result.StaleIds.Count} stale, {result.ExcludedIds.Count} excluded, {result.AlreadyGoneIds.Count} already gone.");
+                return false;
             }
 
             StopTrackingBuilds();
@@ -60,6 +177,11 @@ namespace BlueprintTweaks.FactoryUndo
         {
             if (blueprintData == null || snapshotDots == null || snapshotDots.Length == 0)
                 return false;
+            if (tracksStation && BlueprintTweaksPlugin.undoExcludeStations.Value)
+            {
+                BpToolOpt.BpToolOptPlugin.Log.LogInfo("Undo/redo placement skipped: the action contains a logistics station and UndoExcludeStations is enabled.");
+                return false;
+            }
 
             BuildTool_BlueprintPaste pasteTool = actionBuild.blueprintPasteTool;
             BlueprintData previousBlueprint = pasteTool.blueprint?.Clone();
@@ -85,6 +207,9 @@ namespace BlueprintTweaks.FactoryUndo
                 for (int i = 0; i < pasteTool.bpCursor; i++)
                 {
                     int objId = pasteTool.bpPool[i].objId;
+                    // Decoration placeholders keep objId=0; they are not factory
+                    // objects (vegetation is tracked separately via the recorder).
+                    if (objId == 0) continue;
                     PlanetFactory pasteFactory = pasteTool.factory;
                     if (objId < 0 && pasteFactory != null && pasteFactory.prebuildPool != null &&
                         -objId < pasteFactory.prebuildPool.Length && pasteFactory.prebuildPool[-objId].id != -objId)
@@ -137,7 +262,7 @@ namespace BlueprintTweaks.FactoryUndo
                 " yaw=" + pasteTool.yaw + " result=" + pasteTool.result);
         }
 
-        private static bool ExecutePaste(BuildTool_BlueprintPaste pasteTool, PlayerAction_Build actionBuild)
+        private bool ExecutePaste(BuildTool_BlueprintPaste pasteTool, PlayerAction_Build actionBuild)
         {
             using (UndoManager.IgnoreAllEvents.On())
             {
@@ -150,12 +275,12 @@ namespace BlueprintTweaks.FactoryUndo
                 }
 
                 pasteTool.ActiveColliders(actionBuild.model);
-                bool valid = pasteTool.CheckBuildConditions();
+                bool nativeValid = pasteTool.CheckBuildConditions();
                 pasteTool.DeterminePreviews();
                 pasteTool.DeactiveColliders(actionBuild.model);
-                BpToolOpt.BpToolOptPlugin.Log.LogInfo("UndoBlueprint redo: CheckBuildConditions=" + valid + " bpCursor=" + pasteTool.bpCursor +
+                BpToolOpt.BpToolOptPlugin.Log.LogInfo("UndoBlueprint redo: CheckBuildConditions=" + nativeValid + " bpCursor=" + pasteTool.bpCursor +
                     " result=" + pasteTool.result);
-                if (!valid)
+                if (!nativeValid)
                 {
                     var bad = new Dictionary<EBuildCondition, int>();
                     for (int i = 0; i < pasteTool.bpCursor; i++)
@@ -169,6 +294,48 @@ namespace BlueprintTweaks.FactoryUndo
                     foreach (KeyValuePair<EBuildCondition, int> pair in bad)
                         text += pair.Key + ":" + pair.Value + " ";
                     BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint redo: bad previews: " + text);
+                }
+
+                bool valid = nativeValid;
+                if (committedEntries != null)
+                {
+                    // A force-paste legitimately commits only its valid entries. Redo
+                    // must restore exactly that subset: uncommitted previews (for
+                    // example a building that failed NeedGround) are silenced, while
+                    // every committed preview still has to pass its own check.
+                    if (pasteTool.bpCursor != committedEntries.Length)
+                    {
+                        BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint redo: committed entry count changed; recorded=" +
+                            committedEntries.Length + " current=" + pasteTool.bpCursor);
+                        pasteTool.result |= EBlueprintPasteResult.HasError;
+                        return false;
+                    }
+                    int kept = 0;
+                    int blocked = 0;
+                    for (int i = 0; i < pasteTool.bpCursor; i++)
+                    {
+                        BuildPreview bp = pasteTool.bpPool[i];
+                        if (!committedEntries[i])
+                        {
+                            if (bp != null)
+                            {
+                                bp.bpgpuiModelId = 0;
+                                bp.condition = EBuildCondition.Failure;
+                            }
+                            continue;
+                        }
+                        kept++;
+                        if (bp == null || bp.bpgpuiModelId <= 0 ||
+                            (bp.condition != EBuildCondition.Ok && bp.condition != EBuildCondition.NotEnoughItem))
+                        {
+                            blocked++;
+                            BpToolOpt.BpToolOptPlugin.Log.LogWarning("UndoBlueprint redo: committed preview " + i + " is no longer buildable: " +
+                                (bp == null ? "null" : bp.condition + " model=" + bp.bpgpuiModelId));
+                        }
+                    }
+                    valid = kept > 0 && blocked == 0;
+                    BpToolOpt.BpToolOptPlugin.Log.LogInfo("UndoBlueprint redo committed subset: kept=" + kept + " blocked=" + blocked +
+                        " nativeValid=" + nativeValid);
                 }
 
                 if (valid)

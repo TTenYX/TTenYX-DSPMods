@@ -16,13 +16,21 @@ internal static class DspCoreBridge
     internal const string DspCoreGuid = "org.dspmodding.dspcore";
     private const string TextPrefix = "TTenYX.DSP.BpToolOpt.settings.";
     private const string TitleKey = TextPrefix + "title";
+    private static object _plantRotationKeyHandle;
+    // Pure bool flags: safe to read from non-DSPCore code paths (never require DSPCore types).
+    internal static readonly bool[] KeyRegistered = new bool[14];
+    internal static bool BatchSettingsKeyRegistered => KeyRegistered[12];
+    internal static bool QuickKeyRegistered => KeyRegistered[13];
+    internal static bool QuickSaveRegistered { get; private set; }
+    internal static bool DebugForcePlantRotationPressed = false;
+    internal static bool DebugForcePlantRotationHeld = false;
     internal static bool OptionsRegistered { get; private set; }
 
     internal static void TryRegister(BpToolOptPlugin plugin)
     {
         if (!Chainloader.PluginInfos.ContainsKey(DspCoreGuid))
         {
-            BpToolOptPlugin.Log.LogInfo("DSPCore is not loaded; settings page integration skipped; cfg mode continues.");
+            BpToolOptPlugin.Log.LogInfo("DSPCore is not loaded; settings page integration skipped; cfg mode and local hotkey fallback continue.");
             return;
         }
 
@@ -53,6 +61,15 @@ internal static class DspCoreBridge
             BpToolOptPlugin.Log.LogWarning("DSPCore key-binding integration unavailable: " + Describe(e));
         }
 
+        if (RuntimeState.WorldEditsAllowed)
+        {
+            try { RegisterQuickSave(mod); }
+            catch (Exception e)
+            {
+                BpToolOptPlugin.Log.LogWarning("Quick blueprints are session-only; DSPCore save integration unavailable: " + Describe(e));
+            }
+        }
+
         try { TryRegisterOptions(mod); }
         catch (Exception e)
         {
@@ -63,49 +80,139 @@ internal static class DspCoreBridge
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static ModContext Bind(BpToolOptPlugin plugin)
     {
-        return DspCore.Bind(plugin, ModKind.Standard);
+        return DspCore.Bind(plugin);
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RegisterQuickSave(ModContext mod)
+    {
+        // Postload replaces the whole shelf; new games and missing blocks reset it.
+        mod.Save(QuickBlueprintShelf.Export, QuickBlueprintShelf.Import,
+            options => options.IntoOtherSave = QuickBlueprintShelf.Reset);
+        QuickBlueprintShelf.ImportWarning = reason =>
+            BpToolOptPlugin.Log?.LogWarning("Quick blueprints reset; invalid save block: " + reason);
+        QuickSaveRegistered = true;
+        BpToolOptPlugin.Log.LogInfo($"DSPCore quick blueprint save registered (per save, up to {QuickBlueprintShelf.MaxSlots} slots).");
+        try { RegisterQuickSnapshot(); }
+        catch (Exception e)
+        {
+            BpToolOptPlugin.Log.LogWarning("Quick blueprints will snapshot at export instead of before save: " + Describe(e));
+        }
+    }
+
+    // DSPCore calls both callbacks on the saving thread, with vanilla export in
+    // between. It owns the lifetime of this static handler and clears it on exit.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RegisterQuickSnapshot() => Lifecycle.OnBeforeSave(_ => QuickBlueprintShelf.BeforeSave());
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void TryRegisterKeyBinds(ModContext mod)
     {
         const string prefix = "TTenYX.DSP.BpToolOpt.key.";
-        mod.Resources.Text(prefix + "Camera", "zhCN", "切换蓝图上帝视角");
-        mod.Resources.Text(prefix + "Camera", "enUS", "Toggle blueprint god view");
-        mod.Resources.Text(prefix + "LockLongitude", "zhCN", "锁定经度");
-        mod.Resources.Text(prefix + "LockLongitude", "enUS", "Lock longitude axis");
-        mod.Resources.Text(prefix + "LockLatitude", "zhCN", "锁定纬度");
-        mod.Resources.Text(prefix + "LockLatitude", "enUS", "Lock latitude axis");
-        mod.Resources.Text(prefix + "GridOffset", "zhCN", "设定网格捕捉偏移");
-        mod.Resources.Text(prefix + "GridOffset", "enUS", "Set grid snap offset");
-        mod.Resources.Text(prefix + "MirrorLongitude", "zhCN", "经向镜像");
-        mod.Resources.Text(prefix + "MirrorLongitude", "enUS", "Mirror along longitude");
-        mod.Resources.Text(prefix + "MirrorLatitude", "zhCN", "纬向镜像");
-        mod.Resources.Text(prefix + "MirrorLatitude", "enUS", "Mirror along latitude");
-        mod.Resources.Text(prefix + "Undo", "zhCN", "撤销工厂操作");
-        mod.Resources.Text(prefix + "Undo", "enUS", "Undo factory action");
-        mod.Resources.Text(prefix + "Redo", "zhCN", "重做工厂操作");
-        mod.Resources.Text(prefix + "Redo", "enUS", "Redo factory action");
-        mod.Resources.Text(prefix + "DragRemove", "zhCN", "切换框选拆除工具");
-        mod.Resources.Text(prefix + "DragRemove", "enUS", "Toggle drag remove tool");
-        mod.KeyBind("bptoolopt.camera", prefix + "Camera", "J", CameraFeature.Toggle, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.axis.longitude", prefix + "LockLongitude", "Ctrl+T", AxisGridFeature.ToggleLongitude, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.axis.latitude", prefix + "LockLatitude", "Ctrl+G", AxisGridFeature.ToggleLatitude, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.grid.offset", prefix + "GridOffset", "Ctrl+B", AxisGridFeature.ToggleGridOffset, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.mirror.longitude", prefix + "MirrorLongitude", "Shift+T", MirrorFeature.ToggleLongitude, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.mirror.latitude", prefix + "MirrorLatitude", "Shift+G", MirrorFeature.ToggleLatitude, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.undo", prefix + "Undo", "Ctrl+Z", UndoRedoFeature.Undo, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.redo", prefix + "Redo", "Shift+Z", UndoRedoFeature.Redo, CoreKeyAction.Press, 2052, true);
-        mod.KeyBind("bptoolopt.dragremove", prefix + "DragRemove", "F3", DragRemoveFeature.Toggle, CoreKeyAction.Press, 2052, true);
-        BpToolOptPlugin.Log.LogInfo("DSPCore key bindings registered: 9 (camera, axis x2, grid, mirror x2, undo, redo, drag remove).");
+        TryBindOne(mod, 0, "bptoolopt.camera", prefix + "Camera", "切换蓝图上帝视角", "Toggle blueprint god view", "J", CameraFeature.Toggle);
+        TryBindOne(mod, 1, "bptoolopt.axis.longitude", prefix + "LockLongitude", "锁定经度", "Lock longitude axis", "Ctrl+T", AxisGridFeature.ToggleLongitude);
+        TryBindOne(mod, 2, "bptoolopt.axis.latitude", prefix + "LockLatitude", "锁定纬度", "Lock latitude axis", "Ctrl+G", AxisGridFeature.ToggleLatitude);
+        TryBindOne(mod, 3, "bptoolopt.grid.offset", prefix + "GridOffset", "设定网格捕捉偏移", "Set grid snap offset", "Ctrl+B", AxisGridFeature.ToggleGridOffset);
+        TryBindOne(mod, 4, "bptoolopt.mirror.longitude", prefix + "MirrorLongitude", "经向镜像", "Mirror along longitude", "Shift+T", MirrorFeature.ToggleLongitude);
+        TryBindOne(mod, 5, "bptoolopt.mirror.latitude", prefix + "MirrorLatitude", "纬向镜像", "Mirror along latitude", "Shift+G", MirrorFeature.ToggleLatitude);
+        TryBindOne(mod, 6, "bptoolopt.undo", prefix + "Undo", "撤销工厂操作", "Undo factory action", "Ctrl+Z", UndoRedoFeature.Undo);
+        TryBindOne(mod, 7, "bptoolopt.redo", prefix + "Redo", "重做工厂操作", "Redo factory action", "Shift+Z", UndoRedoFeature.Redo);
+        TryBindOne(mod, 8, "bptoolopt.dragremove", prefix + "DragRemove", "切换框选拆除工具", "Toggle drag remove tool", "F3", DragRemoveFeature.Toggle);
+        TryBindOne(mod, 9, "bptoolopt.blueprint.dismantle", prefix + "DismantleSelected", "删除蓝图选中的建筑与植被", "Dismantle selected blueprint buildings and vegetation", "Ctrl+X", Features.BlueprintSelectionDismantleFeature.Trigger);
+        TryBindOne(mod, 10, "bptoolopt.blueprint.selectall", prefix + "SelectAll", "蓝图复制全选（建筑、装饰与植被）", "Select all blueprint buildings, decorations and vegetation", "Alt+A", Features.BlueprintSelectAllFeature.Trigger);
+        TryBindPlantRotationKey(mod, prefix + "RotatePlant90");
+        TryBindOne(mod, 12, "bptoolopt.blueprint.batchsettings", prefix + "BatchSettings", "蓝图选区批量设置", "Batch settings for blueprint selection", "Ctrl+H", BlueprintBatchSettingsFeature.Trigger);
+        if (RuntimeState.WorldEditsAllowed)
+        {
+            TryBindOne(mod, 13, "bptoolopt.blueprint.quick", prefix + "QuickBlueprints", "开关快速蓝图库", "Toggle Quick Blueprint Library", "Ctrl+O", QuickBlueprintFeature.Toggle);
+        }
+        BpToolOptPlugin.Log.LogInfo($"DSPCore key bindings registered: {CountRegisteredKeys()}/{HotkeyPlan.Count}; quick blueprints={QuickKeyRegistered}; remaining keys use local fallback.");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void TryBindOne(ModContext mod, int index, string id, string nameKey, string zh, string en, string defaultKey, Action callback)
+    {
+        try
+        {
+            mod.Localization.SetText(nameKey, "zhCN", zh);
+            mod.Localization.SetText(nameKey, "enUS", en);
+            KeyBindHandle handle = mod.BindKey(id, nameKey, defaultKey, callback, options =>
+            {
+                options.Action = CoreKeyAction.Press;
+                options.ConflictGroup = 2052;
+                options.CanOverride = true;
+            });
+            KeyRegistered[index] = handle != null;
+        }
+        catch (Exception e)
+        {
+            KeyRegistered[index] = false;
+            BpToolOptPlugin.Log.LogWarning($"DSPCore key binding {id} failed; this key uses local fallback: {Describe(e)}");
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void TryBindPlantRotationKey(ModContext mod, string nameKey)
+    {
+        const string id = "bptoolopt.plant.rotate90";
+        try
+        {
+            mod.Localization.SetText(nameKey, "zhCN", "手植 90° 步进（植被与矿脉）");
+            mod.Localization.SetText(nameKey, "enUS", "Step-rotate hand-planted vegetation and veins by 90°");
+            KeyBindHandle handle = mod.BindKey(id, nameKey, "Alt+R",
+                options =>
+                {
+                    options.Action = CoreKeyAction.Press;
+                    options.ConflictGroup = 2052;
+                    options.CanOverride = true;
+                });
+            _plantRotationKeyHandle = handle;
+            KeyRegistered[11] = handle != null;
+        }
+        catch (Exception e)
+        {
+            _plantRotationKeyHandle = null;
+            KeyRegistered[11] = false;
+            BpToolOptPlugin.Log.LogWarning($"DSPCore key binding {id} failed; this key uses local fallback: {Describe(e)}");
+        }
+    }
+
+    /// <summary>Pure bool-array count; safe to call without DSPCore loaded.</summary>
+    internal static int CountRegisteredKeys()
+    {
+        int n = 0;
+        for (int i = 0; i < KeyRegistered.Length; i++) if (KeyRegistered[i]) n++;
+        return n;
+    }
+
+    /// <summary>
+    /// Polls the Alt+R hand-plant step key. Kept in a NoInlining method so a
+    /// missing DSPCore assembly never fails the type load of the polling callers.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static bool PollPlantRotationKey(out bool pressed, out bool held)
+    {
+        pressed = false;
+        held = false;
+        if (DebugForcePlantRotationPressed || DebugForcePlantRotationHeld)
+        {
+            pressed = DebugForcePlantRotationPressed;
+            held = DebugForcePlantRotationHeld;
+            return true;
+        }
+        KeyBindHandle handle = _plantRotationKeyHandle as KeyBindHandle;
+        if (handle == null) return false;
+        pressed = handle.WasPressed;
+        held = handle.IsPressed;
+        return true;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void TryRegisterOptions(ModContext mod)
     {
         mod.SetDisplayName(TitleKey);
-        mod.Resources.Text(TitleKey, "zhCN", "BpToolOpt");
-        mod.Resources.Text(TitleKey, "enUS", "BpToolOpt");
+        mod.Localization.SetText(TitleKey, "zhCN", "BpToolOpt");
+        mod.Localization.SetText(TitleKey, "enUS", "BpToolOpt");
 
         RegisterGroupText(mod, "interface", "界面", "Interface");
         RegisterGroupText(mod, "editor", "蓝图编辑", "Blueprint editor");
@@ -113,10 +220,10 @@ internal static class DspCoreBridge
         for (int i = 0; i < ModConfig.All.Count; i++)
         {
             OptionDef def = ModConfig.All[i];
-            mod.Resources.Text(NameKey(def), "zhCN", def.NameZh);
-            mod.Resources.Text(NameKey(def), "enUS", def.NameEn);
-            mod.Resources.Text(TipKey(def), "zhCN", def.TipZh);
-            mod.Resources.Text(TipKey(def), "enUS", def.TipEn);
+            mod.Localization.SetText(NameKey(def), "zhCN", def.NameZh);
+            mod.Localization.SetText(NameKey(def), "enUS", def.NameEn);
+            mod.Localization.SetText(TipKey(def), "zhCN", def.TipZh);
+            mod.Localization.SetText(TipKey(def), "enUS", def.TipEn);
         }
 
         OptionSection ui = mod.OptionsSection(ModConfig.SectionInterface, TitleKey, 0, ModConfig.PageInterface).ShowInSettings();
@@ -136,22 +243,21 @@ internal static class DspCoreBridge
                 default: continue;
             }
 
-            var uiMeta = new OptionUi(null, NameKey(def))
-            {
-                Tooltip = TipKey(def),
-                Order = def.Order
-            };
-
             if (def.Entry is BepInEx.Configuration.ConfigEntry<bool> boolEntry)
             {
-                section.BindExisting(boolEntry, uiMeta);
+                section.BindExisting(boolEntry)
+                    .DisplayName(NameKey(def))
+                    .Tooltip(TipKey(def))
+                    .Order(def.Order);
             }
             else if (def.Entry is BepInEx.Configuration.ConfigEntry<int> intEntry)
             {
-                if (def.Max > def.Min)
-                    section.BindExisting(intEntry, def.Min, def.Max, ui: uiMeta);
-                else
-                    section.BindExisting(intEntry, uiMeta);
+                var entry = def.Max > def.Min
+                    ? section.BindExisting(intEntry, def.Min, def.Max)
+                    : section.BindExisting(intEntry);
+                entry.DisplayName(NameKey(def))
+                    .Tooltip(TipKey(def))
+                    .Order(def.Order);
             }
         }
 
@@ -163,8 +269,8 @@ internal static class DspCoreBridge
     {
         // DSPCore's settings page is titled by the mod display name; these keys are
         // reserved for a future grouped page and make the intended labels explicit.
-        mod.Resources.Text(TextPrefix + "group." + suffix, "zhCN", zh);
-        mod.Resources.Text(TextPrefix + "group." + suffix, "enUS", en);
+        mod.Localization.SetText(TextPrefix + "group." + suffix, "zhCN", zh);
+        mod.Localization.SetText(TextPrefix + "group." + suffix, "enUS", en);
     }
 
     private static string NameKey(OptionDef def) => TextPrefix + "option." + def.Key + ".name";

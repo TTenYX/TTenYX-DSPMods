@@ -5,11 +5,12 @@ Launched via pythonw.exe after a build so that, the moment DSPGAME exits, the ne
 package is synced into r2modman's cache + TEST profile and hash-verified — no need
 for the user to come back and say "closed".
 
-Rules honoured (2026-12-19):
+Rules honoured (2026-12-24):
   * no console/window: polling uses in-process Win32 APIs only (no tasklist/PowerShell children)
-  * r2modman may stay open: only package files are synced (cache / profile / dist zip);
-    mods.yml is not edited here (the enabled managed entry for 0.1.0 already exists)
-  * deploys only once DSPGAME is gone; workspace lock serializes with other MOD watchers
+  * target version is read from manifest.json; the enabled managed entry for that version
+    must already exist in the TEST profile
+  * waits for DSPGAME without closing it; asks r2modman to close before writing
+  * workspace lock serializes with other MOD watchers
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ LOG = TOOLS / "auto-deploy.log"
 LOCK = WORKSPACE / ".work" / "r2-auto-deploy.lock"
 PKG = "TTenYX-BpToolOpt"
 PKG_DIR = "TTenYX-BpToolOpt"
-VERSION = "0.1.0"
+VERSION = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8-sig"))["version_number"]
 FILES = ["BpToolOpt.dll", "manifest.json", "icon.png", "README.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"]
 
 
@@ -87,7 +88,7 @@ def processes_running() -> list[str]:
                 ok = k.Process32NextW(h, ctypes.byref(e))
         finally:
             k.CloseHandle(h)
-        return [n for n in ("dspgame.exe", "r2modman.exe") if n in names]
+        return [n for n in ("dspgame.exe", "r2modman.exe", "r2modmanplus.exe") if n in names]
     except Exception as exc:
         log(f"process probe failed: {exc}")
         return ["probe-failed"]
@@ -161,7 +162,10 @@ def managed_entry_enabled() -> bool:
     for block in text.split("- manifestVersion:")[1:]:
         if f"  name: {PKG_DIR}\n" not in block:
             continue
-        return "  enabled: true\n" in block and "  installMode: managed\n" in block
+        major, minor, patch = (int(part) for part in VERSION.split("."))
+        version_matches = all(token in block for token in (
+            f"    major: {major}\n", f"    minor: {minor}\n", f"    patch: {patch}\n"))
+        return version_matches and "  enabled: true\n" in block and "  installMode: managed\n" in block
     return False
 
 
@@ -193,12 +197,21 @@ def main() -> int:
         log(f"watcher: pending {VERSION}; waiting for DSPGAME exit ({','.join(running) if running else 'idle now'})")
         deadline = time.time() + args.timeout_seconds if args.timeout_seconds > 0 else None
         quiet = 0
+        asked_r2 = set()
         while quiet < max(1, args.quiet_polls):
             running = processes_running()
-            if "dspgame.exe" in running:
-                quiet = 0
-            else:
+            if not running:
                 quiet += 1
+            else:
+                quiet = 0
+                if "dspgame.exe" not in running:
+                    for name in ("r2modman.exe", "r2modmanplus.exe"):
+                        if name in running and name not in asked_r2:
+                            asked_r2.add(name)
+                            # One graceful request; do not force-kill or open a console.
+                            done = subprocess.run(["taskkill", "/IM", name], capture_output=True,
+                                                  creationflags=subprocess.CREATE_NO_WINDOW, timeout=15)
+                            log(f"watcher: requested {name} close, rc={done.returncode}")
             if deadline is not None and time.time() >= deadline:
                 log("watcher: TIMEOUT waiting for DSPGAME exit")
                 return 1
@@ -210,7 +223,10 @@ def main() -> int:
                 log("watcher: already installed after wait; nothing to do")
                 return 0
             running = processes_running()
-            log(f"watcher: DSPGAME idle; syncing files (r2modman {'OPEN' if 'r2modman.exe' in running else 'closed'})")
+            if running:
+                log(f"watcher: write window changed under lock; refused ({','.join(running)})")
+                return 1
+            log("watcher: DSPGAME and r2modman are closed; syncing files")
             if not sync_files():
                 log("AUTO-DEPLOY FAILED (sync_dist_r2)")
                 return 1

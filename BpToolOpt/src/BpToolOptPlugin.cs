@@ -6,6 +6,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using BpToolOpt.Config;
 using BpToolOpt.Core;
+using BpToolOpt.Decoration;
 using HarmonyLib;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "TTenYX.DSP.BpToolOpt";
     public const string PluginName = "BpToolOpt";
-    public const string PluginVersion = "0.1.2";
+    public const string PluginVersion = "0.2.0";
 
     private const string BlueprintTweaksGuid = "org.kremnev8.plugin.BlueprintTweaks";
     private const string NebulaModGuid = "dsp.nebula-multiplayer";
@@ -30,6 +31,8 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
     private bool _noticeShown;
     private bool _takeoverNoticePending;
     private int _lastRefreshRevision = -1;
+    private bool _uxaPlantRotationChecked;
+    private int _uxaPlantRotationScanFrames;
 
     public void Awake()
     {
@@ -37,6 +40,8 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
         Log = Logger;
 
         ModConfig.Bind(Config);
+        try { LocalHotkeyFallback.Bind(Config); }
+        catch (Exception e) { Log.LogError("Local hotkey fallback bind failed: " + e); }
         Config.SettingChanged += OnSettingChanged;
 
         RuntimeState.BlueprintTweaksLoaded = Chainloader.PluginInfos.ContainsKey(BlueprintTweaksGuid);
@@ -74,6 +79,10 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
                 Log.LogInfo($"BlueprintTweaks takeover (pre-patch): removed={before - after}, remaining={after}");
             }
             _harmony.PatchAll(typeof(BpToolOptPlugin).Assembly);
+            Features.QuickBlueprintFeature.InstallEscapeHook(_harmony);
+            BatchSettings.BatchTarget.Install(_harmony);
+            try { DecorationRuntime.Initialize(_harmony); }
+            catch (Exception e) { Log.LogError("Decoration runtime init failed: " + e); }
         }
         catch (Exception e)
         {
@@ -137,6 +146,10 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
     {
         TryTakeOverFieldDragSort();
         TryTakeOverBlueprintTweaks();
+        TryTakeOverUxaPlantRotation();
+        Features.BlueprintSelectAllFeature.TryInstallUxaCompatibility(_harmony);
+        try { DecorationRuntime.Tick(); }
+        catch (Exception e) { Log.LogWarning("Decoration runtime tick failed: " + e.Message); }
 
         if (_takeoverNoticePending && !_noticeShown && CanShowNotice())
         {
@@ -167,12 +180,22 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
         Features.MirrorFeature.SyncConfig();
         Features.DragRemoveFeature.SyncConfig();
         Features.FieldDragSortFeature.Tick();
+        Features.BlueprintBatchSettingsFeature.Tick();
+        if (_harmony != null) Features.QuickBlueprintFeature.Tick();
+        // Runs after the two Ticks above so QuickBlueprintFeature._world is already set
+        // for this frame (first Ctrl+O press must not be swallowed by its _world check).
+        LocalHotkeyFallback.Tick();
     }
 
     public void OnDestroy()
     {
         try { Config.SettingChanged -= OnSettingChanged; } catch { }
+        try { LocalHotkeyFallback.Unbind(); } catch { }
         try { Features.FieldDragSortFeature.Shutdown(); } catch { }
+        try { Features.BlueprintBatchSettingsFeature.Shutdown(); } catch { }
+        Features.QuickBlueprintFeature.Shutdown();
+        Features.BlueprintSelectAllFeature.Reset();
+        try { DecorationRuntime.Shutdown(); } catch { }
         if (_harmony != null)
         {
             try { _harmony.UnpatchSelf(); } catch { }
@@ -337,6 +360,47 @@ public sealed class BpToolOptPlugin : BaseUnityPlugin
         catch (Exception e)
         {
             Log.LogError("BlueprintTweaks takeover failed: " + e);
+        }
+    }
+
+    /// <summary>
+    /// The hand-plant 90-degree step used to live as a temporary patch in the
+    /// user's UXAssist fork. BpToolOpt now owns it (config + DSPCore key Alt+R).
+    /// When that temporary UXAssist feature is still present, disable only its
+    /// patch so the BpToolOpt option is the single source of truth and the two
+    /// patches cannot both run. No effect when UXAssist or that patch is absent.
+    /// </summary>
+    private void TryTakeOverUxaPlantRotation()
+    {
+        if (_uxaPlantRotationChecked) return;
+        try
+        {
+            Type feature = null;
+            foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                feature = assembly.GetType("UXAssist.Patches.PlantRotationStep", false);
+                if (feature != null) break;
+            }
+            if (feature == null)
+            {
+                if (++_uxaPlantRotationScanFrames > 120) _uxaPlantRotationChecked = true;
+                return;
+            }
+            _uxaPlantRotationChecked = true;
+            System.Reflection.MethodInfo uninit = feature.GetMethod("Uninit",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            if (uninit == null)
+            {
+                Log.LogWarning("UXAssist temporary PlantRotationStep was found but has no Uninit; both 90-degree patches may run.");
+                return;
+            }
+            uninit.Invoke(null, null);
+            Log.LogInfo("UXAssist temporary PlantRotationStep taken over (disabled); BpToolOpt owns the Alt+R hand-plant 90-degree step.");
+        }
+        catch (Exception e)
+        {
+            _uxaPlantRotationChecked = true;
+            Log.LogWarning("UXAssist temporary PlantRotationStep takeover skipped: " + e.Message);
         }
     }
 

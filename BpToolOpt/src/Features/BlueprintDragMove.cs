@@ -69,7 +69,8 @@ internal sealed class BlueprintDragController : MonoBehaviour
             _pressedItem = null;
             return;
         }
-        if (!RuntimeState.WorldEditsAllowed || !ModConfig.MoveBlueprintsByDrag.Value)
+        // Linking a shortcut is independent of the optional file-moving feature.
+        if (!RuntimeState.WorldEditsAllowed || (!ModConfig.MoveBlueprintsByDrag.Value && !QuickBlueprintFeature.Active))
         {
             if (_dragging) EndDrag(false);
             _pressedItem = null;
@@ -90,7 +91,8 @@ internal sealed class BlueprintDragController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
-            _pressedItem = FindFileAt(mouse);
+            _pressedItem = BlueprintLibraryQuickMenu.Hit(mouse) || QuickBlueprintFeature.Hit(mouse, out _) ? null : FindFileAt(mouse);
+            if (_pressedItem != null && _pressedItem.isDirectory && !ModConfig.MoveBlueprintsByDrag.Value) _pressedItem = null;
             _pressPoint = mouse;
         }
 
@@ -129,6 +131,7 @@ internal sealed class BlueprintDragController : MonoBehaviour
     private void BeginDrag(UIBlueprintFileItem item)
     {
         if (item == null || string.IsNullOrEmpty(item.fullPath)) return;
+        if (!item.isDirectory) QuickBlueprintFeature.RaiseForDrop();
         _dragging = true;
         _sourceItem = item;
         _sourcePath = item.fullPath;
@@ -177,7 +180,9 @@ internal sealed class BlueprintDragController : MonoBehaviour
         if (!_dragging) return;
         string source = _sourcePath;
         bool sourceIsDirectory = _sourceIsDirectory;
-        string target = attemptMove ? FindTarget(Input.mousePosition) : "";
+        int slot = -1;
+        bool overShelf = attemptMove && QuickBlueprintFeature.Hit(Input.mousePosition, out slot);
+        string target = attemptMove && !overShelf && ModConfig.MoveBlueprintsByDrag.Value ? FindTarget(Input.mousePosition) : "";
         bool moved = false;
 
         _hoverItem = null;
@@ -197,6 +202,10 @@ internal sealed class BlueprintDragController : MonoBehaviour
         if (_browser != null && _browser.browserScroll != null)
             _browser.browserScroll.enabled = true;
         if (_ghostRoot != null) _ghostRoot.gameObject.SetActive(false);
+
+        // Restore the source and scroll state before binding can open a replacement prompt.
+        if (overShelf && !sourceIsDirectory && slot >= 0)
+            QuickBlueprintFeature.BindFromBrowser(slot, source);
 
         if (moved)
         {
@@ -245,16 +254,20 @@ internal sealed class BlueprintDragController : MonoBehaviour
     private void UpdateGhost(Vector3 screenPoint)
     {
         if (_ghostRoot == null) return;
-        string target = FindTarget(screenPoint);
+        _hoverItem = null;
+        bool overShelf = QuickBlueprintFeature.Hit(screenPoint, out int slot);
+        bool link = overShelf && slot >= 0 && !_sourceIsDirectory;
+        string target = !overShelf && ModConfig.MoveBlueprintsByDrag.Value ? FindTarget(screenPoint) : "";
         UpdateHighlight();
 
         if (_hintRoot != null)
         {
-            bool show = !string.IsNullOrEmpty(target);
+            bool show = link || !string.IsNullOrEmpty(target);
             if (_hintRoot.gameObject.activeSelf != show) _hintRoot.gameObject.SetActive(show);
             if (show && _hintText != null)
             {
-                _hintText.text = Loc.L("移动到  ", "Move to  ") + RelativeFolderPath(target);
+                _hintText.text = link ? Loc.L($"绑定到第 {slot+1} 格", $"Link to slot {slot+1}") :
+                    Loc.L("移动到  ", "Move to  ") + RelativeFolderPath(target);
                 float w = Mathf.Clamp(_hintText.preferredWidth + 24f, 140f, 660f);
                 _hintRoot.sizeDelta = new Vector2(w, 32f);
             }
