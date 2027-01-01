@@ -7,13 +7,16 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <NuGetAudit>false</NuGetAudit>
     <NoWarn>$(NoWarn);NU1701</NoWarn>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Deterministic>true</Deterministic>
     <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../.work/offline-feed;https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
+  </ItemGroup>
+  <Import Project="GameReferences.props" Condition="'$(DspManaged)' != ''" />
+  <ItemGroup Condition="'$(DspManaged)' == ''">
     <PackageReference Include="BepInEx.Core" Version="5.4.17" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="1.0.0" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="DysonSphereProgram.GameLibs" Version="0.10.35.29659-r.0" IncludeAssets="compile" PrivateAssets="all" />

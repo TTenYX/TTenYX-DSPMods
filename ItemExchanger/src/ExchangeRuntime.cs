@@ -11,14 +11,16 @@ namespace ItemExchanger;
 /// </summary>
 internal static class ExchangeRuntime
 {
-    private const float MinPowerRatio = 0.1f;
     private struct PendingGenerate
     {
         public CargoTraffic Traffic;
         public int MonitorId;
+        public int EntityId;
+        public int Session;
     }
 
-    private static readonly List<PendingGenerate> PendingGenerates = new List<PendingGenerate>(64);
+    private static List<PendingGenerate> PendingGenerates = new List<PendingGenerate>(64);
+    private static List<PendingGenerate> _spare = new List<PendingGenerate>(64);
     private static readonly object PendingGate = new object();
     private static volatile bool _insideLogicFrame;
     private static int _parallelExpected;
@@ -97,14 +99,29 @@ internal static class ExchangeRuntime
         }
     }
 
+    internal static void NormalizeCycle(ref MonitorComponent monitor)
+    {
+        int oldTicks = monitor.curPeriodTickCount;
+        if (oldTicks == MonitorExchangeCycle.FixedTicks) return;
+
+        // The native setter rebuilds the sample buffers and resets the accumulator.
+        // Stage both changes so a throwing setter cannot leave the live component
+        // partly migrated (or make the postfix settle against half-updated data).
+        MonitorComponent normalized = monitor;
+        normalized.SetPeriodTickCount(MonitorExchangeCycle.FixedTicks);
+        normalized.SetTargetCargoBytes(MonitorExchangeCycle.RescaleTargetBytes(oldTicks, monitor.targetCargoBytes));
+        monitor = normalized;
+    }
+
     public static void OnMonitorUpdated(ref MonitorComponent monitor, CargoTraffic traffic, byte savedOperator)
     {
-        if (savedOperator == 0 || traffic?.factory == null)
+        if (!MonitorExchangeCycle.IsActive(true, savedOperator) || traffic?.factory == null ||
+            monitor.curPeriodTickCount != MonitorExchangeCycle.FixedTicks)
         {
             return;
         }
 
-        monitor.spawnItemOperator = savedOperator;
+        int session = ExchangeSaveData.Session;
         if (!ExchangeSaveData.IsEnabled(traffic.factory.planetId, monitor.entityId))
         {
             return;
@@ -118,7 +135,8 @@ internal static class ExchangeRuntime
         {
             lock (PendingGate)
             {
-                PendingGenerates.Add(new PendingGenerate { Traffic = traffic, MonitorId = monitor.id });
+                PendingGenerates.Add(new PendingGenerate { Traffic = traffic, MonitorId = monitor.id,
+                    EntityId = monitor.entityId, Session = session });
                 System.Threading.Interlocked.Increment(ref DiagQueued);
             }
         }
@@ -143,24 +161,26 @@ internal static class ExchangeRuntime
 
     private static void DrainPending()
     {
-        PendingGenerate[] pending;
+        List<PendingGenerate> pending;
         lock (PendingGate)
         {
             if (PendingGenerates.Count == 0)
             {
                 return;
             }
-            pending = PendingGenerates.ToArray();
-            PendingGenerates.Clear();
-            System.Threading.Interlocked.Add(ref DiagDrained, pending.Length);
+            pending = PendingGenerates;
+            PendingGenerates = _spare ?? new List<PendingGenerate>(64);
+            _spare = null;
+            System.Threading.Interlocked.Add(ref DiagDrained, pending.Count);
         }
 
         try
         {
-            for (int i = 0; i < pending.Length; i++)
+            for (int i = 0; i < pending.Count; i++)
             {
-                CargoTraffic traffic = pending[i].Traffic;
-                int monitorId = pending[i].MonitorId;
+                PendingGenerate entry = pending[i];
+                CargoTraffic traffic = entry.Traffic;
+                int monitorId = entry.MonitorId;
                 if (traffic?.monitorPool == null || traffic.factory == null ||
                     monitorId <= 0 || monitorId >= traffic.monitorPool.Length)
                 {
@@ -168,7 +188,9 @@ internal static class ExchangeRuntime
                 }
 
                 ref MonitorComponent monitor = ref traffic.monitorPool[monitorId];
-                if (monitor.id != monitorId || monitor.spawnItemOperator != 1)
+                if (monitor.id != monitorId || monitor.entityId != entry.EntityId ||
+                    monitor.spawnItemOperator != 1 || monitor.curPeriodTickCount != MonitorExchangeCycle.FixedTicks ||
+                    entry.Session != ExchangeSaveData.Session)
                 {
                     continue;
                 }
@@ -178,20 +200,28 @@ internal static class ExchangeRuntime
                     continue;
                 }
 
-                ProcessGenerate(ref monitor, traffic);
+                try
+                {
+                    ProcessGenerate(ref monitor, traffic, entry.Session);
+                }
+                catch (Exception e)
+                {
+                    ItemExchangerPlugin.Log?.LogWarning($"ItemExchanger: generator {monitorId} failed: {e.Message}");
+                }
             }
         }
-        catch (Exception e)
+        finally
         {
-            ItemExchangerPlugin.Log?.LogWarning("ItemExchanger: generation pass failed: " + e);
+            pending.Clear();
+            lock (PendingGate) _spare = pending;
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float GetPowerRatio(CargoTraffic traffic, int pcId)
+    internal static float GetPowerRatio(CargoTraffic traffic, int pcId)
     {
-        PowerSystem power = traffic.factory.powerSystem;
-        if (pcId <= 0 || pcId >= power.consumerPool.Length)
+        PowerSystem power = traffic?.factory?.powerSystem;
+        if (power?.consumerPool == null || power.netPool == null || pcId <= 0 || pcId >= power.consumerPool.Length)
         {
             return 0f;
         }
@@ -203,7 +233,8 @@ internal static class ExchangeRuntime
         }
 
         PowerNetwork network = power.netPool[networkId];
-        return network == null ? 0f : (float)network.consumerRatio;
+        float ratio = network == null ? 0f : (float)network.consumerRatio;
+        return ratio > 0f && !float.IsInfinity(ratio) ? ratio : 0f;
     }
 
     internal static bool TryResolveBelt(MonitorComponent monitor, CargoTraffic traffic, out CargoPath path, out int center)
@@ -236,7 +267,7 @@ internal static class ExchangeRuntime
     private static void ProcessConsume(ref MonitorComponent monitor, CargoTraffic traffic)
     {
         float powerRatio = GetPowerRatio(traffic, monitor.pcId);
-        if (powerRatio <= MinPowerRatio || !TryResolveBelt(monitor, traffic, out CargoPath path, out int center))
+        if (powerRatio <= PointRules.MinPowerRatio || !TryResolveBelt(monitor, traffic, out CargoPath path, out int center))
         {
             return;
         }
@@ -310,7 +341,9 @@ internal static class ExchangeRuntime
                 }
                 else
                 {
-                    path.cargoContainer.cargoPool[cargoId].stack = (byte)(stack - take);
+                    ref Cargo cargo = ref path.cargoContainer.cargoPool[cargoId];
+                    cargo.inc = PointRules.RemainingInc(stack, cargo.inc, take);
+                    cargo.stack = (byte)(stack - take);
                 }
 
                 removed = take;
@@ -345,17 +378,16 @@ internal static class ExchangeRuntime
         monitor.lastCargoStack = 0;
     }
 
-    private static void ProcessGenerate(ref MonitorComponent monitor, CargoTraffic traffic)
+    private static void ProcessGenerate(ref MonitorComponent monitor, CargoTraffic traffic, int session)
     {
         float powerRatio = GetPowerRatio(traffic, monitor.pcId);
-        if (powerRatio <= MinPowerRatio)
+        if (powerRatio <= PointRules.MinPowerRatio)
         {
             return;
         }
 
         int itemId = monitor.cargoFilter;
-        int unitPrice = PointRules.GetUnitPrice(itemId);
-        if (itemId <= 0 || unitPrice <= 0)
+        if (itemId <= 0 || PointRules.GetUnitPrice(itemId) <= 0)
         {
             return;
         }
@@ -371,50 +403,8 @@ internal static class ExchangeRuntime
             return;
         }
 
-        // Match the native sandbox generation cadence and stack handling while
-        // charging points per actually inserted item. The batch ceiling scales
-        // with belt speed and requested rate, so at 1800/min on a blue belt it is
-        // 3; a normally running empty belt still gets one item every second tick
-        // (single-stack), while an occupied belt can be topped up exactly as the
-        // vanilla sandbox generator does.
         int beltSpeed = traffic.beltPool[monitor.targetBeltId].speed;
-        int speedFactor = beltSpeed == 1 ? 10 : (beltSpeed == 2 ? 5 : 2);
-        int maxBatch = (int)(ratePerTick * speedFactor + 0.99996);
-        if (maxBatch < 1)
-        {
-            maxBatch = 1;
-        }
-        else if (maxBatch > 4)
-        {
-            maxBatch = 4;
-        }
-
-        monitor.spawnItemAccumulator += ratePerTick;
-        double accumulatorCap = maxBatch + 0.99996;
-        if (monitor.spawnItemAccumulator >= accumulatorCap)
-        {
-            monitor.spawnItemAccumulator = accumulatorCap;
-        }
-
-        int want = (int)(monitor.spawnItemAccumulator + 1e-8);
-        if (want >= maxBatch)
-        {
-            want = maxBatch;
-        }
-        if (want <= 0)
-        {
-            return;
-        }
-
-        long affordable = ExchangeSaveData.Balance / unitPrice;
-        if (affordable <= 0L)
-        {
-            return;
-        }
-        if (want > affordable)
-        {
-            want = (int)Math.Min(affordable, int.MaxValue);
-        }
+        int want = PointRules.GenerationBatch(ref monitor.spawnItemAccumulator, ratePerTick, beltSpeed);
         if (want <= 0)
         {
             return;
@@ -426,55 +416,58 @@ internal static class ExchangeRuntime
             return;
         }
 
-        int inserted = 0;
-        lock (path.buffer)
-        {
-            int atIndex = path.QueryItemAtIndex(index, out byte stack, out _);
-            if (atIndex == itemId && stack > 0)
-            {
-                // On an already occupied belt, top up a matching stack toward
-                // the vanilla per-slot cap (4). On an empty blue belt the item
-                // is inserted alone in each free slot, preserving single-stack
-                // output at the 1800/min preset.
-                int room = 4 - stack;
-                if (room > 0)
-                {
-                    int add = Math.Min(want, Math.Min(room, 255 - stack));
-                    if (add > 0)
-                    {
-                        int cargoId = path.GetCargoIdAtIndex(index, 10);
-                        if (cargoId >= 0 && cargoId < path.cargoContainer.cargoPool.Length)
-                        {
-                            path.cargoContainer.cargoPool[cargoId].stack += (byte)add;
-                            inserted = add;
-                        }
-                    }
-                }
-            }
-            else if (path.TryInsertItem(index, itemId, (byte)want, 0))
-            {
-                inserted = want;
-            }
-        }
-
-        if (inserted <= 0)
+        // The byte is only a hint to avoid a locked probe on clear belt cells.
+        // A full slot must be confirmed by the game's locked cargo query.
+        // Non-full paths still use Deliver and Insert's locked recheck.
+        if (path.buffer[index] != 0 &&
+            path.QueryItemAtIndex(index, out byte existingStack, out _) == itemId &&
+            existingStack >= BeltTarget.MaxStack)
         {
             return;
         }
 
-        long cost = (long)inserted * unitPrice;
-        if (!ExchangeSaveData.TrySpend(cost))
-        {
-            // The balance was checked above on the same main thread; this is only a guard.
-            ItemExchangerPlugin.Log?.LogWarning("ItemExchanger: debit guard tripped after insertion.");
-            return;
-        }
+        var belt = new BeltTarget { Path = path, Index = index, ItemId = itemId };
+        long key = ExchangeSaveData.MakeKey(traffic.factory.planetId, monitor.entityId);
+        int inserted = ExchangeSaveData.Deliver(session, key, itemId, want, ref belt);
+        if (inserted <= 0) return;
         RegisterProduce(traffic.factory, itemId, inserted);
 
         monitor.spawnItemAccumulator -= inserted;
         if (monitor.spawnItemAccumulator < 0.0)
         {
             monitor.spawnItemAccumulator = 0.0;
+        }
+    }
+
+    private struct BeltTarget : IExchangeTarget
+    {
+        public const int MaxStack = 4;
+        public CargoPath Path;
+        public int Index, ItemId;
+
+        public void Insert(int quantity, ref int received)
+        {
+            lock (Path.buffer)
+            {
+                // Match QueryItemAtIndex: only inspect a cargo ID on an occupied
+                // cell. It uses the same 10-byte native search as GetCargoIdAtIndex.
+                if (Path.buffer[Index] != 0)
+                {
+                    int id = Path.GetCargoIdAtIndex(Index, CargoPath.kCargoLength);
+                    Cargo[] pool = Path.cargoContainer.cargoPool;
+                    if ((uint)id >= (uint)pool.Length) return;
+                    ref Cargo cargo = ref pool[id];
+                    if (cargo.item == ItemId && cargo.stack > 0)
+                    {
+                        int add = Math.Min(quantity, MaxStack - cargo.stack);
+                        if (add <= 0) return;
+                        cargo.stack += (byte)add;
+                        received = add;
+                        return;
+                    }
+                }
+                if (Path.TryInsertItem(Index, ItemId, (byte)quantity, 0)) received = quantity;
+            }
         }
     }
 

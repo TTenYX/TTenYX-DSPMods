@@ -1,7 +1,7 @@
 using System;
 using ItemExchanger;
 
-internal static class Program
+internal static partial class Program
 {
     private static int _passed;
     private static int _failed;
@@ -60,8 +60,8 @@ internal static class Program
         Equal(4L, balance, "debit subtracts");
         Equal(5L, debit, "debit amount");
 
-        Equal(2.0, PointRules.RatePerTick(1.0f, 60, 1200), "consume preset rate per tick");
-        Equal(0.5, PointRules.RatePerTick(1.0f, 3600, 18000), "generate preset rate per tick");
+        Equal(2.0, PointRules.RatePerTick(1.0f, 60, 1200), "legacy recycle example rate per tick");
+        Equal(0.5, PointRules.RatePerTick(1.0f, 3600, 18000), "legacy exchange example rate per tick");
         Equal(1.0, PointRules.RatePerTick(0.5f, 60, 1200), "half power scales rate");
         Equal(0.0, PointRules.RatePerTick(0.1f, 60, 1200), "native low-power gate");
         Equal(0.0, PointRules.RatePerTick(1.0f, 0, 1200), "zero period guard");
@@ -74,13 +74,9 @@ internal static class Program
         double genRate = PointRules.RatePerTick(1.0f, 3600, 18000);
         for (int tick = 0; tick < 180; tick++)
         {
-            genAcc = PointRules.AddAccumulator(genAcc, genRate, 1.0);
-            if (genAcc + 1e-9 >= 1.0)
-            {
-                // One single-stack item inserted; debit accumulator by 1.
-                genItems++;
-                genAcc -= 1.0;
-            }
+            int batch = PointRules.GenerationBatch(ref genAcc, genRate, 5);
+            genItems += batch;
+            genAcc -= batch;
         }
         Equal(90, genItems, "180 ticks of generation at 0.5 item/tick = 90 items (1800/min)");
 
@@ -101,6 +97,8 @@ internal static class Program
         }
         Equal(360, conItems, "180 ticks of consumption at 2 items/tick = 360 items (7200/min)");
 
+        try { LedgerChecks(); ShopChecks(); ReplicatorQuoteChecks(); PriceTierChecks(); MonitorCycleChecks(); }
+        catch (Exception error) { Check(false, error.ToString()); }
         Console.WriteLine($"SUMMARY PASS={_passed} FAIL={_failed}");
         return _failed == 0 ? 0 : 1;
     }

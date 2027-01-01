@@ -77,6 +77,13 @@ internal static class ExchangeRuntimePatches
                 // Suppress the native free sandbox branch while the original still does
                 // flow measurement, power bookkeeping, alarms and animation updates.
                 __instance.spawnItemOperator = 0;
+                if (MonitorExchangeCycle.IsActive(true, __state) &&
+                    __instance.curPeriodTickCount != MonitorExchangeCycle.FixedTicks)
+                {
+                    // A failed normalization still leaves the native free branch
+                    // suppressed. The runtime refuses to settle a drifting period.
+                    ExchangeRuntime.NormalizeCycle(ref __instance);
+                }
             }
         }
         catch (Exception e)
@@ -103,6 +110,15 @@ internal static class ExchangeRuntimePatches
         {
             ItemExchangerPlugin.Log?.LogWarning("ItemExchanger: monitor postfix failed: " + e.Message);
         }
+    }
+
+    [HarmonyPatch(typeof(MonitorComponent), nameof(MonitorComponent.InternalUpdate))]
+    [HarmonyFinalizer]
+    private static void RestoreOperatorOnFailure(ref MonitorComponent __instance, byte __state, Exception __exception)
+    {
+        // An exception in the original skips its postfix. Do not persist our
+        // temporary sandbox suppression if that happens.
+        if (__exception != null && __state != 0) __instance.spawnItemOperator = __state;
     }
 
     [HarmonyPatch(typeof(CargoTraffic), nameof(CargoTraffic.NewMonitorComponent))]

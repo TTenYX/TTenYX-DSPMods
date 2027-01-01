@@ -33,13 +33,13 @@ def queue_auto_deploy() -> None:
         pythonw = Path(sys.executable).with_name("pythonw.exe")
         if pythonw.is_file():
             launcher = str(pythonw)
-    subprocess.Popen(
+    proc = subprocess.Popen(
         [launcher, str(watcher), "--profile", "TEST"],
         cwd=str(ROOT), env=env, stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         close_fds=True, **kwargs,
     )
-    print("auto-deploy watcher queued (deploys when DSPGAME/r2modman have exited)")
+    print(f"auto-deploy watcher queued pid={proc.pid} (deploys when DSPGAME/r2modman have exited)")
 
 
 def main() -> None:
@@ -56,6 +56,7 @@ def main() -> None:
         ROOT / "manifest.json": "manifest.json",
         ROOT / "icon.png": "icon.png",
         ROOT / "README.md": "README.md",
+        ROOT / "README.en.md": "README.en.md",
         ROOT / "CHANGELOG.md": "CHANGELOG.md",
     }
     for src, dst in sources.items():
@@ -64,11 +65,15 @@ def main() -> None:
         shutil.copy2(src, stage / dst)
 
     zip_path = DIST / f"{name}.zip"
-    if zip_path.exists():
-        zip_path.unlink()
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    candidate = zip_path.with_suffix(f".{os.getpid()}.tmp")
+    with zipfile.ZipFile(candidate, "w", zipfile.ZIP_DEFLATED) as zf:
         for file in sorted(stage.iterdir()):
             zf.write(file, file.name)
+    with zipfile.ZipFile(candidate) as zf:
+        if sorted(zf.namelist()) != sorted(sources.values()) or any(
+                zf.read(name) != src.read_bytes() for src, name in sources.items()):
+            raise SystemExit("package verification failed")
+    os.replace(candidate, zip_path)
     print(zip_path)
     print(stage)
     queue_auto_deploy()

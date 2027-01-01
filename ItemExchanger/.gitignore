@@ -2,8 +2,11 @@ bin/
 obj/
 dist/
 artifacts/
+tests/Live/out/
 tools/e2e-snapshots/
 tools/__pycache__/
 tools/*.log
 tools/*.pid
 tools/e2e-runner-state.json
+.thunderstore-token
+__pycache__/

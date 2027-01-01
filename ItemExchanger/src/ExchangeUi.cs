@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace ItemExchanger;
 
 /// <summary>
-/// Adds the "Enable point exchange" checkbox beside the native cargo filter and
-/// reuses the native spawn controls for both normal and sandbox saves.
+/// Owns the enable/mode controls and keeps their existing settlement semantics.
+/// The expanded presentation reuses the same native monitor widgets.
 /// </summary>
 internal static class ExchangeUi
 {
@@ -37,8 +37,12 @@ internal static class ExchangeUi
         public string OriginalFlowTitle;
         public string OriginalFilterTitle;
         public ExchangeHoverTip Hover;
-        public bool LastEnabled;
-        public bool LastSandbox;
+        public MonitorExchangePresentation Presentation;
+        public int LastFilter;
+        public int LastOperator = -1;
+        public bool LastExchangeMode;
+        public string ModeText;
+        public Color ModeColor;
         public long LastBalance;
         public bool LastBalanceValid;
         public bool LastZh;
@@ -49,22 +53,15 @@ internal static class ExchangeUi
     private static MethodInfo _refreshMethod;
     private static bool _warned;
 
+    private const string NativeTitleKey = "流速器";
     private static bool Zh => Localization.isZHCN;
 
     private static string ExchangeLabel => Zh ? "启用物品兑换器" : "Enable Item Exchanger";
     private static string ExchangerTitle => Zh ? "物品兑换器" : "Item Exchanger";
     private static string TipTitle => Zh ? "启用物品兑换器 · 物品兑换器 MOD" : "Enable Item Exchanger · Item Exchanger MOD";
     private static string TipBody => Zh
-        ? "这是物品兑换器 MOD 的共享点数兑换开关。\n" +
-          "勾选后可回收带面物品获得点数，或花费点数\n" +
-          "生成已定价物品。兑换物品用于选择物品，兑换\n" +
-          "周期与兑换流量控制速度；点数不足时不生成，\n" +
-          "也不欠点数。"
-        : "This is Item Exchanger MOD's shared-point exchange switch.\n" +
-          "Check to recycle belt items for points, or spend points\n" +
-          "to generate priced items. Use the exchange item field to\n" +
-          "choose an item; exchange period and flow control its rate.\n" +
-          "Insufficient points: nothing is generated and no debt.";
+        ? "只开顶栏不交易，勾选自动兑换后默认回收。\n不选物品时回收全部货物，未定价的不计点。\n兑换前须选物品。供电超过 10% 才会交易。"
+        : "The top switch alone does not trade. Automatic exchange starts in Recycle mode.\nWith no filter, all items are recycled. Unpriced items earn no points.\nSelect an item before exchanging. Trading requires more than 10% power.";
 
     private static string BalanceLabel(long balance)
     {
@@ -77,7 +74,9 @@ internal static class ExchangeUi
         {
             return null;
         }
-        string nativeTitle = "流速监测器".Translate();
+        Text native = window.monitorWindowRect?.Find("panel-bg/title-text")?.GetComponent<Text>();
+        if (native != null) return native;
+        string nativeTitle = NativeTitleKey.Translate();
         Text candidate = null;
         foreach (Text text in window.GetComponentsInChildren<Text>(true))
         {
@@ -127,7 +126,7 @@ internal static class ExchangeUi
         }
     }
 
-    private static void WarnOnce(string message, Exception e = null)
+    internal static void WarnOnce(string message, Exception e = null)
     {
         if (_warned)
         {
@@ -139,13 +138,36 @@ internal static class ExchangeUi
                                                (e == null ? string.Empty : ": " + e.Message));
     }
 
+    internal static void RestoreLayout(UIMonitorWindow window)
+    {
+        if (_ui?.Window == window) _ui.Presentation?.Restore();
+    }
+
+    internal static void Dispose()
+    {
+        var ui = _ui;
+        _ui = null;
+        if (ui == null) return;
+        ui.Presentation?.Dispose();
+        if (ui.Group != null) UnityEngine.Object.Destroy(ui.Group);
+        if (ui.FilterPrice != null) UnityEngine.Object.Destroy(ui.FilterPrice.gameObject);
+        if (ui.ModeGate != null) UnityEngine.Object.Destroy(ui.ModeGate.gameObject);
+    }
+
     public static void Sync(UIMonitorWindow window)
     {
-        if (window == null || window.factory == null || window.cargoTraffic == null || !window.monitorAvailable)
+        if (window == null || window.factory == null || window.cargoTraffic?.monitorPool == null ||
+            window.monitorId <= 0 || window.monitorId >= window.cargoTraffic.monitorPool.Length || !window.monitorAvailable)
         {
             return;
         }
 
+        int id = window.monitorId;
+        ref MonitorComponent monitor = ref window.cargoTraffic.monitorPool[id];
+        if (monitor.id != id)
+        {
+            return;
+        }
         if (!EnsureUi(window))
         {
             return;
@@ -153,20 +175,21 @@ internal static class ExchangeUi
 
         try
         {
-            int id = window.monitorId;
-            if (id <= 0 || id >= window.cargoTraffic.monitorPool.Length)
-            {
-                return;
-            }
-
-            ref MonitorComponent monitor = ref window.cargoTraffic.monitorPool[id];
-            if (monitor.id != id)
-            {
-                return;
-            }
-
             bool enabled = ExchangeSaveData.IsEnabled(window.factory.planetId, monitor.entityId);
             bool sandbox = GameMain.sandboxToolsEnabled;
+            bool languageChanged = !_ui.LastLanguageValid || _ui.LastZh != Zh;
+            if (languageChanged)
+            {
+                _ui.Hover?.Configure(TipTitle, TipBody);
+                if (_ui.LastLanguageValid)
+                {
+                    _ui.OriginalTitle = NativeTitleKey.Translate();
+                    _ui.OriginalSettingsTitle = "监测设置".Translate();
+                    _ui.OriginalPeriodTitle = "监测周期".Translate();
+                    _ui.OriginalFlowTitle = "目标流量".Translate();
+                    _ui.OriginalFilterTitle = "货物过滤".Translate();
+                }
+            }
             // In sandbox the untouched native row remains as vanilla. Once the
             // MOD exchange is enabled (either save type), show the MOD-owned
             // mode gate in place of the native square.
@@ -209,10 +232,10 @@ internal static class ExchangeUi
                         _ui.Title.text = wantedTitle;
                     }
                 }
-                else if (_ui.Title.text == "物品兑换器" || _ui.Title.text == "Item Exchanger")
+                else if (languageChanged || _ui.Title.text == "物品兑换器" || _ui.Title.text == "Item Exchanger")
                 {
                     string nativeTitle = string.IsNullOrEmpty(_ui.OriginalTitle)
-                        ? "流速监测器".Translate()
+                        ? NativeTitleKey.Translate()
                         : _ui.OriginalTitle;
                     _ui.Title.text = nativeTitle;
                 }
@@ -224,26 +247,24 @@ internal static class ExchangeUi
                 }
             }
 
-            if (_ui.Hover != null)
-            {
-                _ui.Hover.Configure(TipTitle, TipBody);
-            }
-
+            long balance = enabled ? ExchangeSaveData.Balance : 0;
+            bool redesigned = _ui.Presentation?.Sync(enabled, Zh, in monitor, balance) == true;
             SetExchangeCaption(_ui.SettingsTitle, _ui.OriginalSettingsTitle, enabled, "兑换设置", "Exchange Settings");
             SetExchangeCaption(_ui.PeriodTitle, _ui.OriginalPeriodTitle, enabled, "兑换周期", "Exchange Period");
-            SetExchangeCaption(_ui.FlowTitle, _ui.OriginalFlowTitle, enabled, "兑换流量", "Exchange Flow");
+            SetExchangeCaption(_ui.FlowTitle, _ui.OriginalFlowTitle, enabled,
+                redesigned ? "目标件数" : "兑换流量", redesigned ? "Target amount" : "Exchange Flow");
             SetExchangeCaption(_ui.FilterTitle, _ui.OriginalFilterTitle, enabled, "兑换物品", "Exchange Item");
 
             if (_ui.Balance != null)
             {
-                if (_ui.Balance.gameObject.activeSelf != enabled)
+                bool showBalance = enabled && !redesigned;
+                if (_ui.Balance.gameObject.activeSelf != showBalance)
                 {
-                    _ui.Balance.gameObject.SetActive(enabled);
+                    _ui.Balance.gameObject.SetActive(showBalance);
                 }
 
-                if (enabled)
+                if (showBalance)
                 {
-                    long balance = ExchangeSaveData.Balance;
                     if (!_ui.LastBalanceValid || _ui.LastBalance != balance ||
                         !_ui.LastLanguageValid || _ui.LastZh != Zh)
                     {
@@ -260,19 +281,16 @@ internal static class ExchangeUi
 
             if (_ui.FilterPrice != null)
             {
-                bool showPrice = enabled && monitor.cargoFilter != 0;
+                bool showPrice = enabled && !redesigned && monitor.cargoFilter != 0;
                 if (_ui.FilterPrice.gameObject.activeSelf != showPrice)
                 {
                     _ui.FilterPrice.gameObject.SetActive(showPrice);
                 }
-                if (showPrice)
+                if (showPrice && (languageChanged || _ui.LastFilter != monitor.cargoFilter))
                 {
+                    _ui.LastFilter = monitor.cargoFilter;
                     int unitPrice = PointRules.GetUnitPrice(monitor.cargoFilter);
-                    string priceText = unitPrice > 0
-                        ? (Zh
-                            ? $"物品单价\n<size=14>{PointRules.FormatPoints(unitPrice)}</size>"
-                            : $"Item price\n<size=14>{PointRules.FormatPoints(unitPrice)}</size>")
-                        : (Zh ? "物品单价\n未定价" : "Item price\nN/A");
+                    string priceText = PriceTierRules.MonitorPriceText(monitor.cargoFilter, unitPrice, Zh);
                     if (_ui.FilterPrice.text != priceText)
                     {
                         _ui.FilterPrice.text = priceText;
@@ -280,8 +298,8 @@ internal static class ExchangeUi
                 }
             }
 
-            _ui.LastEnabled = enabled;
-            _ui.LastSandbox = sandbox;
+            if (languageChanged && (!enabled || monitor.cargoFilter == 0)) _ui.LastFilter = 0;
+            if (languageChanged) _ui.LastOperator = -1;
             _ui.LastZh = Zh;
             _ui.LastLanguageValid = true;
 
@@ -308,6 +326,7 @@ internal static class ExchangeUi
                 return false;
             }
 
+            Dispose();
             Transform parent = window.spawnGroup.transform.parent;
             RectTransform sourceRect = window.spawnGroup.GetComponent<RectTransform>();
             if (parent == null || sourceRect == null)
@@ -346,7 +365,7 @@ internal static class ExchangeUi
 
             // The clone inherited persistent prefab events aimed at the native checkbox.
             // Replace them with our own listener and drop optional object toggles.
-            toggle.toggle.onValueChanged.RemoveAllListeners();
+            toggle.toggle.onValueChanged = new Toggle.ToggleEvent();
             toggle.toggle.onValueChanged.AddListener(value => OnExchangeToggleChanged(window, value));
             toggle.onObjects = null;
             toggle.offObjects = null;
@@ -394,11 +413,14 @@ internal static class ExchangeUi
             balanceRect.anchoredPosition = new Vector2(
                 label.rectTransform.anchoredPosition.x + label.preferredWidth + 32f,
                 label.rectTransform.anchoredPosition.y);
-            balanceRect.sizeDelta = new Vector2(230f, 22f);
+            balanceRect.sizeDelta = new Vector2(133f, 22f);
             balance.fontSize = 12;
             balance.alignment = TextAnchor.MiddleLeft;
             balance.color = normalTextColor;
-            balance.horizontalOverflow = HorizontalWrapMode.Overflow;
+            balance.horizontalOverflow = HorizontalWrapMode.Wrap;
+            balance.resizeTextMinSize = 9;
+            balance.resizeTextMaxSize = 12;
+            balance.resizeTextForBestFit = true;
             balance.verticalOverflow = VerticalWrapMode.Overflow;
             balance.raycastTarget = false;
             balance.text = BalanceLabel(ExchangeSaveData.Balance);
@@ -489,7 +511,7 @@ internal static class ExchangeUi
                 UnityEngine.Object.Destroy(group);
                 return false;
             }
-            modeGate.toggle.onValueChanged.RemoveAllListeners();
+            modeGate.toggle.onValueChanged = new Toggle.ToggleEvent();
             modeGate.toggle.onValueChanged.AddListener(value => OnModeGateToggleChanged(window, value));
             modeGate.onObjects = null;
             modeGate.offObjects = null;
@@ -517,6 +539,19 @@ internal static class ExchangeUi
                 OriginalFilterTitle = filterTitle != null ? filterTitle.text : string.Empty,
                 Hover = hover
             };
+            try
+            {
+                _ui.Presentation = new MonitorExchangePresentation(window, groupRect, toggle, label, modeGate, settingsTitle);
+                if (_ui.Presentation.Help != null)
+                {
+                    hover.enabled = false;
+                    _ui.Hover = _ui.Presentation.Help;
+                }
+            }
+            catch (Exception e)
+            {
+                WarnOnce("monitor layout template unavailable; using stock layout", e);
+            }
             return true;
         }
         catch (Exception e)
@@ -569,7 +604,8 @@ internal static class ExchangeUi
                     window.spawnSwitch.gameObject.SetActive(true);
                 }
 
-                window.spawnSwitch.SetToggleNoEvent(monitor.spawnItemOperator != 2);
+                bool generate = monitor.spawnItemOperator == 1;
+                if (window.spawnSwitch.isOn != generate) window.spawnSwitch.SetToggleNoEvent(generate);
             }
             else if (window.spawnSwitch.gameObject.activeSelf)
             {
@@ -579,21 +615,26 @@ internal static class ExchangeUi
 
         if (window.spawnText != null)
         {
-            switch (monitor.spawnItemOperator)
+            if (_ui.LastOperator != monitor.spawnItemOperator || _ui.LastExchangeMode != exchangeEnabled)
             {
-                case 1:
-                    window.spawnText.text = "流速器生成物品".Translate().Replace("货物", "物品");
-                    window.spawnText.color = window.GenTextColor;
-                    break;
-                case 0:
-                    window.spawnText.text = "流速器生成物品标题".Translate().Replace("货物", "物品");
-                    window.spawnText.color = new Color(0.588f, 0.588f, 0.588f, 1f);
-                    break;
-                default:
-                    window.spawnText.text = "流速器移除物品".Translate().Replace("货物", "物品");
-                    window.spawnText.color = window.RemoveTextColor;
-                    break;
+                int op = monitor.spawnItemOperator;
+                if (exchangeEnabled)
+                {
+                    _ui.ModeText = op == 1 ? (Zh ? "兑换物品" : "Exchange items") :
+                        op == 2 ? (Zh ? "回收物品" : "Recycle items") : (Zh ? "自动兑换" : "Automatic exchange");
+                }
+                else
+                {
+                    string key = op == 1 ? "流速器生成物品" : op == 0 ? "流速器生成物品标题" : "流速器移除物品";
+                    _ui.ModeText = key.Translate().Replace("货物", "物品");
+                }
+                _ui.ModeColor = op == 1 ? window.GenTextColor : op == 0 ? new Color(.588f, .588f, .588f) : window.RemoveTextColor;
+                _ui.LastOperator = op;
+                _ui.LastExchangeMode = exchangeEnabled;
             }
+            // Vanilla rewrites these every frame in sandbox; only correct differences.
+            if (window.spawnText.text != _ui.ModeText) window.spawnText.text = _ui.ModeText;
+            if (window.spawnText.color != _ui.ModeColor) window.spawnText.color = _ui.ModeColor;
         }
     }
 
@@ -710,7 +751,7 @@ internal static class ExchangeUi
                 return;
             }
 
-            if (monitor.spawnItemOperator > 0)
+            if (MonitorExchangeCycle.IsActive(true, monitor.spawnItemOperator))
             {
                 ApplyPreset(ref monitor, monitor.spawnItemOperator);
                 ItemExchangerPlugin.Log?.LogInfo(
@@ -732,23 +773,13 @@ internal static class ExchangeUi
 
     private static void ApplyPreset(ref MonitorComponent monitor, byte spawnOperator)
     {
-        if (spawnOperator == 1)
-        {
-            // 60 s, 1800 items per period => 1800/min, single-stack blue belt output.
-            monitor.SetPeriodTickCount(3600);
-            monitor.SetTargetCargoBytes(18000);
-        }
-        else if (spawnOperator == 2)
-        {
-            // 1 s, 120 items per period => 7200/min, four-stack blue belt input.
-            monitor.SetPeriodTickCount(60);
-            monitor.SetTargetCargoBytes(1200);
-        }
-
+        if (!MonitorExchangeCycle.IsActive(true, spawnOperator)) return;
+        monitor.SetPeriodTickCount(MonitorExchangeCycle.FixedTicks);
+        monitor.SetTargetCargoBytes(MonitorExchangeCycle.DefaultTargetBytes(spawnOperator));
         monitor.ResetSpawnAccum();
     }
 
-    private static void RefreshWindow(UIMonitorWindow window)
+    internal static void RefreshWindow(UIMonitorWindow window)
     {
         try
         {

@@ -1,8 +1,8 @@
 {
   "name": "ItemExchanger",
-  "version_number": "0.1.0",
-  "website_url": "https://github.com/TTenYX/TTenYX-DSPMods",
-  "description": "Item Exchanger: point exchange for the vanilla flow monitor — consume cargo for shared points, then spend points to generate cargo. / 物品兑换器：用原版流速监测器回收货物换点数，再消耗点数生成货物。",
+  "version_number": "0.2.0",
+  "website_url": "https://github.com/TTenYX/TTenYX-DSPMods/tree/itemexchanger-v0.2.0/ItemExchanger",
+  "description": "Recycle belt cargo for shared points, exchange items at flow monitors, or redeem buildings and supplies in the Replicator shop. / 物品兑换器：回收传送带物品获得共享点数，可在流速计自动兑换物品，也可在合成器商店兑换建筑和补给。",
   "dependencies": [
     "xiaoye97-BepInEx-5.4.17",
     "CommonAPI-DSPModSave-1.2.2"

@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(APPDATA)/r2modmanPlus-local/DysonSphereProgram/profiles/TEST/BepInEx/core</BepInExCore>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(DspManaged)/Assembly-CSharp.dll;$(DspManaged)/UnityEngine.dll;$(DspManaged)/UnityEngine.CoreModule.dll;$(DspManaged)/UnityEngine.InputLegacyModule.dll;$(DspManaged)/UnityEngine.TextRenderingModule.dll;$(DspManaged)/UnityEngine.UI.dll;$(DspManaged)/UnityEngine.UIModule.dll;$(DspManaged)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="$(BepInExCore)/BepInEx.dll;$(BepInExCore)/0Harmony.dll;$(BepInExCore)/../plugins/CommonAPI-DSPModSave/DSPModSave.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -9,7 +9,17 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="LedgerChecks.cs" />
+    <Compile Include="ShopChecks.cs" />
+    <Compile Include="ReplicatorQuoteChecks.cs" />
+    <Compile Include="PriceTierChecks.cs" />
+    <Compile Include="MonitorCycleChecks.cs" />
+    <Compile Include="../../src/MonitorExchangeCycle.cs" Link="MonitorExchangeCycle.cs" />
+    <Compile Include="../../src/ReplicatorQuoteLayout.cs" Link="ReplicatorQuoteLayout.cs" />
+    <Compile Include="../../src/ShopRules.cs" Link="ShopRules.cs" />
+    <Compile Include="../../src/ExchangeSaveData.cs" Link="ExchangeSaveData.cs" />
     <Compile Include="../../src/ItemPriceTable.cs" Link="ItemPriceTable.cs" />
     <Compile Include="../../src/PointRules.cs" Link="PointRules.cs" />
+    <Compile Include="../../src/PriceTier.cs" Link="PriceTier.cs" />
   </ItemGroup>
 </Project>

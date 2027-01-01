@@ -9,6 +9,7 @@ namespace ItemExchanger;
 /// </summary>
 internal static class PointRules
 {
+    internal const float MinPowerRatio = 0.1f;
     private static readonly decimal[] Factors =
     {
         1_000_000m, 1_000_000_000m, 1_000_000_000_000m,
@@ -114,10 +115,27 @@ internal static class PointRules
         return balance > long.MaxValue - delta ? long.MaxValue : balance + delta;
     }
 
+    // Match StorageComponent.split_inc when a partial stack is consumed.
+    public static byte RemainingInc(byte stack, byte inc, int taken)
+    {
+        if (taken <= 0) return inc;
+        if (taken >= stack) return 0;
+        int left = stack - taken;
+        return (byte)(inc / stack * left + Math.Min(inc % stack, left));
+    }
+
+    public static int GenerationBatch(ref double accumulator, double rate, int beltSpeed)
+    {
+        int factor = beltSpeed == 1 ? 10 : beltSpeed == 2 ? 5 : 2;
+        int cap = Math.Max(1, Math.Min(4, (int)(rate * factor + 0.99996)));
+        accumulator = AddAccumulator(accumulator, rate, cap + 0.99996);
+        return Math.Min((int)(accumulator + 1e-8), cap);
+    }
+
     /// <summary>Items per game tick before belt/balance limits.</summary>
     public static double RatePerTick(float powerRatio, int periodTicks, int targetCargoBytes)
     {
-        if (powerRatio <= 0.1f || periodTicks <= 0 || targetCargoBytes <= 0)
+        if (!(powerRatio > MinPowerRatio) || periodTicks <= 0 || targetCargoBytes <= 0)
         {
             return 0.0;
         }

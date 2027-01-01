@@ -4,6 +4,12 @@ using System.IO;
 
 namespace ItemExchanger;
 
+// Struct targets keep the per-tick belt path free of capturing delegates.
+internal interface IExchangeTarget
+{
+    void Insert(int quantity, ref int received);
+}
+
 /// <summary>
 /// Per-save shared point pool and the set of monitor entities that have opted in.
 /// DSPModSave calls Export/Import on the plugin; IntoOtherSave resets this state.
@@ -17,6 +23,8 @@ internal static class ExchangeSaveData
     private static readonly object Gate = new object();
 
     private static long _balance;
+    private static int _session;
+    internal static int Session => System.Threading.Volatile.Read(ref _session);
     public static long Balance
     {
         get
@@ -25,10 +33,6 @@ internal static class ExchangeSaveData
             {
                 return _balance;
             }
-        }
-        private set
-        {
-            _balance = value;
         }
     }
     private static readonly HashSet<long> EnabledMonitors = new HashSet<long>();
@@ -80,7 +84,7 @@ internal static class ExchangeSaveData
         {
             lock (Gate)
             {
-                Balance = PointRules.AddBalanceSaturating(Balance, delta);
+                _balance = PointRules.AddBalanceSaturating(_balance, delta);
             }
         }
     }
@@ -93,12 +97,54 @@ internal static class ExchangeSaveData
         }
         lock (Gate)
         {
-            if (Balance < cost)
+            if (_balance < cost)
             {
                 return false;
             }
-            Balance -= cost;
+            _balance -= cost;
             return true;
+        }
+    }
+
+    internal static int Deliver<T>(int session, long monitorKey, int itemId, int requested, ref T target)
+        where T : struct, IExchangeTarget => DeliverCore(session, monitorKey, itemId, requested, ref target);
+
+    internal static int DeliverShop<T>(int session, int itemId, int requested, ref T target)
+        where T : struct, IExchangeTarget => DeliverCore(session, null, itemId, requested, ref target);
+
+    // Reserve before touching cargo or inventory. Never hold the ledger lock
+    // across game calls (in particular, storage change callbacks). Settle the
+    // actual amount even on a partial write, a full belt, or an exception.
+    private static int DeliverCore<T>(int session, long? monitorKey, int itemId, int requested, ref T target)
+        where T : struct, IExchangeTarget
+    {
+        int unit = PointRules.GetUnitPrice(itemId);
+        if (unit <= 0 || requested <= 0) return 0;
+        int reserved;
+        lock (Gate)
+        {
+            if (_session != session || (monitorKey.HasValue && !EnabledMonitors.Contains(monitorKey.Value)) || _balance < unit)
+                return 0;
+            reserved = (int)Math.Min(requested, _balance / unit);
+            _balance -= (long)reserved * unit;
+        }
+
+        int received = 0;
+        try
+        {
+            target.Insert(reserved, ref received);
+            return received;
+        }
+        finally
+        {
+            if (received < reserved)
+            {
+                long refund = (long)(reserved - Math.Max(0, received)) * unit;
+                lock (Gate)
+                {
+                    if (_session == session) _balance = PointRules.AddBalanceSaturating(_balance, refund);
+                }
+            }
         }
     }
 
@@ -106,7 +152,8 @@ internal static class ExchangeSaveData
     {
         lock (Gate)
         {
-            Balance = 0L;
+            System.Threading.Interlocked.Increment(ref _session);
+            _balance = 0L;
             EnabledMonitors.Clear();
         }
     }
@@ -116,7 +163,7 @@ internal static class ExchangeSaveData
         lock (Gate)
         {
             w.Write(DataVersion);
-            w.Write(Balance);
+            w.Write(_balance);
             List<long> keys = new List<long>(EnabledMonitors);
             keys.Sort();
             w.Write(keys.Count);
@@ -153,7 +200,7 @@ internal static class ExchangeSaveData
 
         lock (Gate)
         {
-            Balance = balance < 0L ? 0L : balance;
+            _balance = balance < 0L ? 0L : balance;
             EnabledMonitors.Clear();
             EnabledMonitors.UnionWith(loaded);
         }
