@@ -1,9 +1,0 @@
-{
-  "name": "BpToolOpt",
-  "version_number": "0.2.0",
-  "website_url": "",
-  "description": "BepInEx blueprint tools for Dyson Sphere Program: collapsible sections, inspector editing, browser conveniences and single-player QoL. DSPCore integration is optional. / 基于 BepInEx 的戴森球计划蓝图工具：分区折叠、检查器编辑、蓝图库便捷操作与单机功能；DSPCore 集成为可选。",
-  "dependencies": [
-    "xiaoye97-BepInEx-5.4.17"
-  ]
-}
