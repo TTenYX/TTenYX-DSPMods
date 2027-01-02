@@ -27,6 +27,8 @@ internal sealed partial class OreWork : IDisposable
     private int[] smallBaseline;
     private int smallNext, beforeRefining;
     private readonly Player player;
+    private readonly object session = NebulaPlacement.Session;
+    private readonly bool safeMultiplayer;
     private readonly PlanetData planet;
     private readonly PlanetFactory factory;
     private readonly BuildTool_Click click;
@@ -63,7 +65,8 @@ internal sealed partial class OreWork : IDisposable
     private OreWork(Player player, PlanetData planet, BuildTool_Click click, ItemProto item, PrefabDesc desc,
         VeinData selected, Vector3 aim, List<VeinData> ore, Dictionary<int, Vector3> targetSnapshot,
         DepositUse previousUse, List<WorldOps.ObjectStamp> removal, PlacementRules rules,
-        CursorSite cursor = null, Func<bool> batchCurrent = null, int groupOverride = int.MinValue, BuriedVeins restoration = null, Func<bool> panelCurrent = null)
+        CursorSite cursor = null, Func<bool> batchCurrent = null, int groupOverride = int.MinValue, BuriedVeins restoration = null,
+        Func<bool> panelCurrent = null, bool unverified = false)
     {
         this.player = player;
         this.planet = planet;
@@ -82,6 +85,7 @@ internal sealed partial class OreWork : IDisposable
         removals = WorldOps.ObjectIds(removal);
         large = item.ID == WorldOps.Large;
         this.rules = rules;
+        safeMultiplayer = MultiplayerSafe(session != null, unverified, rules, batchCurrent != null);
         // Reuse protects existing small miners and uses the same isolated
         // large-miner replacement gate whether or not legacy rebuild is enabled.
         reuse = large && rules.ReuseLarge;
@@ -162,14 +166,15 @@ internal sealed partial class OreWork : IDisposable
     }
 
     internal static OreWork Start(Player player, PlanetData planet, BuildTool_Click click, ItemProto item, PrefabDesc desc,
-        PlacementRules rules, CursorSite cursor, Vector3 aim)
+        PlacementRules rules, CursorSite cursor, Vector3 aim, Func<bool> panelCurrent = null, bool unverified = false)
     {
         if (!CursorSite.HasPoint(aim)) return null;
         var picked = PickDeposit(player, planet, desc, cursor, ref aim, rules.RestoreBuried, out var ores, out var buried);
-        return StartPicked(player, planet, click, item, desc, rules, cursor, aim, picked, ores, buried, null);
+        return StartPicked(player, planet, click, item, desc, rules, cursor, aim, picked, ores, buried, panelCurrent, unverified);
     }
 
-    internal static OreWork StartNearestDense(Player player, PlanetData planet, ItemProto item, PlacementRules rules, Func<bool> current)
+    internal static OreWork StartNearestDense(Player player, PlanetData planet, ItemProto item, PlacementRules rules, Func<bool> current,
+        bool unverified = false)
     {
         var picked = ReadNearestDenseDeposit(planet, player.position, rules.RestoreBuried, out var ores, out var buried);
         if (picked.id == 0)
@@ -177,7 +182,7 @@ internal sealed partial class OreWork : IDisposable
             AutoMinerPlugin.Notify("本地星球没有可选的固体矿簇。", "There is no selectable solid deposit on this planet.");
             return null;
         }
-        return StartPicked(player, planet, null, item, item.prefabDesc, rules, null, picked.pos, picked, ores, buried, current);
+        return StartPicked(player, planet, null, item, item.prefabDesc, rules, null, picked.pos, picked, ores, buried, current, unverified);
     }
 
     internal static VeinData ReadNearestDenseDeposit(PlanetData planet, Vector3 position, bool allowRestore,
@@ -202,7 +207,8 @@ internal sealed partial class OreWork : IDisposable
     }
 
     private static OreWork StartPicked(Player player, PlanetData planet, BuildTool_Click click, ItemProto item, PrefabDesc desc,
-        PlacementRules rules, CursorSite cursor, Vector3 aim, VeinData picked, List<VeinData> ores, List<VeinData> buried, Func<bool> panelCurrent)
+        PlacementRules rules, CursorSite cursor, Vector3 aim, VeinData picked, List<VeinData> ores, List<VeinData> buried,
+        Func<bool> panelCurrent, bool unverified = false)
     {
         var factory = planet.factory;
         if (picked.type == EVeinType.Oil)
@@ -259,7 +265,7 @@ internal sealed partial class OreWork : IDisposable
             return null;
         }
         return new OreWork(player, planet, click, item, desc, picked, aim, ores, target, use, dismantle, rules,
-            cursor, null, cluster ? -1 : picked.groupIndex, restore, panelCurrent);
+            cursor, null, cluster ? -1 : picked.groupIndex, restore, panelCurrent, unverified);
     }
 
     internal bool PointsToAnotherDeposit(CursorSite cursor, Vector3 aim)
@@ -426,7 +432,16 @@ internal sealed partial class OreWork : IDisposable
     }
 
     internal BatchResult BatchOutcome { get; private set; } = BatchResult.Blocked;
+    internal NebulaPlacement.Request Submission { get; private set; }
+    internal BatchResult FinalOutcome => Submission?.Outcome ?? BatchOutcome;
+    internal static bool MultiplayerSafe(bool active, bool unverified, PlacementRules rules, bool batch) =>
+        active && !unverified && !rules.ReplaceExistingMiners && !rules.ReuseLarge && !rules.RestoreBuried &&
+        (batch || !rules.AllowOutsideRange);
     internal HashSet<int> TargetVeinIds => targets;
+    internal bool IsLarge => large;
+    internal int QueueItemId => item.ID;
+    internal string QueueLabel(bool chinese) =>
+        PanelText.Mineral(type, chinese) + " · " + (large ? (chinese ? "大矿机" : "Advanced miner") : (chinese ? "小矿机" : "Mining machine"));
     internal List<int> Uncovered { get; } = new();
     internal int CoveredNodes { get; private set; }
     internal int TargetNodes { get; private set; }
@@ -438,7 +453,7 @@ internal sealed partial class OreWork : IDisposable
     private bool WorldSame => GameMain.localPlanet == planet && planet.factory == factory && planet.factoryLoaded &&
         GameMain.mainPlayer == player && player.factory == factory;
 
-    internal bool Current => GameMain.isRunning && GameMain.localPlanet == planet && planet.factory == factory &&
+    internal bool Current => session == NebulaPlacement.Session && GameMain.isRunning && GameMain.localPlanet == planet && planet.factory == factory &&
         planet.factoryLoaded && player == GameMain.mainPlayer && (batchCurrent != null ? batchCurrent() : panelCurrent != null ? panelCurrent() :
             (player.inhandItemId == 0 || player.inhandItemId == item.ID) && player.controller.cmd.stage == 0 && player.controller.actionBuild.activeTool == click &&
             (click != null || UIGame.viewMode == EViewMode.Globe) && player.controller.actionBuild.blueprintMode == EBlueprintMode.None &&
@@ -913,9 +928,30 @@ internal sealed partial class OreWork : IDisposable
         if (rules.ReplaceExistingMiners && (!previousUse.MatchesReplacement(use) ||
             !WorldOps.SameRemoval(removal, WorldOps.PreviewRemoval(player, factory, roots, rules.AllowDistantRemoval))))
         { if (batchCurrent == null) Report(Problem.Changed); return; }
-        WorldOps.TopUp(player, factory, item.ID, indices.Length);
-        var stock = WorldOps.Stock(player, item.ID) + use.ReusableBodies(item.ID);
-        var funded = Math.Min(indices.Length, stock);
+        if (safeMultiplayer)
+        {
+            // The Nebula path never consumes communal stock, queues unfunded
+            // ghosts or submits a stale plan after another player reached the
+            // deposit first.
+            if (roots.Count != 0 || removal.Count != 0 || restoration != null ||
+                !previousUse.Retained.SetEquals(use.Retained) || !previousUse.MatchesAdvanced(use))
+            {
+                if (batchCurrent == null) Report(Problem.Changed);
+                return;
+            }
+            var available = WorldOps.Stock(player, item.ID);
+            if (available <= 0)
+            {
+                BatchOutcome = BatchResult.Interrupted;
+                AutoMinerPlugin.Notify("手中和背包没有可用矿机，已停止铺矿。", "No miners in hand or inventory. Placement stopped.");
+                return;
+            }
+            if (indices.Length > available) Array.Resize(ref indices, available);
+        }
+        else
+        {
+            WorldOps.TopUp(player, factory, item.ID, indices.Length);
+        }
         survey.RefreshScene();
         var approved = new List<VerifiedSite>();
         var covered = new HashSet<int>();
@@ -993,9 +1029,22 @@ internal sealed partial class OreWork : IDisposable
             else Report(Problem.Coverage);
             return;
         }
-        if (batchCurrent != null && !rules.ReplaceExistingMiners && !reuse && use.Retained.IsSupersetOf(covered))
+        if ((batchCurrent != null || safeMultiplayer) && !rules.ReplaceExistingMiners && !reuse && use.Retained.IsSupersetOf(covered))
         {
+            if (safeMultiplayer && batchCurrent == null)
+                AutoMinerPlugin.Notify("已有矿机覆盖这些矿点。", "These nodes are already covered.");
             BatchOutcome = BatchResult.Existing;
+            return;
+        }
+        if (safeMultiplayer)
+        {
+            // Native survey has rechecked every site and their mutual footprints.
+            // Never fall through to the local demolition, supply or spawn path.
+            BatchOutcome = BatchResult.Interrupted;
+            if (!SnapshotStillCurrent()) return;
+            foreach (var id in targets)
+                if (!covered.Contains(id)) Uncovered.Add(id);
+            Submission = NebulaPlacement.SubmitMiner(player, factory, item, approved, batchCurrent != null);
             return;
         }
         var placed = 0;

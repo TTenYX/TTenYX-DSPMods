@@ -15,6 +15,14 @@ internal sealed class PowerWork : IDisposable
 {
     internal const int Tesla = 2201;
     internal const int Substation = 2212;
+    // BuildTool_Click rejects two power nodes closer than 3.5 m (12.25 squared).
+    // Keep a small margin because planning uses reference-sphere chords and the
+    // vanilla check compares world positions after terrain/foundation snapping.
+    internal const float NativePowerNodeSpacing = 3.5f;
+    internal const float PlannedNodeSpacingMargin = 0.2f;
+
+    internal static float PlannedClearance(float footprint) =>
+        Mathf.Max(NativePowerNodeSpacing + PlannedNodeSpacingMargin, footprint * 2.05f);
 
     private sealed class Building
     {
@@ -33,6 +41,7 @@ internal sealed class PowerWork : IDisposable
     }
 
     private readonly Player player;
+    private readonly object session = NebulaPlacement.Session;
     private readonly PlanetData planet;
     private readonly PlanetFactory factory;
     private readonly ItemProto item;
@@ -56,6 +65,9 @@ internal sealed class PowerWork : IDisposable
     private readonly Stopwatch slice = new();
     private IEnumerator<bool> routine;
     private bool awaiting, confirmed, completed, aborted;
+    private NebulaPlacement.Request pendingSubmission;
+    private bool serverHalted;
+    private int shortfall;
     private bool promptTaken, committing;
     private int processed;
     private PanelTask panelTask;
@@ -77,6 +89,8 @@ internal sealed class PowerWork : IDisposable
     internal int WhiteCount => whiteCount;
     internal int BridgeCount => bridgeSites;
     internal int CoverCount => coverSites;
+    internal bool WaitingServer => pendingSubmission != null && !pendingSubmission.Outcome.HasValue;
+    internal bool ServerHalted => serverHalted;
     internal bool IsCurrent => WorldSame;
     internal PanelMessage ResultHeading => full ? new("补齐电网 · 本次结果", "Complete grid · Result") : new("自动补电 · 本次结果", "Auto grid · Result");
 
@@ -91,7 +105,7 @@ internal sealed class PowerWork : IDisposable
             var title = full ? new PanelMessage("补齐电网", "Complete grid") : new PanelMessage("自动补电", "Auto grid");
             var heading = new PanelMessage(title.Chinese + (committing ? " · 施工中" : " · 只读预估"),
                 title.English + (committing ? " · Building" : " · Estimate only"));
-            var status = committing ? new PanelMessage(
+            var status = WaitingServer ? new PanelMessage("等待服务器确认节点批次…", "Waiting for server power-node confirmation…") : committing ? new PanelMessage(
                 $"已处理 {processed}/{sites.Count} · 绿模 {fundedCount} · 白模 {whiteCount} · 失败 {failedCommit}",
                 $"Processed {processed}/{sites.Count} · Funded {fundedCount} · White {whiteCount} · Failed {failedCommit}") :
                 AwaitingConfirmation ? new PanelMessage("等待确认补齐电网。", "Waiting for grid confirmation.") : new PanelMessage(
@@ -132,10 +146,10 @@ internal sealed class PowerWork : IDisposable
     // their conservative horizontal envelopes apart; commit still revalidates.
     private bool TooCloseToPlanned(Vector3 pos)
     {
-        return nodes.NearPlanned(Scale(pos), Mathf.Max(0.4f, footprint * 2.05f));
+        return nodes.NearPlanned(Scale(pos), PlannedClearance(footprint));
     }
 
-    private bool WorldSame => GameMain.isRunning && GameMain.localPlanet == planet && planet.factory == factory &&
+    private bool WorldSame => session == NebulaPlacement.Session && GameMain.isRunning && GameMain.localPlanet == planet && planet.factory == factory &&
         GameMain.mainPlayer == player && player.factory == factory && planet.factoryLoaded && planet.loaded;
 
     internal bool Tick()
@@ -148,6 +162,7 @@ internal sealed class PowerWork : IDisposable
         }
         if (aborted) return true;
         if (awaiting && !confirmed) return false;
+        if (WaitingServer) return false;
         if (allowed != null && !allowed()) return false;
         if (routine == null) routine = Lifecycle();
         slice.Restart();
@@ -159,7 +174,7 @@ internal sealed class PowerWork : IDisposable
                 completed = true;
                 break;
             }
-            if (AwaitingConfirmation || completed) break;
+            if (AwaitingConfirmation || completed || WaitingServer) break;
         }
         return completed;
     }
@@ -177,6 +192,16 @@ internal sealed class PowerWork : IDisposable
 
     internal string ConfirmationZh()
     {
+        if (NebulaPlacement.Active)
+        {
+            var online = EstimateAvailable();
+            var onlineText = $"将给本星球 {clusters.Count} 个矿簇补电，并合并 {networkCountBefore} 张现存电网。\n" +
+                       $"计入原有待建节点 {pending.Count} 个（白模 {pendingWhite}），预计还需覆盖 {totalBuildings - initialCovered} 台矿机。\n" +
+                       $"预计新增{nodeName} {sites.Count} 个（覆盖 {coverSites} · 桥接 {bridgeSites}）。\n" +
+                       $"联机按本人手持/背包库存：{Math.Min(online, sites.Count)} 个可建绿模；其余 {Math.Max(0, sites.Count - online)} 个暂不施工，补足后重新运行。";
+            if (planMissing > 0) onlineText += $"\n其中 {planMissing} 台矿机仍找不到合法覆盖位置，确认后仍会报告缺口。";
+            return onlineText;
+        }
         var available = EstimateAvailable();
         var text = $"将给本星球 {clusters.Count} 个矿簇补电，并合并 {networkCountBefore} 张现存电网。\n" +
                    $"计入原有待建节点 {pending.Count} 个（白模 {pendingWhite}），预计还需覆盖 {totalBuildings - initialCovered} 台矿机。\n" +
@@ -188,6 +213,16 @@ internal sealed class PowerWork : IDisposable
 
     internal string ConfirmationEn()
     {
+        if (NebulaPlacement.Active)
+        {
+            var online = EstimateAvailable();
+            var onlineText = $"Cover {clusters.Count} deposit(s) and merge {networkCountBefore} existing grid(s) on this planet.\n" +
+                       $"Including {pending.Count} pending node(s) ({pendingWhite} white), {totalBuildings - initialCovered} miner(s) still need coverage.\n" +
+                       $"Estimated additions: {nodeName} × {sites.Count} (coverage {coverSites}, bridging {bridgeSites}).\n" +
+                       $"Multiplayer uses your own hand and inventory only: {Math.Min(online, sites.Count)} funded, {Math.Max(0, sites.Count - online)} deferred until you restock and run again.";
+            if (planMissing > 0) onlineText += $"\n{planMissing} miner(s) still have no legal coverage site; the shortfall will be reported after confirmation.";
+            return onlineText;
+        }
         var available = EstimateAvailable();
         var text = $"Cover {clusters.Count} deposit(s) and merge {networkCountBefore} existing grid(s) on this planet.\n" +
                    $"Including {pending.Count} pending nodes ({pendingWhite} white), {totalBuildings - initialCovered} miner(s) still need coverage.\n" +
@@ -199,6 +234,7 @@ internal sealed class PowerWork : IDisposable
 
     private int EstimateAvailable()
     {
+        if (NebulaPlacement.Active) return WorldOps.Stock(player, item.ID);
         if (CheatEnablerCompat.ArchitectMode) return sites.Count;
         var stock = WorldOps.Stock(player, item.ID);
         if (stock >= sites.Count) return sites.Count;
@@ -244,8 +280,17 @@ internal sealed class PowerWork : IDisposable
             committing = true;
             // Physics may have changed while the estimate dialog was on screen.
             survey.RefreshScene();
-            foreach (var _ in CommitRoutine()) yield return true;
+            var commit = NebulaPlacement.Active ? CommitRoutineMultiplayer() : CommitRoutine();
+            foreach (var _ in commit) yield return true;
             if (aborted) yield break;
+            if (serverHalted)
+            {
+                summaryZh = "联机回播未确认，补电已停止。已排节点保留，请检查现场并重新连接。";
+                summaryEn = "Server confirmation failed; grid work stopped. Existing orders kept; check the site and reconnect.";
+                completed = true;
+                AutoMinerPlugin.Note("grid work halted by server confirmation");
+                yield break;
+            }
         }
         Summarize();
         completed = true;
@@ -347,7 +392,7 @@ internal sealed class PowerWork : IDisposable
         if (factory.powerSystem?.nodePool == null || factory.powerSystem.netPool == null || factory.entityPool == null)
         { Abort("power system unavailable"); yield break; }
         var snapshot = ReadNodes();
-        var maximum = Math.Max(Math.Max(connect, cover), Mathf.Max(0.4f, footprint * 2.05f));
+        var maximum = Math.Max(Math.Max(connect, cover), PlannedClearance(footprint));
         foreach (var n in snapshot) maximum = Math.Max(maximum, Math.Max(n.Connect, n.Cover));
         nodes = new GridTopology(maximum);
         foreach (var n in snapshot)
@@ -492,11 +537,11 @@ internal sealed class PowerWork : IDisposable
             new Bounds(Vector3.zero, Vector3.one * (planet.realRadius * 4f + 100f)));
         var rotated = Maths.SphericalRotation(pos.normalized, 0f);
         var found = survey.EvaluatePower(new SurveyPose(pos, rotated), out _, true,
-            AutoMinerPlugin.FoundationEnabled && FoundationWork.FlattenAvailable);
+            AutoMinerPlugin.FoundationEnabled && FoundationWork.Available);
         if (found == null) return false;
         if (survey.LastNeedsGround)
         {
-            if (!AutoMinerPlugin.FoundationEnabled || !FoundationWork.FlattenAvailable) return false;
+            if (!AutoMinerPlugin.FoundationEnabled || !FoundationWork.Available) return false;
             if (!FoundationWork.Estimate(player, planet, found.Data.pos, brush, out var cells, out var sand)) return false;
             found.NeedsGround = true;
             found.GroundCells = cells;
@@ -704,6 +749,98 @@ internal sealed class PowerWork : IDisposable
 
     // ---------------------------------------------------------------- commit
     internal static int SupplyDeficit(int planned, int onHand, bool free) => free ? 0 : Math.Max(0, planned - onHand);
+    internal static int PowerAffordableCount(int planned, int onHand) => Math.Min(Math.Max(0, planned), Math.Max(0, onHand));
+
+    // Multiplayer: every batch goes through Nebula's native request/replay path.
+    // Only personal hand/inventory stock is used; no communal TopUp and no
+    // white ghosts. Foundation runs through the original reform-tool state.
+    private IEnumerable<bool> CommitRoutineMultiplayer()
+    {
+        var affordable = PowerAffordableCount(sites.Count, WorldOps.Stock(player, item.ID));
+        shortfall = sites.Count - affordable;
+        var batch = new List<VerifiedSite>();
+        for (var i = 0; i < affordable; ++i)
+        {
+            if (!WorldSame) { Abort("world changed while building"); yield break; }
+            if (!NebulaPlacement.MayStart()) { serverHalted = true; yield break; }
+            processed = i + 1;
+            var planned = sites[i];
+            var fresh = survey.EvaluatePower(new SurveyPose(planned.Data), out var failure, true,
+                AutoMinerPlugin.FoundationEnabled && FoundationWork.Available);
+            if (fresh == null)
+            {
+                ++failedCommit;
+                AutoMinerPlugin.Note($"grid node rejected at commit (multiplayer): index={i}, native={failure}, result={survey.LastRejection}");
+                yield return true;
+                continue;
+            }
+            if (survey.LastNeedsGround)
+            {
+                FoundationWork.ResetWarn();
+                var laid = FoundationWork.TryLay(player, planet, fresh.Data.pos, brush, out var why);
+                if (!laid)
+                {
+                    if (why is not ("sand" or "items"))
+                        laid = FoundationWork.TryLay(player, planet, fresh.Data.pos, Mathf.Min(10, brush + 2), out why);
+                    if (!laid)
+                    {
+                        ++failedCommit;
+                        AutoMinerPlugin.Note($"grid foundation not laid (multiplayer): index={i}, reason={why}");
+                        yield return true;
+                        continue;
+                    }
+                }
+                survey.RefreshScene();
+                fresh = survey.EvaluatePower(new SurveyPose(planned.Data), out failure, true, false);
+                if (fresh == null || survey.LastNeedsGround)
+                {
+                    ++failedCommit;
+                    AutoMinerPlugin.Note($"grid node still rejected after foundation (multiplayer): index={i}, native={failure}");
+                    yield return true;
+                    continue;
+                }
+                ++foundationsLaid;
+            }
+            batch.Add(fresh);
+            if (batch.Count >= NebulaPlacement.PowerBatchSize)
+            {
+                foreach (var _ in SubmitPowerBatch(batch)) yield return true;
+                if (serverHalted) yield break;
+                batch.Clear();
+            }
+            if (i + 1 < affordable) survey.RefreshScene();
+            yield return true;
+        }
+        if (batch.Count > 0 && !serverHalted)
+            foreach (var _ in SubmitPowerBatch(batch)) yield return true;
+        AutoMinerPlugin.Note($"grid commit (multiplayer): planned={sites.Count}, affordable={affordable}, committed={committed}, funded={fundedCount}, white=0, failed={failedCommit}, shortfall={shortfall}, foundations={foundationsLaid}");
+        yield break;
+    }
+
+    private IEnumerable<bool> SubmitPowerBatch(List<VerifiedSite> batch)
+    {
+        var expected = batch.Count;
+        if (expected == 0) yield break;
+        var request = NebulaPlacement.SubmitPower(player, factory, item, batch);
+        if (request == null)
+        {
+            serverHalted = true;
+            AutoMinerPlugin.Note($"grid power request refused before dispatch: count={expected}");
+            yield break;
+        }
+        pendingSubmission = request;
+        while (!request.Outcome.HasValue) yield return true;
+        pendingSubmission = null;
+        if (request.Outcome.Value != BatchResult.Placed)
+        {
+            serverHalted = true;
+            AutoMinerPlugin.Note($"grid power request not confirmed: count={expected}, outcome={request.Outcome.Value}");
+            yield break;
+        }
+        committed += expected;
+        fundedCount += expected;
+        AutoMinerPlugin.Note($"grid power batch confirmed: count={expected}, committed={committed}, stock={WorldOps.Stock(player, item.ID)}");
+    }
 
     private IEnumerable<bool> CommitRoutine()
     {
@@ -718,7 +855,7 @@ internal sealed class PowerWork : IDisposable
             processed = i + 1;
             var planned = sites[i];
             var fresh = survey.EvaluatePower(new SurveyPose(planned.Data), out var failure, true,
-                AutoMinerPlugin.FoundationEnabled && FoundationWork.FlattenAvailable);
+                AutoMinerPlugin.FoundationEnabled && FoundationWork.Available);
             if (fresh == null)
             {
                 ++failedCommit;
@@ -821,6 +958,11 @@ internal sealed class PowerWork : IDisposable
             nodes.Components, unlinked, pending.Count, pendingWhite);
         summaryZh = result.Chinese;
         summaryEn = result.English;
+        if (shortfall > 0)
+        {
+            summaryZh += $"\n本人库存不足：另有 {shortfall} 个节点未施工，补足后重新运行。";
+            summaryEn += $"\nNot enough personal stock: {shortfall} node(s) not started; restock and run again.";
+        }
         AutoMinerPlugin.Note(summaryEn);
     }
 

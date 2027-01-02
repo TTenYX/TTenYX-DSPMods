@@ -1,0 +1,428 @@
+[Message:   BepInEx] BepInEx 5.4.17.0 - DSPGAME (2027/1/2 11:13:28)
+[Info   :   BepInEx] Running under Unity v2022.3.62.1451004
+[Info   :   BepInEx] CLR runtime version: 4.0.30319.42000
+[Info   :   BepInEx] Supports SRE: True
+[Info   :   BepInEx] System platform: Bits64, Windows
+[Message:   BepInEx] Preloader started
+[Info   :   BepInEx] Loaded 1 patcher method from [BepInEx.Preloader 5.4.17.0]
+[Info   :   BepInEx] Loaded 1 patcher method from [CommonAPIPreloader 1.6.7.0]
+[Info   :   BepInEx] 2 patcher plugins loaded
+[Info   :   BepInEx] Patching [UnityEngine.CoreModule] with [BepInEx.Chainloader]
+[Info   :   BepInEx] Patching [Assembly-CSharp] with [CommonAPI.Preloader]
+[Info   :Common API Preloader] Preloader patching is successful!
+[Message:   BepInEx] Preloader finished
+[Message:   BepInEx] Chainloader ready
+[Message:   BepInEx] Chainloader started
+[Debug  :   BepInEx] Skipping loading X:\AutoMiner-Isolated\ce168de9d61b4748aca0daa1875d97dd\server\TEST\BepInEx\plugins\nebula-NebulaMultiplayerMod\discord_game_sdk.dll because it's not a valid .NET assembly. Full error: Format of the executable (.exe) or library (.dll) is invalid.
+[Info   :   BepInEx] 10 plugins to load
+[Warning:   BepInEx] Plugin [DSP Common API 1.6.7.0] targets a wrong version of BepInEx (5.4.20.0) and might not work until you update
+[Warning:   BepInEx] Plugin [Common API Nebula Compatibility 1.6.7.0] targets a wrong version of BepInEx (5.4.20.0) and might not work until you update
+[Warning:   BepInEx] Plugin [DSP Mod Save 1.2.2] targets a wrong version of BepInEx (5.4.20.0) and might not work until you update
+[Warning:   BepInEx] Plugin [LDBTool 3.0.3] targets a wrong version of BepInEx (5.4.20.0) and might not work until you update
+[Info   :   BepInEx] Loading [ErrorAnalyzer 1.3.3]
+[Info   :   BepInEx] Loading [IlLine 1.0.0]
+[Info   :   BepInEx] Loading [LDBTool 3.0.3]
+[Debug  :   LDBTool] Generating Proto type list:
+[Debug  :   LDBTool] Found Proto type: AbnormalityProto
+[Debug  :   LDBTool] Found Proto type: AchievementProto
+[Debug  :   LDBTool] Found Proto type: AdvisorTipProto
+[Debug  :   LDBTool] Found Proto type: AudioProto
+[Debug  :   LDBTool] Found Proto type: CosmicMessageProto
+[Debug  :   LDBTool] Found Proto type: DoodadProto
+[Debug  :   LDBTool] Found Proto type: EffectEmitterProto
+[Debug  :   LDBTool] Found Proto type: EnemyProto
+[Debug  :   LDBTool] Found Proto type: FleetProto
+[Debug  :   LDBTool] Found Proto type: GoalProto
+[Debug  :   LDBTool] Found Proto type: ItemProto
+[Debug  :   LDBTool] Found Proto type: JournalPatternProto
+[Debug  :   LDBTool] Found Proto type: MIDIProto
+[Debug  :   LDBTool] Found Proto type: MilestoneProto
+[Debug  :   LDBTool] Found Proto type: ModelProto
+[Debug  :   LDBTool] Found Proto type: PlayerProto
+[Debug  :   LDBTool] Found Proto type: PromptProto
+[Debug  :   LDBTool] Found Proto type: RecipeProto
+[Debug  :   LDBTool] Found Proto type: SignalProto
+[Debug  :   LDBTool] Found Proto type: TechProto
+[Debug  :   LDBTool] Found Proto type: ThemeProto
+[Debug  :   LDBTool] Found Proto type: TutorialProto
+[Debug  :   LDBTool] Found Proto type: VegeProto
+[Debug  :   LDBTool] Found Proto type: VehiclePartProto
+[Debug  :   LDBTool] Found Proto type: VeinProto
+[Info   :   LDBTool] LDBTool is loaded successfully!
+[Info   :   BepInEx] Loading [DSP Mod Save 1.2.2]
+[Info   :   BepInEx] Loading [DSP Common API 1.6.7.0]
+[Debug  :DSP Common API] Cecil ReadAssembly couldn't read X:\AutoMiner-Isolated\ce168de9d61b4748aca0daa1875d97dd\server\TEST\BepInEx\plugins\nebula-NebulaMultiplayerMod\discord_game_sdk.dll
+[Info   :DSP Common API] Common API is initialized!
+[Info   :   BepInEx] Loading [NebulaMultiplayerMod 0.9.27.52]
+[Info   :NebulaMultiplayerMod] >> Initializing dedicated server
+[Info   :NebulaMultiplayerMod] >> Creating new game (1234567, 64, 1.0)
+[Info   :NebulaMultiplayerMod] Patching Dyson Sphere Program...
+[Info   :NebulaMultiplayerMod] Applying patches from NebulaMultiplayerMod 0.9.27.52+22c74d7 made for game version 0.10.35.29659
+[Info   :NebulaMultiplayerMod] Patching for headless mode...
+[Info   :NebulaMultiplayerMod] Patching completed successfully. Time cost: 2.8497657
+[Info   :NebulaMultiplayerMod] Applying Nebula Behaviors..
+[Info   :NebulaMultiplayerMod] Behaviors applied.
+[Info   :NebulaMultiplayerMod] Discord RPC support not enabled.
+[Info   :   BepInEx] Loading [NebulaMultiplayerModApi 2.1.0.7]
+[Info   :NebulaMultiplayerModApi] Nebula API is ready!
+[Info   :   BepInEx] Loading [BulletTime 1.6.0]
+[Info   :   BepInEx] Loading [Common API Nebula Compatibility 1.6.7.0]
+[Info   :   BepInEx] Loading [NebulaCompatibilityAssist 0.5.1]
+[Message:   BepInEx] Chainloader startup complete
+[Info   :DSP Mod Save] DSP Mod Save is initialized!
+[Debug  :BulletTime] Nebula Compatibility OK
+[Info   :Common API Nebula Compatibility] Common API Nebula Compatibility ready!
+[Info   :   Console] SetConsoleCtrlHandler: Success
+[Info   :NebulaMultiplayerMod] Loading game version 0.10.35.29659
+[Info   :NebulaMultiplayerMod] VFPreload.InvokeOnLoadHalf
+[Info   :DSP Mod Save] _autosave_tmp: Game mod save not exist
+[Debug  :NebulaMultiplayerMod] Successfully loaded TMP Settings
+[Debug  :BulletTime] MenuDemo - Fast forward
+[Info   :   LDBTool] Pre Loading...
+[Info   :   LDBTool] Post Loading...
+[Info   :   LDBTool] Calling ItemProto init functions...
+[Info   :   LDBTool] Done.
+[Warning:DSP Common API] This version of CommonAPI was built for build id "0.10.33.26941", you are running "0.10.35.29659".
+[Warning:DSP Common API] Should any problems arise, please check for a new version before reporting issues.
+[Info   :NebulaMultiplayerMod] Starting dedicated server, create new game from parameters:
+[Info   :NebulaMultiplayerMod] seed=1234567 starCount=64 resourceMultiplier=1.0
+[Info   :NebulaMultiplayerMod] Listening server on port 18469
+[Info   :NebulaMultiplayerMod] No server file
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: Double3
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: Float3
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: Float4
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: BeltUpdate
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: DysonLaunchData
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: GameState
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: MechaData
+[Debug  :NebulaMultiplayerMod] Registering Nested Type: PlayerData
+[Debug  :NebulaMultiplayerMod] Registering WarningBroadcastDataProcessor to process packet of type: WarningBroadcastDataPacket
+[Debug  :NebulaMultiplayerMod] Registering WarningDataProcessor to process packet of type: WarningDataPacket
+[Debug  :NebulaMultiplayerMod] Registering WarningDataRequestProcessor to process packet of type: WarningDataRequest
+[Debug  :NebulaMultiplayerMod] Registering WarningSignalProcessor to process packet of type: WarningSignalPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonLaunchDataProcessor to process packet of type: DysonLaunchDataPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSailDataProcessor to process packet of type: DysonSailDataPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereDataProcessor to process packet of type: DysonSphereData
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereRequestProcessor to process packet of type: DysonSphereLoadRequest
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereStatusProcessor to process packet of type: DysonSphereStatusPacket
+[Debug  :NebulaMultiplayerMod] Registering MarkerSettingUpdateProcessor to process packet of type: MarkerSettingUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering NameInputProcessor to process packet of type: NameInputPacket
+[Debug  :NebulaMultiplayerMod] Registering PlanetMemoUpdateProcessor to process packet of type: PlanetMemoUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering DysonBlueprintProcessor to process packet of type: DysonBlueprintPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereAddFrameProcessor to process packet of type: DysonSphereAddFramePacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereAddLayerProcessor to process packet of type: DysonSphereAddLayerPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereAddNodeProcessor to process packet of type: DysonSphereAddNodePacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereAddShellProcessor to process packet of type: DysonSphereAddShellPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereColorChangeProcessor to process packet of type: DysonSphereColorChangePacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereEditLayerProcessor to process packet of type: DysonSphereEditLayerPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSpherePaintCellsProcessor to process packet of type: DysonSpherePaintCellsPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereRemoveFrameProcessor to process packet of type: DysonSphereRemoveFramePacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereRemoveLayerProcessor to process packet of type: DysonSphereRemoveLayerPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereRemoveNodeProcessor to process packet of type: DysonSphereRemoveNodePacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSphereRemoveShellProcessor to process packet of type: DysonSphereRemoveShellPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSwarmAddOrbitProcessor to process packet of type: DysonSwarmAddOrbitPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSwarmEditOrbitProcessor to process packet of type: DysonSwarmEditOrbitPacket
+[Debug  :NebulaMultiplayerMod] Registering DysonSwarmRemoveOrbitProcessor to process packet of type: DysonSwarmRemoveOrbitPacket
+[Debug  :NebulaMultiplayerMod] Registering TrashSystemClearAllTrashProcessor to process packet of type: TrashSystemClearAllTrashPacket
+[Debug  :NebulaMultiplayerMod] Registering TrashSystemLootFilterProcessor to process packet of type: TrashSystemLootFilterPacket
+[Debug  :NebulaMultiplayerMod] Registering TrashSystemNewPlanetTrashProcessor to process packet of type: TrashSystemNewPlanetTrashPacket
+[Debug  :NebulaMultiplayerMod] Registering TrashSystemNewPlayerTrashProcessor to process packet of type: TrashSystemNewPlayerTrashPacket
+[Debug  :NebulaMultiplayerMod] Registering TrashSystemTrashRemovedProcessor to process packet of type: TrashSystemTrashRemovedPacket
+[Debug  :NebulaMultiplayerMod] Registering MilestoneUnlockProcessor to process packet of type: MilestoneUnlockPacket
+[Debug  :NebulaMultiplayerMod] Registering StatisticsDataProcessor to process packet of type: StatisticsDataPacket
+[Debug  :NebulaMultiplayerMod] Registering StatisticsExtraDataProcessor to process packet of type: StatisticsExtraDataPacket
+[Debug  :NebulaMultiplayerMod] Registering StatisticsReferenceSpeedTipProcessor to process packet of type: StatisticsReferenceSpeedTipPacket
+[Debug  :NebulaMultiplayerMod] Registering StatisticsRequestEventProcessor to process packet of type: StatisticsRequestEvent
+[Debug  :NebulaMultiplayerMod] Registering StatisticsUpdateProcessor to process packet of type: StatisticUpdateDataPacket
+[Debug  :NebulaMultiplayerMod] Registering GlobalGameDataRequestProcessor to process packet of type: GlobalGameDataRequest
+[Debug  :NebulaMultiplayerMod] Registering GlobalGameDataResponseProcessor to process packet of type: GlobalGameDataResponse
+[Debug  :NebulaMultiplayerMod] Registering HandshakeResponseProcessor to process packet of type: HandshakeResponse
+[Debug  :NebulaMultiplayerMod] Registering LobbyRequestProcessor to process packet of type: LobbyRequest
+[Debug  :NebulaMultiplayerMod] Registering LobbyResponseProcessor to process packet of type: LobbyResponse
+[Debug  :NebulaMultiplayerMod] Registering LobbyUpdateCombatValuesProcessor to process packet of type: LobbyUpdateCombatValues
+[Debug  :NebulaMultiplayerMod] Registering LobbyUpdateValuesProcessor to process packet of type: LobbyUpdateValues
+[Debug  :NebulaMultiplayerMod] Registering PlayerDisconnectedProcessor to process packet of type: PlayerDisconnected
+[Debug  :NebulaMultiplayerMod] Registering PlayerJoiningProcessor to process packet of type: PlayerJoining
+[Debug  :NebulaMultiplayerMod] Registering StartGameMessageProcessor to process packet of type: StartGameMessage
+[Debug  :NebulaMultiplayerMod] Registering SyncCompleteProcessor to process packet of type: SyncComplete
+[Debug  :NebulaMultiplayerMod] Registering PlanetBroadcastProcessor to process packet of type: PlanetBroadcastPacket
+[Debug  :NebulaMultiplayerMod] Registering StarBroadcastProcessor to process packet of type: StarBroadcastPacket
+[Debug  :NebulaMultiplayerMod] Registering PlayerEjectMechaDroneProcessor to process packet of type: PlayerEjectMechaDronePacket
+[Debug  :NebulaMultiplayerMod] Registering PlayerGiveItemProcessor to process packet of type: PlayerGiveItemPacket
+[Debug  :NebulaMultiplayerMod] Registering PlayerMechaArmorProcessor to process packet of type: PlayerMechaArmor
+[Debug  :NebulaMultiplayerMod] Registering PlayerMechaDataProcessor to process packet of type: PlayerMechaData
+[Debug  :NebulaMultiplayerMod] Registering PlayerMechaDIYArmorProcessor to process packet of type: PlayerMechaDIYArmor
+[Debug  :NebulaMultiplayerMod] Registering PlayerMechaStatProcessor to process packet of type: PlayerMechaStat
+[Debug  :NebulaMultiplayerMod] Registering PlayerMovementProcessor to process packet of type: PlayerMovement
+[Debug  :NebulaMultiplayerMod] Registering PlayerSandCountProcessor to process packet of type: PlayerSandCount
+[Debug  :NebulaMultiplayerMod] Registering PlayerUpdateLocalStarIdProcessor to process packet of type: PlayerUpdateLocalStarId
+[Debug  :NebulaMultiplayerMod] Registering FactoryDataProcessor to process packet of type: FactoryData
+[Debug  :NebulaMultiplayerMod] Registering FactoryLoadRequestProcessor to process packet of type: FactoryLoadRequest
+[Debug  :NebulaMultiplayerMod] Registering PlanetDataRequestProcessor to process packet of type: PlanetDataRequest
+[Debug  :NebulaMultiplayerMod] Registering PlanetDataResponseProcessor to process packet of type: PlanetDataResponse
+[Debug  :NebulaMultiplayerMod] Registering PlanetDetailRequestProcessor to process packet of type: PlanetDetailRequest
+[Debug  :NebulaMultiplayerMod] Registering PlanetDetailResponseProcessor to process packet of type: PlanetDetailResponse
+[Debug  :NebulaMultiplayerMod] Registering VegeAddProcessor to process packet of type: VegeAddPacket
+[Debug  :NebulaMultiplayerMod] Registering VegeMinedProcessor to process packet of type: VegeMinedPacket
+[Debug  :NebulaMultiplayerMod] Registering DispenserAddTakeProcessor to process packet of type: DispenserAddTakePacket
+[Debug  :NebulaMultiplayerMod] Registering DispenserCourierProcessor to process packet of type: DispenserCourierPacket
+[Debug  :NebulaMultiplayerMod] Registering DispenserSettingProcessor to process packet of type: DispenserSettingPacket
+[Debug  :NebulaMultiplayerMod] Registering DispenserStoreProcessor to process packet of type: DispenserStorePacket
+[Debug  :NebulaMultiplayerMod] Registering ILSAddStationComponentProcessor to process packet of type: ILSAddStationComponent
+[Debug  :NebulaMultiplayerMod] Registering ILSArriveStarPlanetRequestProcessor to process packet of type: ILSArriveStarPlanetRequest
+[Debug  :NebulaMultiplayerMod] Registering ILSArriveStarPlanetResponseProcessor to process packet of type: ILSArriveStarPlanetResponse
+[Debug  :NebulaMultiplayerMod] Registering ILSgStationPoolSyncProcessor to process packet of type: ILSgStationPoolSync
+[Debug  :NebulaMultiplayerMod] Registering ILSgStationPoolSyncRequestProcessor to process packet of type: ILSRequestgStationPoolSync
+[Debug  :NebulaMultiplayerMod] Registering ILSIdleShipBackToWorkProcessor to process packet of type: ILSIdleShipBackToWork
+[Debug  :NebulaMultiplayerMod] Registering ILSRematchRemotePairsProcessor to process packet of type: ILSRematchRemotePairs
+[Debug  :NebulaMultiplayerMod] Registering ILSRemoveStationComponentProcessor to process packet of type: ILSRemoveStationComponent
+[Debug  :NebulaMultiplayerMod] Registering ILSRequestShipDockProcessor to process packet of type: ILSRequestShipDock
+[Debug  :NebulaMultiplayerMod] Registering ILSResponseShipDockProcessor to process packet of type: ILSShipDock
+[Debug  :NebulaMultiplayerMod] Registering ILSShipAddTakeProcessor to process packet of type: ILSShipAddTake
+[Debug  :NebulaMultiplayerMod] Registering ILSUpdateRouteProcessor to process packet of type: ILSUpdateRoute
+[Debug  :NebulaMultiplayerMod] Registering ILSUpdateSlotDataProcessor to process packet of type: ILSUpdateSlotData
+[Debug  :NebulaMultiplayerMod] Registering ILSUpdateStorageProcessor to process packet of type: ILSUpdateStorage
+[Debug  :NebulaMultiplayerMod] Registering ILSWorkShipBackToIdleProcessor to process packet of type: ILSWorkShipBackToIdle
+[Debug  :NebulaMultiplayerMod] Registering RemoteOrderUpdateProcessor to process packet of type: RemoteOrderUpdate
+[Debug  :NebulaMultiplayerMod] Registering StationUIInitialSyncProcessor to process packet of type: StationUIInitialSync
+[Debug  :NebulaMultiplayerMod] Registering StationUIInitialSyncRequestProcessor to process packet of type: StationUIInitialSyncRequest
+[Debug  :NebulaMultiplayerMod] Registering StationUIProcessor to process packet of type: StationUI
+[Debug  :NebulaMultiplayerMod] Registering StorageUIProcessor to process packet of type: StorageUI
+[Debug  :NebulaMultiplayerMod] Registering LCPAdvancedMinerEntryUpdateProcessor to process packet of type: LCPAdvancedMinerEntryUpdate
+[Debug  :NebulaMultiplayerMod] Registering LCPDispenserEntryUpdateProcessor to process packet of type: LCPDispenserEntryUpdate
+[Debug  :NebulaMultiplayerMod] Registering LCPFilterResultsRequestProcessor to process packet of type: LCPFilterResultsRequest
+[Debug  :NebulaMultiplayerMod] Registering LCPFilterResultsResponseProcessor to process packet of type: LCPFilterResultsResponse
+[Debug  :NebulaMultiplayerMod] Registering LCPObjectEntryEntityInfoProcessor to process packet of type: LCPObjectEntryEntityInfo
+[Debug  :NebulaMultiplayerMod] Registering LCPObjectEntryRequestProcessor to process packet of type: LCPObjectEntryRequest
+[Debug  :NebulaMultiplayerMod] Registering LCPStationEntryUpdateProcessor to process packet of type: LCPStationEntryUpdate
+[Debug  :NebulaMultiplayerMod] Registering LCPStationNameSearchProcessor to process packet of type: LCPStationNameSearchPacket
+[Debug  :NebulaMultiplayerMod] Registering LCPStationRouteResultsProcessor to process packet of type: LCPStationRouteResultsPacket
+[Debug  :NebulaMultiplayerMod] Registering FragmentInfoProcessor to process packet of type: FragmentInfo
+[Debug  :NebulaMultiplayerMod] Registering GameStateRequestProcessor to process packet of type: GameStateRequest
+[Debug  :NebulaMultiplayerMod] Registering GameStateSaveInfoProcessor to process packet of type: GameStateSaveInfoPacket
+[Debug  :NebulaMultiplayerMod] Registering GameStateUpdateProcessor to process packet of type: GameStateUpdate
+[Debug  :NebulaMultiplayerMod] Registering DoodadPinProcessor to process packet of type: DoodadPinPacket
+[Debug  :NebulaMultiplayerMod] Registering DoodadStateProcessor to process packet of type: DoodadStatePacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryEnqueueTechProcessor to process packet of type: GameHistoryEnqueueTechPacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryFeatureKeyProcessor to process packet of type: GameHistoryFeatureKeyPacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryNotificationProcessor to process packet of type: GameHistoryNotificationPacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryRemoveTechProcessor to process packet of type: GameHistoryRemoveTechPacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryResearchContributionProcessor to process packet of type: GameHistoryResearchContributionPacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryResearchUpdateProcessor to process packet of type: GameHistoryResearchUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryTechQueueSyncProcessor to process packet of type: GameHistoryTechQueueSyncPacket
+[Debug  :NebulaMultiplayerMod] Registering GameHistoryUnlockTechProcessor to process packet of type: GameHistoryUnlockTechPacket
+[Debug  :NebulaMultiplayerMod] Registering BuildEntityRequestProcessor to process packet of type: BuildEntityRequest
+[Debug  :NebulaMultiplayerMod] Registering CreatePrebuildsRequestProcessor to process packet of type: CreatePrebuildsRequest
+[Debug  :NebulaMultiplayerMod] Registering DestructEntityRequestProcessor to process packet of type: DestructEntityRequest
+[Debug  :NebulaMultiplayerMod] Registering EntityBoostSwitchProcessor to process packet of type: EntityBoostSwitchPacket
+[Debug  :NebulaMultiplayerMod] Registering EntityWarningSwitchProcessor to process packet of type: EntityWarningSwitchPacket
+[Debug  :NebulaMultiplayerMod] Registering ExtraInfoUpdateProcessor to process packet of type: ExtraInfoUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering KillEntityRequestProcessor to process packet of type: KillEntityRequest
+[Debug  :NebulaMultiplayerMod] Registering PasteBuildingSettingUpdateProcessor to process packet of type: PasteBuildingSettingUpdate
+[Debug  :NebulaMultiplayerMod] Registering PrebuildItemRequiredUpdateProcessor to process packet of type: PrebuildItemRequiredUpdate
+[Debug  :NebulaMultiplayerMod] Registering PrebuildReconstructProcessor to process packet of type: PrebuildReconstructPacket
+[Debug  :NebulaMultiplayerMod] Registering UpgradeEntityRequestProcessor to process packet of type: UpgradeEntityRequest
+[Debug  :NebulaMultiplayerMod] Registering TurretBurstUpdateProcessor to process packet of type: TurretBurstUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering TurretGroupUpdateProcessor to process packet of type: TurretGroupUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering TurretPhaseUpdateProcessor to process packet of type: TurretPhaseUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering TurretPriorityUpdateProcessor to process packet of type: TurretPriorityUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering TurretStorageUpdateProcessor to process packet of type: TurretStorageUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering TurretSuperNovaProcessor to process packet of type: TurretSuperNovaPacket
+[Debug  :NebulaMultiplayerMod] Registering SprayerStorageUpdateProcessor to process packet of type: SprayerStorageUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering TankInputOutputSwitchProcessor to process packet of type: TankInputOutputSwitchPacket
+[Debug  :NebulaMultiplayerMod] Registering TankStorageUpdateProcessor to process packet of type: TankStorageUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering StorageSyncRealtimeChangeProcessor to process packet of type: StorageSyncRealtimeChangePacket
+[Debug  :NebulaMultiplayerMod] Registering StorageSyncRequestProcessor to process packet of type: StorageSyncRequestPacket
+[Debug  :NebulaMultiplayerMod] Registering StorageSyncResponseProcessor to process packet of type: StorageSyncResponsePacket
+[Debug  :NebulaMultiplayerMod] Registering StorageSyncSetBansProcessor to process packet of type: StorageSyncSetBansPacket
+[Debug  :NebulaMultiplayerMod] Registering StorageSyncSetFilterProcessor to process packet of type: StorageSyncSetFilterPacket
+[Debug  :NebulaMultiplayerMod] Registering StorageSyncSortProcessor to process packet of type: StorageSyncSortPacket
+[Debug  :NebulaMultiplayerMod] Registering SplitterFilterChangeProcessor to process packet of type: SplitterFilterChangePacket
+[Debug  :NebulaMultiplayerMod] Registering SplitterPriorityChangeProcessor to process packet of type: SplitterPriorityChangePacket
+[Debug  :NebulaMultiplayerMod] Registering SiloStorageUpdateProcessor to process packet of type: SiloStorageUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering RayReceiverChangeLensProcessor to process packet of type: RayReceiverChangeLensPacket
+[Debug  :NebulaMultiplayerMod] Registering RayReceiverChangeModeProcessor to process packet of type: RayReceiverChangeModePacket
+[Debug  :NebulaMultiplayerMod] Registering PowerTowerChargerUpdateProcessor to process packet of type: PowerTowerChargerUpdate
+[Debug  :NebulaMultiplayerMod] Registering PowerGeneratorFuelUpdateProcessor to process packet of type: PowerGeneratorFuelUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering PowerGeneratorProductUpdateProcessor to process packet of type: PowerGeneratorProductUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering PowerExchangerChangeModeProcessor to process packet of type: PowerExchangerChangeModePacket
+[Debug  :NebulaMultiplayerMod] Registering PowerExchangerStorageUpdateProcessor to process packet of type: PowerExchangerStorageUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering MonitorSettingUpdateProcessor to process packet of type: MonitorSettingUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering SpeakerSettingUpdateProcessor to process packet of type: SpeakerSettingUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering MinerStoragePickupProcessor to process packet of type: MinerStoragePickupPacket
+[Debug  :NebulaMultiplayerMod] Registering LaboratoryUpdateCubesProcessor to process packet of type: LaboratoryUpdateCubesPacket
+[Debug  :NebulaMultiplayerMod] Registering LaboratoryUpdateEventProcessor to process packet of type: LaboratoryUpdateEventPacket
+[Debug  :NebulaMultiplayerMod] Registering LaboratoryUpdateStorageProcessor to process packet of type: LaboratoryUpdateStoragePacket
+[Debug  :NebulaMultiplayerMod] Registering InserterFilterUpdateProcessor to process packet of type: InserterFilterUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering InserterItemUpdateProcessor to process packet of type: InserterItemUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering InserterOffsetCorrectionProcessor to process packet of type: InserterOffsetCorrectionPacket
+[Debug  :NebulaMultiplayerMod] Registering NewSetInserterInsertTargetProcessor to process packet of type: NewSetInserterInsertTargetPacket
+[Debug  :NebulaMultiplayerMod] Registering NewSetInserterPickTargetProcessor to process packet of type: NewSetInserterPickTargetPacket
+[Debug  :NebulaMultiplayerMod] Registering FractionatorStorageUpdateProcessor to process packet of type: FractionatorStorageUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering FoundationBlueprintPasteProcessor to process packet of type: FoundationBlueprintPastePacket
+[Debug  :NebulaMultiplayerMod] Registering FoundationBuildUpdateProcessor to process packet of type: FoundationBuildUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering PlanetReformProcessor to process packet of type: PlanetReformPacket
+[Debug  :NebulaMultiplayerMod] Registering VeinPosUpdateProcessor to process packet of type: VeinPosUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering EjectorAutoOrbitUpdateProcessor to process packet of type: EjectorAutoOrbitUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering EjectorOrbitUpdateProcessor to process packet of type: EjectorOrbitUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering EjectorStorageUpdateProcessor to process packet of type: EjectorStorageUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering BeltReverseProcessor to process packet of type: BeltReverseRequestPacket
+[Debug  :NebulaMultiplayerMod] Registering BeltSignalIconProcessor to process packet of type: BeltSignalIconPacket
+[Debug  :NebulaMultiplayerMod] Registering BeltSignalNumberProcessor to process packet of type: BeltSignalNumberPacket
+[Debug  :NebulaMultiplayerMod] Registering BeltUpdatePickupItemsProcessor to process packet of type: BeltUpdatePickupItemsPacket
+[Debug  :NebulaMultiplayerMod] Registering BeltUpdatePutItemOnProcessor to process packet of type: BeltUpdatePutItemOnPacket
+[Debug  :NebulaMultiplayerMod] Registering ConnectToMonitorProcessor to process packet of type: ConnectToMonitorPacket
+[Debug  :NebulaMultiplayerMod] Registering ConnectToSpraycoaterProcessor to process packet of type: ConnectToSpraycoaterPacket
+[Debug  :NebulaMultiplayerMod] Registering BattleBaseSettingUpdateProcessor to process packet of type: BattleBaseSettingUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering AssemblerRecipeEventProcessor to process packet of type: AssemblerRecipeEventPacket
+[Debug  :NebulaMultiplayerMod] Registering AssemblerUpdateProducesProcessor to process packet of type: AssemblerUpdateProducesPacket
+[Debug  :NebulaMultiplayerMod] Registering AssemblerUpdateStorageProcessor to process packet of type: AssemblerUpdateStoragePacket
+[Debug  :NebulaMultiplayerMod] Registering CombatAggressivenessProcessor to process packet of type: CombatAggressivenessUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering CombatStatDamageProcessor to process packet of type: CombatStatDamagePacket
+[Debug  :NebulaMultiplayerMod] Registering CombatStatFullHpProcessor to process packet of type: CombatStatFullHpPacket
+[Debug  :NebulaMultiplayerMod] Registering CombatTruceUpdateProcessor to process packet of type: CombatTruceUpdatePacket
+[Debug  :NebulaMultiplayerMod] Registering DFSActivateUnitProcessor to process packet of type: DFSActivateUnitPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSAddEnemyDeferredProcessor to process packet of type: DFSAddEnemyDeferredPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSAddIdleRelayProcessor to process packet of type: DFSAddIdleRelayPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSAddIdleTinderProcessor to process packet of type: DFSAddIdleTinderPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSDeactivateUnitProcessor to process packet of type: DFSDeactivateUnitPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSFormationAddUnitProcessor to process packet of type: DFSFormationAddUnitPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSKillEnemyProcessor to process packet of type: DFSKillEnemyPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSLaunchLancerAssaultProcessor to process packet of type: DFSLaunchLancerAssaultPacket
+[Debug  :NebulaMultiplayerMod] Registering DFSRemoveEnemyDeferredProcessor to process packet of type: DFSRemoveEnemyDeferredPacket
+[Debug  :NebulaMultiplayerMod] Registering MechaAliveEventProcessor to process packet of type: MechaAliveEventPacket
+[Debug  :NebulaMultiplayerMod] Registering MechaBombProcessor to process packet of type: MechaBombPacket
+[Debug  :NebulaMultiplayerMod] Registering MechaShieldBurstProcessor to process packet of type: MechaShieldBurstPacket
+[Debug  :NebulaMultiplayerMod] Registering MechaShootProcessor to process packet of type: MechaShootPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGActivateBaseProcessor to process packet of type: DFGActivateBasePacket
+[Debug  :NebulaMultiplayerMod] Registering DFGActivateUnitProcessor to process packet of type: DFGActivateUnitPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGDeactivateUnitProcessor to process packet of type: DFGDeactivateUnitPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGDeferredCreateEnemyProcessor to process packet of type: DFGDeferredCreateEnemyPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGDeferredRemoveEnemyProcessor to process packet of type: DFGDeferredRemoveEnemyPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGFormationAddUnitProcessor to process packet of type: DFGFormationAddUnitPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGKillEnemyProcessor to process packet of type: DFGKillEnemyPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGLaunchAssaultProcessor to process packet of type: DFGLaunchAssaultPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGRemoveBasePitProcessor to process packet of type: DFGRemoveBasePitPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGRemoveBaseProcessor to process packet of type: DFGRemoveBasePacket
+[Debug  :NebulaMultiplayerMod] Registering DFGRetargetProcessor to process packet of type: DFGRetargetPacket
+[Debug  :NebulaMultiplayerMod] Registering DFGUpdateBaseStatusProcessor to process packet of type: DFGUpdateBaseStatusPacket
+[Debug  :NebulaMultiplayerMod] Registering DFTinderDispatchProcessor to process packet of type: DFTinderDispatchPacket
+[Debug  :NebulaMultiplayerMod] Registering DFRelayArriveBaseProcessor to process packet of type: DFRelayArriveBasePacket
+[Debug  :NebulaMultiplayerMod] Registering DFRelayArriveDockProcessor to process packet of type: DFRelayArriveDockPacket
+[Debug  :NebulaMultiplayerMod] Registering DFRelayDirectionStateChangeProcessor to process packet of type: DFRelayDirectionStateChangePacket
+[Debug  :NebulaMultiplayerMod] Registering DFRelayLeaveBaseProcessor to process packet of type: DFRelayLeaveBasePacket
+[Debug  :NebulaMultiplayerMod] Registering DFRelayLeaveDockProcessor to process packet of type: DFRelayLeaveDockPacket
+[Debug  :NebulaMultiplayerMod] Registering DFRelayRealizePlanetBaseProcessor to process packet of type: DFRelayRealizePlanetBasePacket
+[Debug  :NebulaMultiplayerMod] Registering DFHiveClosePreviewProcessor to process packet of type: DFHiveClosePreviewPacket
+[Debug  :NebulaMultiplayerMod] Registering DFHiveCreateNewHiveProcessor to process packet of type: DFHiveCreateNewHivePacket
+[Debug  :NebulaMultiplayerMod] Registering DFHiveOpenPreviewProcessor to process packet of type: DFHiveOpenPreviewPacket
+[Debug  :NebulaMultiplayerMod] Registering DFHiveRealizeProcessor to process packet of type: DFHiveRealizePacket
+[Debug  :NebulaMultiplayerMod] Registering DFHiveUnderAttackProcessor to process packet of type: DFHiveUnderAttackRequest
+[Debug  :NebulaMultiplayerMod] Registering DFHiveUpdateStatusProcessor to process packet of type: DFHiveUpdateStatusPacket
+[Debug  :NebulaMultiplayerMod] Registering ChatCommandWhisperProcessor to process packet of type: ChatCommandWhisperPacket
+[Debug  :NebulaMultiplayerMod] Registering ChatCommandWhoProcessor to process packet of type: ChatCommandWhoPacket
+[Debug  :NebulaMultiplayerMod] Registering NewChatMessageProcessor to process packet of type: NewChatMessagePacket
+[Debug  :NebulaMultiplayerMod] Registering PlayerDataCommmandProcessor to process packet of type: PlayerDataCommandPacket
+[Debug  :NebulaMultiplayerMod] Registering RemoteServerCommandProcessor to process packet of type: RemoteServerCommandPacket
+[Info   :NebulaMultiplayerMod] Registering NC_AllModListProcessor to process packet of type: NC_AllModList
+[Info   :NebulaMultiplayerMod] Registering NC_BattleUpdateProcessor to process packet of type: NC_BattleUpdate
+[Info   :NebulaMultiplayerMod] Registering NC_LocatorFilterProcessor to process packet of type: NC_LocatorFilter
+[Info   :NebulaMultiplayerMod] Registering NC_LocatorResultProcessor to process packet of type: NC_LocatorResult
+[Info   :NebulaMultiplayerMod] Registering NC_ModSaveDataProcessor to process packet of type: NC_ModSaveData
+[Info   :NebulaMultiplayerMod] Registering NC_ModSaveRequestProcessor to process packet of type: NC_ModSaveRequest
+[Info   :NebulaMultiplayerMod] Registering NC_PlanetInfoDataProcessor to process packet of type: NC_PlanetInfoData
+[Info   :NebulaMultiplayerMod] Registering NC_PlanetInfoRequestProcessor to process packet of type: NC_PlanetInfoRequest
+[Info   :NebulaMultiplayerMod] Registering NC_StationConfigProcessor to process packet of type: NC_StationConfig
+[Info   :NebulaMultiplayerMod] Registering NC_StationItemCountProcessor to process packet of type: NC_StationShipCount
+[Info   :NebulaMultiplayerMod] Registering NC_StationStorageReponseProcessor to process packet of type: NC_StationStorageData
+[Info   :NebulaMultiplayerMod] Registering NC_StationStorageRequestProcessor to process packet of type: NC_StationStorageRequest
+[Info   :NebulaMultiplayerMod] Registering NC_UXA_PacketProcessor to process packet of type: NC_UXA_Packet
+[Info   :NebulaMultiplayerMod] Registering PauseNotificationProcessor to process packet of type: PauseNotificationPacket
+[Info   :NebulaMultiplayerMod] Registering PlayerActionPacketProcessor to process packet of type: PlayerSpeedActionPacket
+[Info   :NebulaMultiplayerMod] Registering ProgressUpdateProcessor to process packet of type: ProgressUpdatePacket
+[Info   :NebulaMultiplayerMod] Registering PlanetExtensionDataProcessor to process packet of type: PlanetExtensionData
+[Info   :NebulaMultiplayerMod] Registering PlanetSystemLoadRequestProcessor to process packet of type: PlanetSystemLoadRequest
+[Info   :NebulaMultiplayerMod] Registering StarExtensionDataProcessor to process packet of type: StarExtensionData
+[Info   :NebulaMultiplayerMod] Registering StarExtensionLoadRequestProcessor to process packet of type: StarExtensionLoadRequest
+[Info   :   Console] 2027/1/2 11:14:41|Warn |Logger.set_Level|The current logging level has been changed to Debug.
+[Warning:NebulaMultiplayerMod] 2027/1/2 11:14:41|Warn |Logger.set_Output|The current output action has been changed.
+[Info   :NebulaCompatibilityAssist] Nebula extra features - OK
+[Debug  :NebulaCompatibilityAssist] Version: 0.5.1
+[Info   :NebulaMultiplayerMod] NotifyTechUnlock techId=1 level=0
+[Info   :NebulaMultiplayerMod] Sending Tech Unlocked notification
+[Info   :DSP Mod Save] Enter New Game
+[Warning:NebulaMultiplayerMod] UIAutoSave active: True
+[Warning:NebulaMultiplayerMod] System.Net.Http.HttpRequestException: An error occurred while sending the request ---> System.Net.WebException: Error: SecureChannelFailure (Unable to read data from the transport connection: 远程主机强迫关闭了一个现有的连接。
+                                                                                                                                                                                                                                             .) ---> System.IO.IOException: Unable to read data from the transport connection: 远程主机强迫关闭了一个现有的连接。
+                                                                                                                                                                                                                                             . ---> System.Net.Sockets.SocketException: 远程主机强迫关闭了一个现有的连接。
+                                                                                                                                                                                                                                             
+   --- End of inner exception stack trace ---
+  at System.Net.Sockets.Socket+AwaitableSocketAsyncEventArgs.ThrowException (System.Net.Sockets.SocketError error) [0x00007] in <6db90f4241f34718aade286911577a8a>:IL_0007 
+  at System.Net.Sockets.Socket+AwaitableSocketAsyncEventArgs.GetResult (System.Int16 token) [0x00022] in <6db90f4241f34718aade286911577a8a>:IL_0022 
+  at System.Threading.Tasks.ValueTask`1+ValueTaskSourceAsTask+<>c[TResult].<.cctor>b__4_0 (System.Object state) [0x00030] in <1071a2cb0cb3433aae80a793c277a048>:IL_0030 
+--- End of stack trace from previous location where exception was thrown ---
+
+  at Mono.Net.Security.MobileAuthenticatedStream.InnerRead (System.Boolean sync, System.Int32 requestedSize, System.Threading.CancellationToken cancellationToken) [0x00104] in <6db90f4241f34718aade286911577a8a>:IL_0104 
+  at Mono.Net.Security.AsyncProtocolRequest.InnerRead (System.Threading.CancellationToken cancellationToken) [0x000ac] in <6db90f4241f34718aade286911577a8a>:IL_00AC 
+  at Mono.Net.Security.AsyncProtocolRequest.ProcessOperation (System.Threading.CancellationToken cancellationToken) [0x00093] in <6db90f4241f34718aade286911577a8a>:IL_0093 
+  at Mono.Net.Security.AsyncProtocolRequest.StartOperation (System.Threading.CancellationToken cancellationToken) [0x0008b] in <6db90f4241f34718aade286911577a8a>:IL_008B 
+  at Mono.Net.Security.MobileAuthenticatedStream.ProcessAuthentication (System.Boolean runSynchronously, Mono.Net.Security.MonoSslAuthenticationOptions options, System.Threading.CancellationToken cancellationToken) [0x00262] in <6db90f4241f34718aade286911577a8a>:IL_0262 
+  at Mono.Net.Security.MonoTlsStream.CreateStream (System.Net.WebConnectionTunnel tunnel, System.Threading.CancellationToken cancellationToken) [0x0016a] in <6db90f4241f34718aade286911577a8a>:IL_016A 
+  at System.Net.WebConnection.CreateStream (System.Net.WebOperation operation, System.Boolean reused, System.Threading.CancellationToken cancellationToken) [0x001ba] in <6db90f4241f34718aade286911577a8a>:IL_01BA 
+   --- End of inner exception stack trace ---
+  at System.Net.WebConnection.CreateStream (System.Net.WebOperation operation, System.Boolean reused, System.Threading.CancellationToken cancellationToken) [0x0021a] in <6db90f4241f34718aade286911577a8a>:IL_021A 
+  at System.Net.WebConnection.InitConnection (System.Net.WebOperation operation, System.Threading.CancellationToken cancellationToken) [0x00141] in <6db90f4241f34718aade286911577a8a>:IL_0141 
+  at System.Net.WebOperation.Run () [0x0009a] in <6db90f4241f34718aade286911577a8a>:IL_009A 
+  at System.Net.WebCompletionSource`1[T].WaitForCompletion () [0x00094] in <6db90f4241f34718aade286911577a8a>:IL_0094 
+  at System.Net.HttpWebRequest.RunWithTimeoutWorker[T] (System.Threading.Tasks.Task`1[TResult] workerTask, System.Int32 timeout, System.Action abort, System.Func`1[TResult] aborted, System.Threading.CancellationTokenSource cts) [0x000f8] in <6db90f4241f34718aade286911577a8a>:IL_00F8 
+  at System.Net.HttpWebRequest.EndGetResponse (System.IAsyncResult asyncResult) [0x00020] in <6db90f4241f34718aade286911577a8a>:IL_0020 
+  at System.Threading.Tasks.TaskFactory`1[TResult].FromAsyncCoreLogic (System.IAsyncResult iar, System.Func`2[T,TResult] endFunction, System.Action`1[T] endAction, System.Threading.Tasks.Task`1[TResult] promise, System.Boolean requiresSynchronization) [0x0000f] in <1071a2cb0cb3433aae80a793c277a048>:IL_000F 
+--- End of stack trace from previous location where exception was thrown ---
+
+  at System.Net.Http.MonoWebRequestHandler.SendAsync (System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken) [0x004ae] in <81a53b27557545fe94d71df32265c99f>:IL_04AE 
+   --- End of inner exception stack trace ---
+  at System.Net.Http.MonoWebRequestHandler.SendAsync (System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken) [0x00509] in <81a53b27557545fe94d71df32265c99f>:IL_0509 
+  at System.Net.Http.HttpClient.SendAsyncWorker (System.Net.Http.HttpRequestMessage request, System.Net.Http.HttpCompletionOption completionOption, System.Threading.CancellationToken cancellationToken) [0x000e8] in <81a53b27557545fe94d71df32265c99f>:IL_00E8 
+  at System.Net.Http.HttpClient.GetStringAsync (System.String requestUri) [0x0007d] in <81a53b27557545fe94d71df32265c99f>:IL_007D 
+  at NebulaModel.Utils.IPUtils.GetWANv4Address () [0x00023] in D:\project\dsp\nebula\NebulaModel\Utils\IPUtils.cs:63 
+[Info   :NebulaMultiplayerMod] Pause PacketProcessor (PlanetData.LoadFactory)
+[Info   :NebulaMultiplayerMod] Resume PacketProcessor (OnActivePlanetFactoryLoaded)
+[Info   :NebulaMultiplayerMod] >> RemoteAccessEnabled: False
+[Info   :NebulaMultiplayerMod] >> RemoteAccessPassword: None
+[Info   :NebulaMultiplayerMod] >> AutoPauseEnabled: True
+[Info   :NebulaMultiplayerMod] ==== Game load completed ====
+[Info   :NebulaMultiplayerMod] Switched to IMGUI chat view
+[Info   :NebulaMultiplayerMod] 2027/1/2 11:15:22|Debug|WebSocket.acceptHandshake|A handshake request from [::ffff:(IPv4 Address)]:50039:
+                        GET /socket HTTP/1.1
+                        User-Agent: websocket-sharp/1.0
+                        Host: (IPv4 Address):18469
+                        Upgrade: websocket
+                        Connection: Upgrade
+                        Sec-WebSocket-Key: 0dN401TQh8HfHZf5bcFz4Q==
+                        Sec-WebSocket-Version: 13
+[Info   :NebulaMultiplayerMod] 2027/1/2 11:15:22|Debug|WebSocket.sendHttpResponse|A response to [::ffff:(IPv4 Address)]:50039:
+                        HTTP/1.1 101 Switching Protocols
+                        Server: websocket-sharp/1.0
+                        Upgrade: websocket
+                        Connection: Upgrade
+                        Sec-WebSocket-Accept: spfOWXkst6KQnApVrfEKsyfFxnk=
+[Info   :NebulaMultiplayerMod] Client connected ID: 5709604d2f1f43a19400cd4a9f1f588d
+[Info   :NebulaMultiplayerMod] Packet null: False
+[Info   :NebulaMultiplayerMod] ModsVersion null: False
+[Debug  :BulletTime] Enter pause mode, gameTick = 0
+[Debug  :BulletTime] SetSyncingLock: True
+[Info   :NebulaMultiplayerMod] Sent 272 bytes of data for DysonSphereData (INDEX: 0)
+[Info   :NebulaMultiplayerMod] Returning terrain for Althalimain - II号星 (id:102 time:0.0002s)
+[Info   :NebulaMultiplayerMod] Returning terrain for Althalimain - I号星 (id:101 time:0.0002s)
+[Info   :NebulaMultiplayerMod] Returning terrain for Althalimain - III号星 (id:103 time:0.0001s)
+[Info   :NebulaMultiplayerMod] Returning terrain for Althalimain - IV号星 (id:104 time:0.0001s)
+[Info   :NebulaMultiplayerMod] Sent 964584 bytes of data for PlanetFactory Althalimain - III号星 (ID: 103)
+[Info   :NebulaMultiplayerMod] Spawn player model 2 ProbeClient
+[Info   :NebulaMultiplayerMod] Client2 - ProbeClient joined
+[Debug  :BulletTime] SetSyncingLock: False
+[Info   :NebulaMultiplayerMod] 2027/1/2 11:15:27|Debug|WebSocket.closeHandshake|Was clean?: True
+                          sent: True
+                          received: True
+[Info   :NebulaMultiplayerMod] Client disconnected: 5709604d2f1f43a19400cd4a9f1f588d, reason: Player left the game
+[Info   :NebulaMultiplayerMod] Client2 - ProbeClient left
+[Debug  :BulletTime] SetSyncingLock: False

@@ -1,0 +1,79 @@
+PASS live ui summary :: text=已建覆盖 0/606　·　未覆盖 606 点，涉及 55 簇; nodes=606 covered=0 incomplete=55; headers=矿簇/全部折叠/矿脉数量/↕/已覆盖矿脉数/↕/未覆盖/↕/等效开采矿脉数/↕/复用矿脉数/矿机数量/理论产量 /min
+PASS live deposit default folded :: root=808 table=760 wide=False cached=False
+PASS live deposit toggle raycast :: first=deposit-details-toggle target=deposit-details-toggle focus=True
+PASS live deposit map :: wide=True root=1544 table=760 pane=718x556 plot=466 points=6 states=0/0/6 title=铁矿脉 #01 tip=True paneBottom=32
+PASS live deposit map chrome :: title=铁矿脉 #01 count=6 个矿点 titleCountGap=8 north=True originalPlot=True
+PASS live deposit map readout :: rate=0 /min; hint=轮廓是采矿范围，点色表示绑定; note=左表未覆盖 = 仅待建 + 无矿机; withinPane=True
+PASS live toolbar anchor expanded :: stable=True supplyRight=758.0 summaryRight=760.0 listRight=760.0 ray=True
+PASS live deposit map selection :: title=铁矿脉 #02 expected=#02 covered=0 selectedEdge=True
+PASS live deposit fold raycast :: first=deposit-details-toggle target=deposit-details-toggle focus=True
+PASS live deposit fold :: collapsed=True sameMainListSettings=True selected=True scroll=432->432 leftTop=True
+PASS live toolbar anchor collapsed :: stable=True supplyRight=758.0 summaryRight=760.0 listRight=760.0 ray=True
+PASS live deposit unfold raycast :: first=deposit-details-toggle target=deposit-details-toggle focus=True
+PASS live deposit reopen preference :: expanded=True selected=True scroll=True file=True
+PASS live toolbar anchor reopened :: stable=True supplyRight=758.0 summaryRight=760.0 listRight=760.0 ray=True
+PASS live deposit empty :: placeholder=没有匹配的矿簇
+PASS live deposit empty restore :: entries=60 coverage=已建覆盖 0/606　·　未覆盖 606 点，涉及 55 簇
+PASS live ui missing sort :: sort=Missing descending=True stable=True entries=60
+PASS live ui missing reverse :: sort=Missing descending=False stable=True
+PASS live ui collapse :: allCollapsed=True coverageUnchanged=True
+PASS live ui expand :: allCollapsed=False
+PASS live ui filter :: type=Iron; nodes=606->484; text=已建覆盖 0/484　·　未覆盖 484 点，涉及 46 簇
+PASS live ui filter restore :: text=已建覆盖 0/606　·　未覆盖 606 点，涉及 55 簇
+PASS live grid progress :: mode=自动补电 · 只读预估; status=正在规划覆盖与桥接 · 已选 0 个节点 · 已有待建 0 个（白模 0）; stop=停止补电; visible=True; bar=False
+PASS live grid stop :: mode=自动补电 · 本次结果; status=已停止补电 · 本轮已排 0 个节点，保留已排建筑。; visible=False
+PASS live batch progress :: mode=双机寻优 · 可能重排孤立单台，须确认; status=正在铺设油井 3/8 · 已排 0 · 已有 0 · 受阻 0 · 缺料 0; stop=停止批量; fill=240/640
+PASS live deposit compact footer :: root=775 status=(x:-748.00, y:-373.50, width:640.00, height:38.00) stop=(x:-98.00, y:-359.50, width:110.00, height:24.00) progress=(x:-748.00, y:-378.50, width:640.00, height:3.00) bottom=9
+PASS live batch stop :: status=已停止 3/8 · 已排 0 · 已有 0 · 受阻 0 · 缺料 0; power=False; cancel=False
+PASS live ui close :: open=False
+PASS load :: planet=103 game= save=sandbox tick=172
+PASS mod loaded :: AutoMiner plugin instance present
+PASS config keys :: AutoSupplyPendingMiners + LargeMinerSpeed300 exist
+PASS storage box :: entity=1 seeded=3
+PASS planet stock :: stock=3 moved=2 package 0->2 left=1
+PASS pending grid reuse :: first sites=1 committed=1 white=1 funded=0 failed=0 ghosts=1 0.02s; second sites=0 committed=0 white=0 pendingWhite=1 0.00s; status=正在规划覆盖与桥接 · 已选 0 个节点 · 已有待建 1 个（白模 1）
+PASS pending grid built :: nodes=1 powered=True third sites=0 0.00s
+PASS batch finish cover :: seed=1 autoCover=True workCreated=True
+PASS speed sweep :: miner=1 speed 10000->30000
+PASS supply ghost :: prebuild=1 cursor=2 destroyed=False required=0
+PASS pair search :: veins=24 found=True bindings=31
+PASS dialog :: 缺少 1 个待建建筑（矿机或电力节点），无法继续补给白模： | 大型采矿机×1 |  | 确认后关闭「自动前往待建造矿机」。
+PASS power auto :: entry=True seeds=1 done=True sites=1 committed=1 failed=0 missing=0 nodes=1 networks=1 powered=1/1 seconds=0.0
+PASS power idempotent :: done=True sites=0 committed=0 failed=0 missing=0 nodes=1 networks=1 powered=1/1 seconds=0.0
+PASS power merge :: beforeNets=1 afterNets=1 nodes=4 sites=2 committed=2 failed=0 missing=0 seconds=0.0
+PASS power short bridge spacing :: attempts=1 success=True nodes=3 sites=1 connected=True ab=23.00 ac=21.15 bc=4.96 anchor=0
+PASS live deposit map tri-state :: shown=True factoryBinding=True covered/pending/uncovered=1/1/18 dotRGB=1/1/18 shapes=2 activePts=20/20 miners=2/2 small/large=1/1
+PASS live deposit map node discs :: circleStates=True discs=True legend=True dot=32 rim=36 hit=40 legendDot=14 shapes=2 legendShapes=AutoMinerMapDot/AutoMinerMapRing/AutoMinerMapDot
+PASS live deposit range contours :: native entity=7 white prebuild=1 built/pending=1/1 mesh=1546 solid/dashedInk=True/True noRay=True orangeInside=16; explicit fixture params, not vanilla build placement validation
+PASS hud tip serial timing :: seen=正在搜索矿机位置 · 同矿簇重复按键不会重算 · 最长约 10 秒 | 已安排 10 台采矿机，累计覆盖 63 点次，不同矿点 22/22 | 已排 3/3 · 绿模 3 · 白模 0 · 失败 0 · 预计未覆盖 0 台 | 预计未接入现有电网 1 簇，以建成后为准; at=0.04,1.01,2.01,3.02; maxActive=1; clean=True; problems=
+PASS hud tip single screenshot :: live-hud-tip-single.png captured while the placement summary was shown; viewport anchor=(512.00, 432.00)
+PASS hotkey DSPCore absent :: neither loaded assembly nor BepInEx plugin; sandbox with AM only
+PASS hotkey standalone panel and rotation bindings :: panel=Q + LeftControl; rotate=R + LeftAlt
+PASS hotkey no panel on plain Q :: lateUpdate=True; expected open=False; visible state agrees=True
+PASS hotkey Alt+Q does not open panel :: lateUpdate=True; expected open=False; visible state agrees=True
+PASS hotkey extra modifier blocks panel :: lateUpdate=True; expected open=False; visible state agrees=True
+PASS hotkey Ctrl+Q opens visible panel :: lateUpdate=True; expected open=True; visible state agrees=True
+PASS hotkey hold does not repeat panel toggle :: lateUpdate=True; expected open=True; visible state agrees=True
+PASS hotkey Ctrl+Q preserves pinned panel :: lateUpdate=True; expected open=True; visible state agrees=True
+PASS hotkey Right Ctrl+Q closes unpinned panel :: lateUpdate=True; expected open=False; visible state agrees=True
+PASS hotkey recorder rejects conflicting Alt+R :: panel stays bound to Ctrl+Q
+PASS hotkey recorder waits to commit until release :: held Ctrl+F8 not yet committed
+PASS hotkey recorder commits Ctrl+F8 :: after release panel=F8 + LeftControl
+PASS hotkey old chord stops after rebind :: lateUpdate=True; expected open=True; visible state agrees=True
+PASS hotkey rebound chord immediately closes panel :: lateUpdate=True; expected open=False; visible state agrees=True
+PASS hotkey placement disabled :: Place=None; held=2301; group=2; cursor_calls=0
+PASS hotkey plain Q ignored :: Place=Alt+Q; cursor_calls=0
+PASS hotkey Alt+Q starts mining :: native search; vein=12, group=2/2, cursor_calls=1; ground=True, pointer=True, ready=True, placeTool=True, turnContext=True, view=Build, cmd=Build/0, blueprint=None, confirm=False, physicalUI=False/False, physicalFocus=True/False, inputing=False, split=False, block=False, modal=0, paused=False
+PASS hotkey Alt+Q queues mining :: real small miner entities/prebuilds in selected group=5, covered=6, running=False
+PASS hotkey plain R ignored :: real white prebuild=6, well=604, hand=0
+PASS hotkey Alt+R rotates extractor prebuild :: white prebuild=6, well=604, turn=90.0°, same ID/well/funding/position required; ground=True, pointer=True, ready=True, placeTool=False, turnContext=True, view=Normal, cmd=None/0, blueprint=None, confirm=False, physicalUI=False/False, physicalFocus=True/False, inputing=False, split=False, block=False, modal=0, paused=False
+PASS hotkey Alt+R rotates built extractor :: native entity=7->7, same oil well=604, turn=90.0°, hand=0; ground=True, pointer=True, ready=True, placeTool=False, turnContext=True, view=Normal, cmd=None/0, blueprint=None, confirm=False, physicalUI=False/False, physicalFocus=True/False, inputing=False, split=False, block=False, modal=0, paused=False
+PASS queue duplicate target ignored :: outstanding=1 pending=0 job=True
+PASS queue accepts second Alt+Q target :: active=True outstanding=2 pending=1 job=True
+PASS queue panel running state :: open=True active=True outstanding=2 mode=矿机队列 · 已处理 0/2 | status=第 1/2 个：正在搜索 石矿脉 · 大矿机（剩余 1 个） | stop=停止队列; batch=False dense=False grid=False
+PASS queue timeout skips and advances :: processed=1/2 skipped=1 outstanding=1 job=True firstGroupMiners=0
+PASS queue skip shows current progress :: mode=矿机队列 · 已处理 1/2 · 跳过 1 | status=第 2/2 个：正在搜索 石矿脉 · 大矿机
+PASS queue panel stop clears queue :: active=False job=False mode=矿机队列 · 已停止 | status=未完成目标已取消，已排建筑保留; stopVisible=False progressVisible=False batchEnabled=True
+PASS queue multi-target FIFO success :: success=2/2 skipped=0 firstGroup=10 secondGroup=8
+PASS hotkey private config unchanged :: temporary bindings changed only in memory
+SUMMARY PASS=78 FAIL=0

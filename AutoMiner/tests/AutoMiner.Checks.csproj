@@ -9,6 +9,9 @@
     <!-- The in-game selftest plugin is its own assembly; do not compile it here. -->
     <Compile Remove="SelfTest/**/*.cs" />
     <None Remove="SelfTest/**" />
+    <!-- Live harness/probe assemblies are separate builds; keep them out too. -->
+    <Compile Remove="Live/**/*.cs" />
+    <None Remove="Live/**" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../src/**/*.cs" Link="Integration/%(RecursiveDir)%(Filename)%(Extension)" />

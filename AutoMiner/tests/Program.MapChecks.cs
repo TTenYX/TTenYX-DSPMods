@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using AutoMiner;
+using Mono.Cecil;
 using UnityEngine;
 
 internal static partial class Program
@@ -151,7 +152,35 @@ internal static partial class Program
         Expect(BatchPanelLayout.FooterWidth == 760 && BatchPanelLayout.FooterStopX == 650 && BatchPanelLayout.FooterStatusWidth == 640,
             "Task status and stop button remain separated under the narrow solid table");
         CheckDepositMapPaneLayout();
+        CheckDepositNodeMarkers();
         CheckDepositPreference();
+    }
+
+    private static void CheckDepositNodeMarkers()
+    {
+        Expect(DepositMapLayout.NodeDiscDiameter == 32f &&
+            Math.Abs(DepositMapLayout.NodeRim - 2f) < 0.001f &&
+            Math.Abs(DepositMapLayout.NodeVisualDiameter - 36f) < 0.001f &&
+            Math.Abs(DepositMapLayout.NodeHitDiameter - 40f) < 0.001f &&
+            Math.Abs(DepositMapLayout.NodeLegendDiameter - 14f) < 0.001f,
+            "Approved 32px node discs derive a 2px rim, 36px outer body, 40px hit circle and 14px legend mark");
+        foreach (var w in new[] { 420f, 608f, 744f })
+        {
+            var p = new DepositMapLayout(w, DepositMapLayout.MinPaneHeight);
+            Expect(p.StatusWidth - DepositMapLayout.CountWidth - DepositMapLayout.NodeLegendDiameter - DepositMapLayout.NodeLegendGap >= 60,
+                $"pane {w}: 14px state marks leave room for labels and counts");
+        }
+        using var module = ModuleDefinition.ReadModule(typeof(AutoMinerPlugin).Assembly.Location);
+        var window = module.GetType("AutoMiner.NativePanel").NestedTypes.Single(t => t.Name == "Window");
+        Expect(window.Fields.All(f => f.Name != "diamondSprite"),
+            "Uncovered nodes no longer use a diamond sprite");
+        var stateSprite = window.Methods.Single(m => m.Name == "StateSprite");
+        var sprites = stateSprite.Body.Instructions.Select(i => i.Operand).OfType<FieldReference>()
+            .Select(f => f.Name).Distinct().ToArray();
+        Expect(sprites.Length == 2 && sprites.Contains("dotSprite") && sprites.Contains("ringSprite"),
+            "Built and uncovered share the solid disc; pending only uses the hollow ring");
+        Expect(window.NestedTypes.Any(t => t.Name == "MapPointHitFilter"),
+            "Node hover uses a circular hit filter rather than square transparent corners");
     }
 
     private static void CheckDepositPreference()
@@ -204,7 +233,7 @@ internal static partial class Program
             Expect(p.ReadoutX + p.ReadoutWidth + DepositMapLayout.Side == w &&
                 p.HintY + DepositMapLayout.HintHeight <= h - 8 && p.RateY + DepositMapLayout.RowHeight <= h - 8,
                 tag + "right and bottom insets remain inside the pane");
-            Expect(p.StatusWidth - DepositMapLayout.CountWidth - 19 >= 60 &&
+            Expect(p.StatusWidth - DepositMapLayout.CountWidth - DepositMapLayout.NodeLegendDiameter - DepositMapLayout.NodeLegendGap >= 60 &&
                 (p.Stacked ? p.StatusX(0) + p.StatusWidth < p.StatusX(1) && p.StatusX(1) + p.StatusWidth < p.StatusX(2) :
                     p.StatusY(0) + DepositMapLayout.RowHeight <= p.StatusY(1) && p.StatusY(1) + DepositMapLayout.RowHeight <= p.StatusY(2)),
                 tag + "the three coverage counts are separate from labels and neighbouring states");

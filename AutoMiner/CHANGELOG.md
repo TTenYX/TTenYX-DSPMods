@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.1
+
+### 中文
+
+新增与改进
+- 新增 Nebula 联机适配：联机中支持单簇小矿机/大矿机、Alt+Q 多目标队列、整星批量大矿机、自动补电、补齐电网与自动铺地基。矿机、电塔与地基只从本人手持和背包扣料，不排白模；每簇矿机、每批电塔等待服务器回播核对位置、参数与库存，超过 15 秒或核对不符会暂停并提示重新连接，不自动重发或退款。
+- 联机中「拆旧替换」「大矿机复用」「恢复掩埋矿物」「大矿机自动调整至300%」「自动前往待建造矿机」「密铺当前采矿机」「油井放置/旋转」「轨道采集器」「允许全球范围单点铺设」默认不生效；点击或启用时弹出联机兼容性确认，确认后仅本次联机按单机方式执行，保存的设置值回到单机后继续生效。
+- 新增 Alt+Q 多任务队列：连续对准多个矿簇按 Alt+Q 可排入最多 16 个目标，依次规划并铺设；每个目标最长约 10 秒，超时自动跳过；主面板显示处理进度与跳过数，可随时停止队列，已排建筑保留。
+- 矿簇图矿点标记改为圆形：绿色实心为已建覆盖、蓝色空心为仅待建覆盖、橙色实心为无矿机覆盖，图例与点击命中同步更新。
+- 矿机铺设等多条提示改为逐条显示，不再堆叠；等待服务器回播与联机未启用功能在界面中有对应标注。
+- 修复联机铺设时客户端已扣料但服务器没有预建记录的问题：联机提交改走原版建造请求，由服务器处理并回播确认后继续。
+
+### English
+
+Added and improved
+- Added Nebula multiplayer support: in a Nebula session, AutoMiner can place single small/advanced miners, run the Alt+Q multi-target queue, batch-place advanced miners across the planet, add automatic power coverage, complete the grid and lay foundations automatically. Miners, power nodes and foundations are paid only from your own hand and inventory; no unfunded ghosts are queued. Each deposit or power batch waits for the server replay to confirm positions, parameters and stock before continuing; a 15-second timeout or stock mismatch pauses and asks you to reconnect, without automatic retries or refunds.
+- In multiplayer, replacement, advanced-miner reuse, buried-vein restoration, 300% advanced-miner speed, go-to/auto-supply, dense placement, oil extractor rotation, orbital collectors and planet-wide single placement are off by default. Clicking or enabling one shows a multiplayer compatibility confirmation; once confirmed, it runs with the single-player behavior for this session only, and your saved settings return on single-player.
+- Added the Alt+Q multi-target queue: press Alt+Q on multiple deposits to queue up to 16 targets, planned and placed one by one. Each target has about 10 seconds; a timeout skips to the next. The main panel shows progress and skipped count, and you can stop the queue at any time while keeping queued buildings.
+- Deposit map vein markers are now circular: solid green for built coverage, hollow blue for pending-only coverage and solid orange for no miner coverage, with matching legend and hit testing.
+- Multiple placement notices now appear one at a time instead of stacking; waiting for server replay and multiplayer-disabled features are labelled in the UI.
+- Fixed multiplayer placement taking items on the client while no prebuilds appeared on the server: multiplayer placement now goes through the vanilla build request, and continues only after the server replays and confirms it.
+
 ## 0.5.0
 
 ### 中文

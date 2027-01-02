@@ -552,7 +552,7 @@ internal sealed partial class NativePanel : IDisposable
             autoSupplyButton = ButtonAt(row, L("自动前往待建造矿机：关", "Go to unfinished miners: off"),
                 BatchPanelLayout.AutoSupplyX(toolbarListWidth), tileTop,
                 BatchPanelLayout.AutoSupplyWidth, IconSize,
-                () => AutoMinerPlugin.AutoSupplyEntry.Value = !AutoMinerPlugin.AutoSupplyEnabled, pointerOnly: true);
+                () => AutoMinerPlugin.ToggleAutoSupply(), pointerOnly: true);
             autoSupplyCaption = autoSupplyButton.transform.Find("Text")?.GetComponent<Text>() ??
                 autoSupplyButton.transform.Find("text")?.GetComponent<Text>();
             if (autoSupplyCaption != null)
@@ -748,6 +748,7 @@ internal sealed partial class NativePanel : IDisposable
             var progress = task.Status.At(Localization.CurrentLanguageLCID);
             equipmentMask = isGas ? (collectors ? 4 : 0) : (solids ? 1 : 0) | (oil ? 2 : 0);
             selectedEquipment = BatchPanelLayout.KeepOrChooseEquipment(selectedEquipment, equipmentMask);
+            var online = NebulaPlacement.Active;
             for (var i = 0; i < equipmentTiles.Count; ++i)
             {
                 var tile = equipmentTiles[i];
@@ -755,20 +756,37 @@ internal sealed partial class NativePanel : IDisposable
                 var on = i == selectedEquipment;
                 State(tile.Button, exists && !busy, on);
                 if (tile.Icon != null) InkIcon(tile.Icon, on ? 1f : exists ? 0.76f : 0.16f);
+                if (online && i > 0)
+                {
+                    var title = i == 1 ? L("原油萃取站 * 联机未验证", "Oil Extractor * unverified in multiplayer")
+                        : L("轨道采集器 * 联机未验证", "Orbital Collector * unverified in multiplayer");
+                    if (tile.Button.tips.tipTitle != title)
+                    {
+                        tile.Button.tips.tipTitle = title;
+                        tile.Button.UpdateTip();
+                    }
+                }
             }
             if (batchCaption != null) TextIs(batchCaption, selectedEquipment == 2
                 ? L("铺满赤道", "Fill equator") : L("批量铺设", "Place batch"));
             TextIs(planet, planetName ?? "");
             State(autoSupplyButton, true, AutoMinerPlugin.AutoSupplyEnabled);
             if (autoSupplyCaption != null)
-                TextIs(autoSupplyCaption, AutoMinerPlugin.AutoSupplyEnabled ? L("自动前往待建造矿机：开", "Go to unfinished miners: on") : L("自动前往待建造矿机：关", "Go to unfinished miners: off"));
+                TextIs(autoSupplyCaption, online
+                    ? (AutoMinerPlugin.AutoSupplyEnabled
+                        ? L("自动前往待建造矿机：开 *", "Go to unfinished miners: on *")
+                        : L("自动前往待建造矿机：联机未启用 *", "Go to unfinished miners: off in multiplayer *"))
+                    : (AutoMinerPlugin.AutoSupplyEnabled
+                        ? L("自动前往待建造矿机：开", "Go to unfinished miners: on")
+                        : L("自动前往待建造矿机：关", "Go to unfinished miners: off")));
             if (!isGas)
             {
                 var pair = selectedEquipment == 0 && AutoMinerPlugin.ReuseLargeEnabled;
                 var strategy = pair ? L("双机寻优 · 可能重排孤立单台，须确认", "Pair search · isolated single miners may be replaced after confirmation")
                     : replace ? L("重铺 · 须确认拆除符合条件的旧设备", "Replace · eligible equipment may be dismantled after confirmation")
                     : L("补铺 · 保留已有设备", "Fill gaps · keep existing equipment");
-                TextIs(mode, task.Grid ? task.Heading.At(Localization.CurrentLanguageLCID) : strategy);
+                var modeText = task.Grid || task.Queue ? task.Heading.At(Localization.CurrentLanguageLCID) : strategy;
+                TextIs(mode, modeText + (online ? L(" · 联机 * 未验证", " · MP * unverified") : ""));
             }
             TextIs(status, !hasTarget ? L("等待本地星球加载。", "Waiting for the local planet to load.") : !ready
                 ? L("退出全屏界面后可批量铺设。", "Close the fullscreen interface to use batch placement.")
@@ -801,7 +819,8 @@ internal sealed partial class NativePanel : IDisposable
             var canDense = !isGas && (denseBusy || ready && !busy && !singleBusy && (solids || availableTypes.Count > (oil ? 1 : 0)));
             InkIcon(denseIcon, canDense ? 1f : 0.25f);
             State(denseButton, canDense, denseBusy);
-            if (denseCaption != null) TextIs(denseCaption, denseBusy ? L("取消密铺", "Cancel dense placement") : L("密铺当前采矿机", "Dense-place miners"));
+            if (denseCaption != null) TextIs(denseCaption, denseBusy ? L("取消密铺", "Cancel dense placement") :
+                online ? L("密铺当前采矿机 *", "Dense-place miners *") : L("密铺当前采矿机", "Dense-place miners"));
             if (denseBusy && ready) TextIs(status, L("正在搜索最近矿簇的密铺位置…", "Planning dense placement at the nearest deposit…"));
             SetVisible(gridButton, !isGas);
             State(gridButton, !isGas && ready && !busy && !singleBusy, false);
@@ -809,7 +828,7 @@ internal sealed partial class NativePanel : IDisposable
                 BatchPanelLayout.EquipmentHasTargets(selectedEquipment, solidSelected, oilSelected));
             SetVisible(cancel, busy);
             SetWidth(status.rectTransform, busy ? footerStatusWidth : listWidth);
-            if (busy && stopCaption != null) TextIs(stopCaption, task.Grid ? L("停止补电", "Stop grid") : L("停止批量", "Stop batch"));
+            if (busy && stopCaption != null) TextIs(stopCaption, task.Queue ? L("停止队列", "Stop queue") : task.Grid ? L("停止补电", "Stop grid") : L("停止批量", "Stop batch"));
             SetVisible(progressTrack, task.HasProgress);
             if (task.HasProgress)
             {
@@ -1280,6 +1299,12 @@ internal sealed partial class NativePanel : IDisposable
             var instructions = Label(keys, "", 13, Hint, 0, BatchPanelLayout.ShortcutHintTop, column,
                 BatchPanelLayout.ShortcutHintHeight, TextAnchor.UpperLeft);
             configSync.Add(_ => TextIs(instructions, recorder.Message ?? L("点击录入框后按键盘键、鼠标中键或侧键；Esc 取消。", "Click to bind a key, middle mouse, or side button; Esc cancels.")));
+            var nebulaLegend = Label(keys, "", 12, OverlapInk, 0,
+                BatchPanelLayout.ShortcutHintTop + BatchPanelLayout.ShortcutHintHeight + 22, column, 84, TextAnchor.UpperLeft);
+            configSync.Add(_ => TextIs(nebulaLegend, NebulaPlacement.Active
+                ? L("联机模式\n带 * 的项兼容性未验证，默认不生效。\n点击/启用时会弹出确认，确认后仅本次联机生效。",
+                    "Multiplayer mode\nThe * items are unverified and off by default.\nEnabling asks for confirmation and applies to this session only.")
+                : ""));
 
             AddCheck(L("自动铺地基", "Automatic foundation"), AutoMinerPlugin.FoundationEnabledEntry,
                 BatchPanelLayout.PlacementCheckTop,
@@ -1288,9 +1313,11 @@ internal sealed partial class NativePanel : IDisposable
             AddCheck(L("允许恢复掩埋矿物", "Restore buried veins"), AutoMinerPlugin.RestoreBuriedEntry,
                 BatchPanelLayout.PlacementCheckTop + BatchPanelLayout.PlacementCheckPitch,
                 L("单点铺矿时恢复所选矿簇中符合条件的掩埋矿脉。跳过被建筑或黑雾基地占用的位置，不会主动掩埋矿脉。",
-                  "Restores eligible buried veins in the deposit selected for single-site placement. Skips buildings and Dark Fog bases and never buries veins."));
+                  "Restores eligible buried veins in the deposit selected for single-site placement. Skips buildings and Dark Fog bases and never buries veins."),
+                NebulaCompat.RestoreBuried, "恢复掩埋矿物", "Restore buried veins");
             AddCheck(L("允许全球范围单点铺设", "Allow planet-wide single placement"), AutoMinerPlugin.AllowOutsideRangeEntry,
-                BatchPanelLayout.PlacementCheckTop + 2 * BatchPanelLayout.PlacementCheckPitch);
+                BatchPanelLayout.PlacementCheckTop + 2 * BatchPanelLayout.PlacementCheckPitch, null,
+                NebulaCompat.AllowOutside, "允许全球范围单点铺设", "Allow planet-wide single placement");
             AddCheck(L("启用更密小矿机覆盖", "Denser small-miner coverage"), AutoMinerPlugin.DenseSmallEntry,
                 BatchPanelLayout.PlacementCheckTop + 3 * BatchPanelLayout.PlacementCheckPitch,
                 L("启用后将更加密铺小矿机以获取更高总产量，但计算耗时会增加。",
@@ -1298,15 +1325,19 @@ internal sealed partial class NativePanel : IDisposable
             AddSlider(L("小矿机最低覆盖数", "Minimum coverage per small miner"), AutoMinerPlugin.SmallMinimumEntry,
                 PlacementRules.MinSmallMinimum, PlacementRules.MaxSmallMinimum, BatchPanelLayout.SmallMinimumTop);
             AddCheck(L("大矿机自动调整至300%", "Boost new advanced miners to 300%"), AutoMinerPlugin.MinerSpeedEntry,
-                BatchPanelLayout.MinerSpeedTop);
+                BatchPanelLayout.MinerSpeedTop, null,
+                NebulaCompat.MinerSpeed, "大矿机自动调整至300%", "Boost new advanced miners to 300%");
             AddCheck(L("启用大矿机矿点复用", "Enable advanced-miner vein reuse"), AutoMinerPlugin.ReuseLargeEntry,
                 BatchPanelLayout.ReuseTop,
                 L("启用后将优先考虑每个矿簇铺设两台大矿机，并尽可能实现更多矿脉复用。只铺通过原版检查的双机；搜索可取消，勾选本身不拆除。",
-                  "Prefers two advanced miners per cluster and maximizes shared veins. Only pairs that pass vanilla checks are placed; the search can be canceled and toggling never dismantles."));
+                  "Prefers two advanced miners per cluster and maximizes shared veins. Only pairs that pass vanilla checks are placed; the search can be canceled and toggling never dismantles."),
+                NebulaCompat.ReuseLarge, "大矿机矿点复用", "Advanced-miner vein reuse");
             AddCheck(L("允许单点铺设拆除已有矿机", "Allow single placement to remove existing miners"), AutoMinerPlugin.ReplaceExistingEntry,
-                BatchPanelLayout.SingleReplaceTop);
+                BatchPanelLayout.SingleReplaceTop, null,
+                NebulaCompat.ReplaceExisting, "单点拆旧替换", "Single placement replacement");
             AddCheck(L("允许批量铺设拆除已有矿机", "Allow batch placement to remove existing miners"), AutoMinerPlugin.PlanetReplaceEntry,
-                BatchPanelLayout.BatchReplaceTop);
+                BatchPanelLayout.BatchReplaceTop, null,
+                NebulaCompat.PlanetReplace, "批量拆旧替换", "Batch placement replacement");
             AddCheck(L("理论产量显示格式切换", "Switch the theoretical rate format"), AutoMinerPlugin.FullRateEntry,
                 BatchPanelLayout.RateFormatTop,
                 L("关闭时用 K/M/G 缩写并保留两位小数；打开后显示完整数字。矿簇列表和采集器列表同时生效。",
@@ -1437,7 +1468,8 @@ internal sealed partial class NativePanel : IDisposable
                 }
             }
 
-            void AddCheck(string name, ConfigEntry<bool> setting, float top, string help = null)
+            void AddCheck(string name, ConfigEntry<bool> setting, float top, string help = null,
+                string featureKey = null, string featureZh = null, string featureEn = null)
             {
                 // Reuse the same stock control as UXAssist; the stock UIButton
                 // already transitions both its outline and its child text.
@@ -1465,7 +1497,8 @@ internal sealed partial class NativePanel : IDisposable
                 text.SetLayoutDirty();
                 var naturalWidth = Mathf.Ceil(text.preferredWidth) + 1;
                 var labelWidth = Mathf.Min(column - size - (help == null ? 0 : BatchPanelLayout.CheckHelpGap + BatchPanelLayout.CheckHelpMaxWidth), naturalWidth);
-                if (naturalWidth > labelWidth)
+                var needsFit = naturalWidth > labelWidth;
+                if (needsFit)
                 {
                     text.resizeTextForBestFit = true;
                     text.resizeTextMinSize = 11;
@@ -1486,15 +1519,42 @@ internal sealed partial class NativePanel : IDisposable
                 {
                     if (check.enabled && active && Application.isFocused && UIMessageBox.activeCount == 0)
                     {
-                        setting.Value = !setting.Value;
-                        mark.enabled = setting.Value;
+                        if (featureKey != null && NebulaPlacement.Active)
+                        {
+                            if (NebulaCompat.Enabled(featureKey, null))
+                            {
+                                NebulaCompat.Disable(featureKey);
+                                RefreshFeature();
+                            }
+                            else
+                            {
+                                AutoMinerPlugin.ConfirmNebulaFeature(featureKey, featureZh, featureEn, RefreshFeature);
+                            }
+                        }
+                        else
+                        {
+                            setting.Value = !setting.Value;
+                            mark.enabled = setting.Value;
+                        }
                     }
                 };
                 check.gameObject.SetActive(true);
                 check.MReset();
                 configSync.Add(editable =>
                 {
-                    mark.enabled = setting.Value;
+                    var on = featureKey != null ? NebulaCompat.Enabled(featureKey, setting) : setting.Value;
+                    mark.enabled = on;
+                    if (featureKey != null)
+                    {
+                        var online = NebulaPlacement.Active;
+                        TextIs(text, online ? name + " *" : name);
+                        text.resizeTextForBestFit = needsFit || online;
+                        if (online)
+                        {
+                            text.resizeTextMinSize = 11;
+                            text.resizeTextMaxSize = 15;
+                        }
+                    }
                     outline.raycastTarget = text.raycastTarget = editable;
                     if (check.enabled == editable) return;
                     check.enabled = editable;
@@ -1502,6 +1562,15 @@ internal sealed partial class NativePanel : IDisposable
                     if (editable) check.MReset();
                     else check.RefreshTransitionsImmediately();
                 });
+
+                void RefreshFeature()
+                {
+                    if (featureKey == null) return;
+                    var on = NebulaCompat.Enabled(featureKey, setting);
+                    mark.enabled = on;
+                    var online = NebulaPlacement.Active;
+                    TextIs(text, online ? name + " *" : name);
+                }
             }
 
             void AddHelp(string title, string content, float x, float top)

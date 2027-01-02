@@ -10,7 +10,7 @@ namespace AutoMiner.SelfTest
     public sealed partial class SelfTestPlugin
     {
         private enum ActionPhase { Setup, AwaitTool, CheckDisabled, PlainQ, CheckPlainQ, Place, CheckStart, AwaitCommit,
-            PrepareOil, CheckPlainR, RotateWhite, CheckWhite, PrepareBuilt, RotateBuilt, CheckBuilt, Done }
+            PrepareOil, CheckPlainR, RotateWhite, CheckWhite, PrepareBuilt, RotateBuilt, CheckBuilt, QueueProbe, Done }
         private static SelfTestPlugin actionFixture;
         private ActionPhase actionPhase;
         private Harmony actionHarmony;
@@ -139,8 +139,11 @@ namespace AutoMiner.SelfTest
                         Record("hotkey Alt+R rotates built extractor", builtObserved && valid && Mathf.Abs(turn - 90f) < 0.15f &&
                             Quaternion.Angle(actionOilTurned.rot, actionFactory.entityPool[entity].rot) < 0.15f && actionPlayer.inhandItemId == 0,
                             $"native entity={originalOilEntity}->{entity}, same oil well={actionOilWell}, turn={turn:F1}°, hand={actionPlayer.inhandItemId}; {actionGate}");
-                        CleanupHotkeyActions();
-                        actionPhase = ActionPhase.Done;
+                        if (BeginQueueProbe()) actionPhase = ActionPhase.QueueProbe;
+                        else { CleanupHotkeyActions(); actionPhase = ActionPhase.Done; }
+                        break;
+                    case ActionPhase.QueueProbe:
+                        if (RunQueueProbe()) actionPhase = ActionPhase.Done;
                         break;
                 }
             }
@@ -412,7 +415,10 @@ namespace AutoMiner.SelfTest
 
         private void StopActionJob()
         {
-            if (observedPlaceJob != null && ReferenceEquals(observedPlaceJob, LiveField(actionPlugin, "job"))) LiveCall(actionPlugin, "Stop");
+            var queue = LiveField(actionPlugin, "minerQueue");
+            if (LiveField(actionPlugin, "job") != null || (queue != null && (bool)LiveProp(queue, "Active")) ||
+                LiveField(actionPlugin, "powerWork") != null)
+                LiveCall(actionPlugin, "Stop");
         }
 
         private void CleanupHotkeyActions()

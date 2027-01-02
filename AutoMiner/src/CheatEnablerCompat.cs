@@ -22,6 +22,26 @@ internal static class CheatEnablerCompat
 
     internal static bool ArchitectMode => Read(ref architect, "ArchitectModeEnabled");
 
+    // Test-only bridge helper: toggle the two CE switches so e2e can exercise
+    // the real stock / white-ghost path. Callers restore both afterwards.
+    internal static bool SetForTest(bool instant, bool architectOn)
+    {
+        _ = InstantBuild;
+        _ = ArchitectMode;
+        var immediateEntry = immediate?.GetValue(null) as ConfigEntry<bool>;
+        var architectEntry = architect?.GetValue(null) as ConfigEntry<bool>;
+        if (immediateEntry == null || architectEntry == null)
+        {
+            AutoMinerPlugin.Note($"cheat-enabler SetForTest missing immediate={immediateEntry != null} architect={architectEntry != null}");
+            return false;
+        }
+        immediateEntry.Value = instant;
+        architectEntry.Value = architectOn;
+        var ok = InstantBuild == instant && ArchitectMode == architectOn;
+        AutoMinerPlugin.Note($"cheat-enabler SetForTest target=({instant},{architectOn}) after=({InstantBuild},{ArchitectMode}) ok={ok}");
+        return ok;
+    }
+
     private static bool Read(ref FieldInfo field, string name)
     {
         if (field == null) Probe();

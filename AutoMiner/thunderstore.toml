@@ -4,9 +4,9 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "TTenYX"
 name = "AutoMiner"
-versionNumber = "0.5.0"
+versionNumber = "0.5.1"
 description = "Place miners at the cursor or across the planet, inspect deposit coverage, and extend the local power grid. / 支持单点与全星批量铺矿、查看矿簇覆盖、补齐电网。"
-websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/autominer-v0.5.0/AutoMiner"
+websiteUrl = "https://github.com/TTenYX/TTenYX-DSPMods/tree/autominer-v0.5.1/AutoMiner"
 containsNsfwContent = false
 
 [package.dependencies]

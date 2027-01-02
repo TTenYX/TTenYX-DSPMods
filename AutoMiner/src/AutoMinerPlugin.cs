@@ -11,10 +11,11 @@ namespace AutoMiner;
 
 [BepInPlugin(Guid, "AutoMiner", Version)]
 [BepInProcess("DSPGAME.exe")]
-public sealed class AutoMinerPlugin : BaseUnityPlugin
+[BepInDependency(NebulaPlacement.ModId, BepInDependency.DependencyFlags.SoftDependency)]
+public sealed partial class AutoMinerPlugin : BaseUnityPlugin
 {
     public const string Guid = "TTenYX.dsp.AutoMiner";
-    public const string Version = "0.5.0";
+    public const string Version = "0.5.1";
     private static AutoMinerPlugin instance;
     private ConfigEntry<KeyboardShortcut> place, turn, openPanel;
     private ConfigEntry<bool> details, allowOutsideRange, replaceExisting, replacePlanet, layFoundation, denseSmall, restoreBuried, reuseLarge, minerSpeed, fullRate, autoSupply;
@@ -23,6 +24,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     private ConfigEntry<int> smallMinimum, maxDepositRows;
     private Harmony patches;
     private OreWork job;
+    private readonly OrderedTargetQueue<QueuedMiner> minerQueue = new();
+    private GameData queueWorld;
+    private PlanetData queuePlanet;
+    private PlanetFactory queueFactory;
+    private Player queuePlayer;
+    private object queueSession;
     private PowerWork powerWork;
     private PlanetData densePanelPlanet;
     private PlanetFactory densePanelFactory;
@@ -55,7 +62,10 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     internal static ConfigEntry<KeyboardShortcut> PlaceKeyEntry => instance?.place;
     internal static ConfigEntry<KeyboardShortcut> RotateKeyEntry => instance?.turn;
 
-    internal static bool ReplacementEnabled => instance?.replaceExisting?.Value == true;
+    internal static bool ReplacementEnabled => NebulaCompat.Enabled(NebulaCompat.ReplaceExisting, instance?.replaceExisting);
+    internal static bool PlanetBatchReplaceEnabled => NebulaCompat.Enabled(NebulaCompat.PlanetReplace, instance?.replacePlanet);
+    internal static bool AllowOutsideRangeEnabled => NebulaCompat.Enabled(NebulaCompat.AllowOutside, instance?.allowOutsideRange);
+    internal static bool RestoreBuriedEnabled => NebulaCompat.Enabled(NebulaCompat.RestoreBuried, instance?.restoreBuried);
     internal static ConfigEntry<bool> FoundationEnabledEntry => instance?.layFoundation;
     internal static ConfigEntry<bool> AllowOutsideRangeEntry => instance?.allowOutsideRange;
     internal static ConfigEntry<bool> ReplaceExistingEntry => instance?.replaceExisting;
@@ -68,11 +78,13 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     internal static ConfigEntry<bool> ReuseLargeEntry => instance?.reuseLarge;
     internal static ConfigEntry<bool> MinerSpeedEntry => instance?.minerSpeed;
     internal static ConfigEntry<bool> AutoSupplyEntry => instance?.autoSupply;
-    internal static bool AutoSupplyEnabled => instance?.autoSupply?.Value == true;
+    internal static bool AutoSupplyEnabled => NebulaCompat.Enabled(NebulaCompat.AutoSupply, instance?.autoSupply);
     internal static ConfigEntry<bool> FullRateEntry => instance?.fullRate;
     internal static bool FullRateEnabled => instance?.fullRate?.Value == true;
-    internal static bool MinerSpeedEnabled => instance?.minerSpeed?.Value ?? true;
-    internal static bool ReuseLargeEnabled => instance?.reuseLarge?.Value == true;
+    internal static bool MinerSpeedEnabled => NebulaPlacement.Active
+        ? NebulaCompat.Enabled(NebulaCompat.MinerSpeed, null)
+        : (instance?.minerSpeed?.Value ?? true);
+    internal static bool ReuseLargeEnabled => NebulaCompat.Enabled(NebulaCompat.ReuseLarge, instance?.reuseLarge);
     internal static ConfigEntry<bool> AutoCoverGridEntry => instance?.autoCoverGrid;
     internal static ConfigEntry<int> GridModeEntry => instance?.gridMode;
     internal static bool AutoCoverGridEnabled => instance?.autoCoverGrid?.Value == true;
@@ -98,7 +110,46 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         });
         return string.Join("+", parts);
     }
-    internal static bool FoundationEnabled => instance?.layFoundation?.Value == true;
+    internal static bool FoundationEnabled => instance?.layFoundation?.Value == true && FoundationWork.Available;
+
+    // Every incompatible entry point funnels through this one dialog: exact
+    // wording requested by the user, native UIMessageBox style, session-only.
+    internal static void ConfirmNebulaFeature(string key, string featureZh, string featureEn, Action onEnabled)
+    {
+        if (!NebulaPlacement.Active || NebulaCompat.Enabled(key, null)) { onEnabled(); return; }
+        var feature = Local(featureZh, featureEn);
+        UIMessageBox.Show(Local("联机兼容性提示", "Multiplayer compatibility notice"),
+            Local($"当前{feature}功能可能与联机功能兼容性未验证，请谨慎使用",
+                $"The \"{featureEn}\" feature may not be verified for multiplayer compatibility. Use it with caution."),
+            Local("取消", "Cancel"), Local("仍然启用", "Enable anyway"), UIMessageBox.WARNING, null,
+            () =>
+            {
+                if (instance == null) return;
+                instance.confirmedBatch = () =>
+                {
+                    if (!NebulaPlacement.Active) return;
+                    NebulaCompat.Enable(key);
+                    onEnabled();
+                };
+            });
+        Note($"multiplayer compatibility prompt: {key}");
+    }
+
+    internal static void ToggleAutoSupply()
+    {
+        if (instance == null) return;
+        if (!NebulaPlacement.Active)
+        {
+            instance.autoSupply.Value = !instance.autoSupply.Value;
+            return;
+        }
+        if (NebulaCompat.Enabled(NebulaCompat.AutoSupply, null))
+        {
+            NebulaCompat.Disable(NebulaCompat.AutoSupply);
+            return;
+        }
+        ConfirmNebulaFeature(NebulaCompat.AutoSupply, "自动前往待建造矿机", "Go to unfinished miners", () => { });
+    }
 
     private void Awake()
     {
@@ -170,6 +221,8 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         panel = new NativePanel(censusTypes, solidFilter, StartPlanetBatch, StopPanelTask, ToggleDensePanel, ToggleDepositNavigation, navigation.IsActive, StartPowerCoverage);
         if (!FoundationWork.FlattenAvailable) Logger.LogWarning("Unrecognized terrain reform signature; automatic foundation is unavailable.");
         patches = new Harmony(Guid);
+        NebulaPlacement.Initialize(patches);
+        NebulaCompat.Reset();
         try
         {
             NativeReach.Prepare();
@@ -206,12 +259,15 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     private void OnDestroy()
     {
         Stop();
+        HudNotice.Clear();
         planetBatch?.Dispose();
         planetBatch = null;
         powerWork?.Dispose();
         powerWork = null;
         panel?.Dispose();
         navigation.Dispose();
+        NebulaCompat.Reset();
+        NebulaPlacement.Reset();
         patches?.UnpatchSelf();
         if (instance == this) instance = null;
     }
@@ -220,10 +276,15 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     {
         try
         {
-            try { MinerSpeed.Tick(GameMain.localPlanet?.factory); }
+            HudNotice.Tick();
+            if (NebulaPlacement.Tick()) HandleNebulaSessionChange();
+            try
+            {
+                if (!NebulaPlacement.Active || MinerSpeedEnabled) MinerSpeed.Tick(GameMain.localPlanet?.factory);
+            }
             catch (Exception ex) { Logger.LogWarning("Miner speed follow-up skipped: " + ex.Message); }
             navigation.Tick();
-            try { PrebuildSupply.Tick(GameMain.mainPlayer, GameMain.localPlanet, job != null || planetBatch != null || powerWork != null || densePanelPlanet != null); }
+            try { PrebuildSupply.Tick(GameMain.mainPlayer, GameMain.localPlanet, job != null || QueueActive || planetBatch != null || powerWork != null || densePanelPlanet != null); }
             catch (Exception ex) { Logger.LogWarning("prebuild supply skipped: " + ex.Message); }
             var capturing = panel.CapturingShortcut && panel.CaptureInput(PanelControlsAvailable(UIRoot.instance?.uiGame));
             var panelToggled = UpdatePlanetBatch(capturing);
@@ -232,81 +293,19 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
                 TickDensePanel(capturing);
                 return;
             }
-            if (panelToggled || capturing || planetBatch != null || powerWork != null) return;
+            // Mining queue work is detached from the panel, camera and held tool.
+            // It pauses inside TickMiningQueue for pause/overlay/unfocused states.
+            TickMiningQueue();
+            if (panelToggled || capturing || planetBatch != null) return;
+            if (powerWork != null && !QueueActive) return;
             var placeDown = ShortcutInput.Down(place.Value);
             var turnDown = ShortcutInput.Down(turn.Value);
-            if (job == null && !placeDown)
+            var mouseDown = Input.GetMouseButton(0) || Input.GetMouseButtonUp(0) || Input.GetMouseButton(1);
+            if (placeDown && !mouseDown && Ready(out var player, out var planet) && ForPlacement(player, out var click))
             {
-                if (turnDown) TryTurn();
-                return;
+                if (TryQueueMinerPlacement(player, planet, click)) return;
             }
-            if (job != null && Input.GetKeyDown(KeyCode.Escape))
-            {
-                CancelSearch("escape");
-                return;
-            }
-            if (!Ready(out var player, out var planet))
-            {
-                if (job != null) Trace($"miner search stopped: input or world unavailable, view={UIGame.viewMode}, focused={Application.isFocused}, onGUI={VFInput.onGUI}, operatingUI={VFInput.onGUIOperate}");
-                Stop();
-                return;
-            }
-            if (job != null)
-            {
-                if (placeDown && job.Current)
-                {
-                    if (ForPlacement(player, out var repeatTool) && TryReadPlacementRequest(player, planet, repeatTool,
-                            LDB.items.Select(player.inhandItemId), out var repeatCursor, out var repeatAim, out _) &&
-                        job.PointsToAnotherDeposit(repeatCursor, repeatAim))
-                    {
-                        CancelSearch("different deposit requested");
-                        return;
-                    }
-                    Trace("miner search retained: repeated placement request (same or unresolved deposit)");
-                }
-                else if (VFInput._buildConfirm.pressing || VFInput._buildConfirm.onUp)
-                {
-                    CancelSearch("manual build confirmation");
-                    return;
-                }
-                if (job.Tick())
-                {
-                    var finished = job;
-                    Stop();
-                    AfterMiningJob(finished, player, planet);
-                }
-                return;
-            }
-            if (Input.GetMouseButton(0) || Input.GetMouseButtonUp(0) || Input.GetMouseButton(1)) return;
-            if (placeDown && ForPlacement(player, out var click))
-            {
-                var item = LDB.items.Select(player.inhandItemId);
-                var desc = click != null && click.handItem?.ID == item?.ID ? click.handPrefabDesc ?? item?.prefabDesc : item?.prefabDesc;
-                if (item == null || !item.IsEntity || !item.CanBuild || desc == null || (item.ID == WorldOps.Oil ? !desc.oilMiner :
-                    !desc.veinMiner || desc.isVeinCollector != (item.ID == WorldOps.Large))) return;
-                if (!NativeReach.Available)
-                {
-                    Notify("建造校验器未初始化，未铺设设备。请查看 BepInEx 日志。", "The build validator did not initialize. No equipment was queued. See the BepInEx log.");
-                    return;
-                }
-                if (!TryReadPlacementRequest(player, planet, click, item, out var cursor, out var aim, out var yaw)) return;
-                var rules = new PlacementRules(smallMinimum.Value, allowOutsideRange.Value, replaceExisting.Value,
-                    denseSmallMiners: denseSmall.Value, restoreBuried: restoreBuried.Value, reuseLarge: reuseLarge.Value);
-                FoundationWork.ResetWarn();
-                if (item.ID == WorldOps.Oil)
-                {
-                    OilWork.Place(player, planet, click, item, desc, rules, aim, yaw, cursor);
-                    if (OilWork.LastPlacedWell != 0)
-                        RequestAutoCover(player, planet, new HashSet<int> { OilWork.LastPlacedWell });
-                }
-                else
-                {
-                    job = OreWork.Start(player, planet, click, item, desc, rules, cursor, aim);
-                    if (job != null) Notify("正在搜索矿机位置。同矿簇重复按键不会重算，Esc 取消。", "Searching for miner sites. Repeating the same request keeps the search; Esc cancels.");
-                }
-                return;
-            }
-            if (turnDown) TryTurn();
+            if (!mouseDown && turnDown) TryTurn();
         }
         catch (Exception ex)
         {
@@ -330,11 +329,36 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     {
         var previous = job;
         job = null;
+        var hadQueue = minerQueue.Active;
         densePanelPlanet = null;
         densePanelFactory = null;
         densePanelWorld = null;
         densePanelPlayer = null;
-        previous?.Dispose();
+        var handled = DisposeMinerQueueJobs(previous);
+        if (previous != null && !handled)
+            try { previous.Dispose(); } catch { }
+        if (hadQueue && powerWork != null)
+        {
+            var work = powerWork;
+            powerWork = null;
+            try { work.Dispose(); } catch { }
+        }
+    }
+
+    // A Nebula session change owns the old request queue; never resume its
+    // targets after reconnect or fall back into single-player logic mid-task.
+    private void HandleNebulaSessionChange()
+    {
+        NebulaCompat.Reset();
+        var hadTask = minerQueue.Active || planetBatch != null || powerWork != null || job != null || densePanelPlanet != null;
+        if (minerQueue.Active) ClearMiningQueueOnWorldChange();
+        if (densePanelPlanet != null || job != null) Stop();
+        if (planetBatch != null) CancelPlanetBatch();
+        if (powerWork != null) CancelPowerWork();
+        confirmedBatch = null;
+        if (hadTask)
+            Notify("联机会话已变化，当前任务已停止。请检查现场后重新开始。",
+                "Multiplayer session changed. Current tasks stopped; check the site before restarting.");
     }
 
     private bool SameDenseWorld() => GameMain.data == densePanelWorld && GameMain.localPlanet == densePanelPlanet &&
@@ -363,7 +387,13 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     private void ToggleDensePanel()
     {
         if (densePanelPlanet != null) { CancelSearch("dense panel button"); return; }
-        if (job != null || planetBatch != null || powerWork != null) return;
+        if (NebulaPlacement.Active && !NebulaCompat.Allowed(NebulaCompat.DensePanel))
+        {
+            NebulaCompat.ToggleAction(NebulaCompat.DensePanel, "密铺当前采矿机", "Dense-place miners", ToggleDensePanel);
+            return;
+        }
+        if (!NebulaPlacement.MayStart()) return;
+        if (job != null || QueueActive || planetBatch != null || powerWork != null) return;
         if (!BatchContext(UIRoot.instance?.uiGame, false, out var player, out var planet) || planet != panelPlanet ||
             !DensePlayerReady(player, planet) || !CursorSite.HasPoint(player.position))
         {
@@ -378,12 +408,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         }
         var factory = planet.factory;
         var world = GameMain.data;
-        var rules = new PlacementRules(smallMinimum.Value, allowOutsideRange.Value, replaceExistingMiners: false,
-            denseSmallMiners: true, restoreBuried: restoreBuried.Value);
+        var rules = new PlacementRules(smallMinimum.Value, AllowOutsideRangeEnabled, replaceExistingMiners: false,
+            denseSmallMiners: true, restoreBuried: RestoreBuriedEnabled);
         FoundationWork.ResetWarn();
         job = OreWork.StartNearestDense(player, planet, item, rules, () => GameMain.data == world && planet.factory == factory &&
             DensePlayerReady(player, planet) && BatchWorld(player, planet) &&
-            BatchCanOperate(UIRoot.instance?.uiGame));
+            BatchCanOperate(UIRoot.instance?.uiGame), unverified: true);
         if (job == null) return;
         densePanelPlanet = planet;
         densePanelFactory = factory;
@@ -494,7 +524,10 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         {
             if (powerWork.IsCurrent && !capturing && !VFInput.inputing && UIMessageBox.activeCount == 0 &&
                 panelEscapeFrame != Time.frameCount && Input.GetKeyDown(KeyCode.Escape) && !panel.IsOpen && !powerWork.AwaitingConfirmation)
-                CancelPowerWork();
+            {
+                if (QueueActive) StopMiningQueue("escape cancel power");
+                else CancelPowerWork();
+            }
             else if (powerWork.IsCurrent && powerWork.AwaitingConfirmation)
             {
                 if (BatchCanOperate(game) && powerWork.TakeConfirmationPrompt()) ShowPowerConfirm(powerWork);
@@ -521,15 +554,19 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             if (displayed != null) Census(displayed, toggle && !panel.IsOpen);
         }
         panelPlanet = displayed;
-        panelReplace = replacePlanet.Value;
+        panelReplace = PlanetBatchReplaceEnabled;
         var currentCensus = displayed != null && displayed == censusPlanet && displayed.factory == censusFactory;
-        var task = powerWork != null ? powerWork.Progress : planetBatch != null ?
-            new PanelTask(planetBatch.Progress, true, planetBatch.Processed, planetBatch.TargetCount) :
+        var task = QueueActive ? QueuePanelTask() :
+            powerWork != null ? powerWork.Progress : planetBatch != null ?
+            new PanelTask(planetBatch.WaitingServer
+                ? new PanelMessage("等待服务器确认本簇…", "Waiting for server confirmation…")
+                : planetBatch.Progress, true, planetBatch.Processed, planetBatch.TargetCount) :
             displayed == summaryPlanet && job == null ? batchSummary : default;
         panel.Refresh(game, displayed, toggle, displayed != null && !batchScreen.Blocked, task, panelReplace,
             censusSolid, censusOil,
             CollectorWork.CanCollect(displayed), currentCensus ? depositRows : Array.Empty<DepositRow>(),
-            currentCensus ? collectorCensus : CollectorCensus.Empty, maxDepositRows.Value, job != null || powerWork != null, densePanelPlanet != null);
+            currentCensus ? collectorCensus : CollectorCensus.Empty, maxDepositRows.Value,
+            job != null || QueueActive || powerWork != null, densePanelPlanet != null);
         return toggle;
     }
 
@@ -586,7 +623,20 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             Notify(zh, en);
         }
 
-        if (planetBatch != null || job != null || powerWork != null)
+        if (!NebulaPlacement.MayStart()) return;
+        if (NebulaPlacement.Active && mode != 0)
+        {
+            var key = mode == 2 ? NebulaCompat.Collectors : NebulaCompat.Oil;
+            if (!NebulaCompat.Allowed(key))
+            {
+                var zh = mode == 2 ? "轨道采集器" : "油井放置与旋转";
+                var en = mode == 2 ? "Orbital collectors" : "Oil extractor placement and rotation";
+                var copy = mode;
+                NebulaCompat.ToggleAction(key, zh, en, () => StartPlanetBatch(copy, approvedReplacement));
+                return;
+            }
+        }
+        if (planetBatch != null || job != null || QueueActive || powerWork != null)
         { Refuse("已有铺设任务，请等当前任务结束。", "Another placement task is already running."); return; }
         var game = UIRoot.instance?.uiGame;
         if (BatchOverlayOpen(game))
@@ -641,7 +691,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         var large = mode == 0;
         if (!BatchContext(game, false, out var player, out var planet))
         { Refuse("本地行星或工厂尚未就绪。", "The local planet or its factory is not ready."); return; }
-        if (planet != panelPlanet || panelReplace != replacePlanet.Value)
+        if (planet != panelPlanet || panelReplace != PlanetBatchReplaceEnabled)
         { Refuse("面板状态已变化，请重新打开批量面板。", "The panel state changed; reopen the batch panel."); return; }
         var item = LDB.items.Select(large ? WorldOps.Large : WorldOps.Oil);
         Census(planet, true);
@@ -683,7 +733,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
                 pair ? Local("确认铺设", "Place pairs") : Local("确认重铺", "Replace"), UIMessageBox.WARNING, null,
                 () => confirmedBatch = () =>
                 {
-                    if (replacePlanet.Value == replace && (!large || ReuseLargeEnabled == pair) && GameMain.mainPlayer == player &&
+                    if (PlanetBatchReplaceEnabled == replace && (!large || ReuseLargeEnabled == pair) && GameMain.mainPlayer == player &&
                         panelPlanet == planet && selection.SetEquals(solidFilter)) StartPlanetBatch(mode, true);
                     else Refuse("批量目标或设置已变化，未执行重铺。", "The target or settings changed; nothing was replaced.");
                 });
@@ -741,6 +791,11 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
 
     private void StopPanelTask()
     {
+        if (QueueActive)
+        {
+            StopMiningQueue("panel button");
+            return;
+        }
         if (powerWork != null) CancelPowerWork();
         else CancelPlanetBatch();
     }
@@ -770,7 +825,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     // change the deposit and must not spend power-node stock.
     private void AfterMiningJob(OreWork finished, Player player, PlanetData planet)
     {
-        if (finished == null || finished.BatchOutcome != BatchResult.Placed) return;
+        if (finished == null || finished.FinalOutcome != BatchResult.Placed) return;
         var seeds = new HashSet<int>(finished.TargetVeinIds);
         if (seeds.Count > 0) RequestAutoCover(player, planet, seeds);
     }
@@ -778,6 +833,11 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     private void RequestAutoCover(Player player, PlanetData planet, HashSet<int> seeds)
     {
         if (!AutoCoverGridEnabled || seeds == null || seeds.Count == 0) return;
+        if (NebulaPlacement.Active && (NebulaPlacement.Halted || NebulaPlacement.Waiting))
+        {
+            Note("auto grid coverage skipped: Nebula is waiting or halted");
+            return;
+        }
         if (player == null || planet?.factory == null || GameMain.mainPlayer != player || GameMain.localPlanet != planet) return;
         if (powerWork != null || job != null || planetBatch != null || densePanelPlanet != null)
         {
@@ -798,7 +858,8 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
 
     private void StartPowerCoverage()
     {
-        if (powerWork != null || planetBatch != null || job != null || densePanelPlanet != null)
+        if (!NebulaPlacement.MayStart()) return;
+        if (powerWork != null || planetBatch != null || job != null || QueueActive || densePanelPlanet != null)
         {
             Notify("已有任务在运行，稍后再补齐电网。", "Another job is running; try Complete grid again later.");
             return;
@@ -840,6 +901,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
         var previous = powerWork;
         powerWork = null;
         if (previous == null) return;
+        var halted = previous.ServerHalted;
         if (!string.IsNullOrEmpty(previous.SummaryZh))
         {
             batchSummary = new PanelTask(new PanelMessage(previous.SummaryZh, previous.SummaryEn), grid: true, heading: previous.ResultHeading);
@@ -847,6 +909,12 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
             if (!panel.IsOpen) Notify(previous.SummaryZh, previous.SummaryEn);
         }
         previous.Dispose();
+        if (halted)
+        {
+            if (QueueActive) HaltMiningQueue(null);
+            else Notify("联机补电回播未确认，已停止补电。请检查现场并重新连接。",
+                "Server confirmation failed; grid work stopped. Check the site and reconnect.");
+        }
     }
 
     private void CancelPowerWork()
@@ -893,6 +961,11 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
 
     private static void TryTurn()
     {
+        if (NebulaPlacement.Active && !NebulaCompat.Allowed(NebulaCompat.Oil))
+        {
+            NebulaCompat.ToggleAction(NebulaCompat.Oil, "油井放置与旋转", "Oil extractor placement and rotation", TryTurn);
+            return;
+        }
         if (Input.GetMouseButton(0) || Input.GetMouseButton(1) || !TurnContext(out var player, out var planet))
         { Trace($"oil rotation ignored: input or view={UIGame.viewMode} unavailable"); return; }
         var id = HoveredExtractor(player, planet, refresh: true);
@@ -1023,7 +1096,7 @@ public sealed class AutoMinerPlugin : BaseUnityPlugin
     internal static string Local(string chinese, string english) =>
         PanelText.UsesChinese(Localization.CurrentLanguageLCID) ? chinese : english;
 
-    internal static void Notify(string chinese, string english) => UIRealtimeTip.Popup(Local(chinese, english));
+    internal static void Notify(string chinese, string english) => HudNotice.Enqueue(Local(chinese, english));
     internal static void Note(string message) => instance?.Logger.LogInfo(message);
 
     internal static void Trace(string message)

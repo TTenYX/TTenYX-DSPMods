@@ -10,6 +10,9 @@
   <ItemGroup>
     <Compile Include="SelfTestPlugin.cs" />
     <Compile Include="SelfTestPlugin.DepositDetail.cs" />
+    <Compile Include="SelfTestPlugin.HudTips.cs" />
+    <Compile Include="SelfTestPlugin.MiningQueue.cs" />
+    <Compile Include="SelfTestPlugin.PowerBridge.cs" />
     <Compile Include="SelfTestPlugin.Hotkeys.cs" />
     <Compile Include="SelfTestPlugin.HotkeyActions.cs" />
   </ItemGroup>

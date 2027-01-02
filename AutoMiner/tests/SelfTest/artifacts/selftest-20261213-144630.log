@@ -1,0 +1,16 @@
+PASS load :: planet=1203 game=-Sandbox-AutoMiner 01 UXA+16 save=-Sandbox-AutoMiner 01 UXA+16 tick=147825472
+PASS mod loaded :: AutoMiner plugin instance present
+PASS config keys :: AutoSupplyPendingMiners + LargeMinerSpeed300 exist
+PASS storage box :: entity=51 seeded=3
+PASS planet stock :: stock=3 moved=2 package 793->795
+FAIL speed sweep :: no built advanced miner on this planet
+FAIL supply ghost :: prebuild=1 itemRequired=1
+FAIL fatal :: System.MissingMethodException: Constructor on type 'AutoMiner.Planning.LocalBox' not found.
+  at System.RuntimeType.CreateInstanceImpl (System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Object[] args, System.Globalization.CultureInfo culture, System.Object[] activationAttributes, System.Threading.StackCrawlMark& stackMark) [0x0022b] in <1071a2cb0cb3433aae80a793c277a048>:IL_022B 
+  at System.Activator.CreateInstance (System.Type type, System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Object[] args, System.Globalization.CultureInfo culture, System.Object[] activationAttributes) [0x0009c] in <1071a2cb0cb3433aae80a793c277a048>:IL_009C 
+  at System.Activator.CreateInstance (System.Type type, System.Object[] args) [0x00000] in <1071a2cb0cb3433aae80a793c277a048>:IL_0000 
+  at AutoMiner.SelfTest.SelfTestPlugin.Boxes (System.Type boxType, ColliderData[] source) [0x000cf] in <edabc368d1ca4dc29591077368cc1e4d>:IL_00CF 
+  at AutoMiner.SelfTest.SelfTestPlugin.CheckPairSearch (PlanetFactory factory) [0x00123] in <edabc368d1ca4dc29591077368cc1e4d>:IL_0123 
+  at AutoMiner.SelfTest.SelfTestPlugin.RunTests () [0x002a3] in <edabc368d1ca4dc29591077368cc1e4d>:IL_02A3 
+  at AutoMiner.SelfTest.SelfTestPlugin.Update () [0x00039] in <edabc368d1ca4dc29591077368cc1e4d>:IL_0039 
+SUMMARY PASS=5 FAIL=3

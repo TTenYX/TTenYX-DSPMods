@@ -1,0 +1,536 @@
+{
+  "steps": [
+    {
+      "name": "基线快照（固定存档）",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "移除当前星球电力节点",
+      "tool": "mod_ttenyx_dsp_autominer_clear_grid_nodes",
+      "args": {},
+      "timeout": 60
+    },
+    {
+      "name": "清网后快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "全星补齐电网（A 电力感应塔）",
+      "tool": "mod_ttenyx_dsp_autominer_run_grid_full",
+      "args": {},
+      "timeout": 180
+    },
+    {
+      "name": "A 模式补齐后快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "再跑全星补齐（幂等）",
+      "tool": "mod_ttenyx_dsp_autominer_run_grid_full",
+      "args": {},
+      "timeout": 180
+    },
+    {
+      "name": "幂等快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-idem.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "切换 B 卫星配电站模式",
+      "tool": "mod_ttenyx_dsp_autominer_set_grid_config",
+      "args": {
+        "autoCover": true,
+        "mode": 1
+      },
+      "timeout": 30
+    },
+    {
+      "name": "B 模式配置快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-config-b.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "再次移除电力节点",
+      "tool": "mod_ttenyx_dsp_autominer_clear_grid_nodes",
+      "args": {},
+      "timeout": 60
+    },
+    {
+      "name": "B 清网后快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear-b.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "全星补齐电网（B 卫星配电站）",
+      "tool": "mod_ttenyx_dsp_autominer_run_grid_full",
+      "args": {},
+      "timeout": 180
+    },
+    {
+      "name": "B 模式补齐后快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "恢复默认 A 模式配置",
+      "tool": "mod_ttenyx_dsp_autominer_set_grid_config",
+      "args": {
+        "autoCover": true,
+        "mode": 0
+      },
+      "timeout": 30
+    },
+    {
+      "name": "恢复配置后快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-restore-config.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "造第二张独立电网",
+      "tool": "mod_ttenyx_dsp_autominer_add_isolated_node",
+      "args": {},
+      "timeout": 60
+    },
+    {
+      "name": "独立电网快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-isolated.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "全星合并第二张电网",
+      "tool": "mod_ttenyx_dsp_autominer_run_grid_full",
+      "args": {},
+      "timeout": 180
+    },
+    {
+      "name": "合并后快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "第三次移除电力节点",
+      "tool": "mod_ttenyx_dsp_autominer_clear_grid_nodes",
+      "args": {},
+      "timeout": 60
+    },
+    {
+      "name": "自动入口清网快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear-auto.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "自动补电入口（未覆盖矿脉种子）",
+      "tool": "mod_ttenyx_dsp_autominer_run_grid_auto",
+      "args": {},
+      "timeout": 180
+    },
+    {
+      "name": "自动入口完成后快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-auto.json"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "收尾快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {
+        "path": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-final.json"
+      },
+      "timeout": 30
+    }
+  ],
+  "checks": [
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "gameName",
+      "op": "eq",
+      "value": "-Sandbox-AutoMiner 01 UXA+16"
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "planetId",
+      "op": "eq",
+      "value": 1203
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "minersBuilt",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "powerNodes",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "autoCoverGrid",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "gridMode",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-before.json",
+      "path": "gridNodeProto",
+      "op": "eq",
+      "value": 2201
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear.json",
+      "path": "minersBuilt",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear.json",
+      "path": "powerNodes",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "lastGridOk",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "lastGridSites",
+      "op": "gt",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "lastGridCommitted",
+      "op": "eq",
+      "ref": {
+        "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+        "path": "lastGridSites"
+      }
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "lastGridFailed",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "lastGridMissing",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "powerNodes",
+      "op": "gt",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+      "path": "nodes[0].protoId",
+      "op": "eq",
+      "value": 2201
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-idem.json",
+      "path": "lastGridOk",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-idem.json",
+      "path": "lastGridSites",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-idem.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-idem.json",
+      "path": "powerNodes",
+      "op": "eq",
+      "ref": {
+        "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-a.json",
+        "path": "powerNodes"
+      }
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-idem.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-config-b.json",
+      "path": "gridMode",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-config-b.json",
+      "path": "gridNodeProto",
+      "op": "eq",
+      "value": 2212
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear-b.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear-b.json",
+      "path": "powerNodes",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json",
+      "path": "lastGridOk",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json",
+      "path": "lastGridSites",
+      "op": "gt",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json",
+      "path": "lastGridFailed",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json",
+      "path": "lastGridMissing",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-full-b.json",
+      "path": "nodes[0].protoId",
+      "op": "eq",
+      "value": 2212
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-restore-config.json",
+      "path": "gridMode",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-restore-config.json",
+      "path": "autoCoverGrid",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-clear-auto.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-auto.json",
+      "path": "lastGridOk",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-auto.json",
+      "path": "lastGridSites",
+      "op": "gt",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-auto.json",
+      "path": "lastGridFailed",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-auto.json",
+      "path": "lastGridMissing",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-auto.json",
+      "path": "poweredMiners",
+      "op": "gt",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-auto.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-isolated.json",
+      "path": "powerNodes",
+      "op": "eq",
+      "value": 2
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-isolated.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 2
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-isolated.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "lastGridOk",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "lastGridSites",
+      "op": "gt",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "lastGridBridge",
+      "op": "gt",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "lastGridCover",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "lastGridFailed",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "lastGridMissing",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "poweredMiners",
+      "op": "eq",
+      "value": 16
+    },
+    {
+      "file": "C:/Users/Administrator/AppData/Local/Temp/autominer-ic2-after-merge.json",
+      "path": "networks",
+      "op": "eq",
+      "value": 1
+    }
+  ]
+}

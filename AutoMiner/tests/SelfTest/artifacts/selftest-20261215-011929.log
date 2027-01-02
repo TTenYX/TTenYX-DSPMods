@@ -1,0 +1,10 @@
+PASS load :: planet=1203 game=-Sandbox-AutoMiner 01 UXA+16 save=-Sandbox-AutoMiner 01 UXA+16 tick=147825472
+PASS mod loaded :: AutoMiner plugin instance present
+PASS config keys :: AutoSupplyPendingMiners + LargeMinerSpeed300 exist
+PASS storage box :: entity=51 seeded=3
+PASS planet stock :: stock=3 moved=0 package 999->999 left=3 (mecha full)
+PASS speed sweep :: miner=52 speed 10000->30000
+PASS supply ghost :: prebuild=1 cursor=2 destroyed=False required=0
+PASS pair search :: veins=24 found=True bindings=30
+FAIL dialog :: no shortfall dialog
+SUMMARY PASS=8 FAIL=1

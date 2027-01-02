@@ -49,11 +49,11 @@ internal readonly struct PanelTask
 {
     internal readonly PanelMessage Status, Heading;
     internal readonly int Processed, Total;
-    internal readonly bool Grid, Active;
+    internal readonly bool Grid, Active, Queue;
     internal bool HasProgress => Active && Total > 0;
     internal float Fraction => HasProgress ? System.Math.Clamp((float)Processed / Total, 0f, 1f) : 0f;
 
     internal PanelTask(PanelMessage status, bool active = false, int processed = 0, int total = 0,
-        bool grid = false, PanelMessage heading = default) =>
-        (Status, Active, Processed, Total, Grid, Heading) = (status, active, processed, total, grid, heading);
+        bool grid = false, PanelMessage heading = default, bool queue = false) =>
+        (Status, Active, Processed, Total, Grid, Heading, Queue) = (status, active, processed, total, grid, heading, queue);
 }

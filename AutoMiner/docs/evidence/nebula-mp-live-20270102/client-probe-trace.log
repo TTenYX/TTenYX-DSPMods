@@ -1,0 +1,7 @@
+11:14:55.399 rt=6.5 armed realtime=6.5 deadline=486.5 starCount=20 dsp=0.10.35
+11:15:21.683 rt=32.8 title ready realtime=32.8
+11:15:21.694 rt=32.8 join requested; waiting for lobby
+11:15:22.565 rt=33.7 lobby ready; invoking start (ApplySetting)
+11:15:22.567 rt=33.7 ApplySetting returned
+11:15:26.997 rt=38.1 report written pass=14 fail=0
+11:15:27.485 rt=38.6 OnApplicationQuit

@@ -99,6 +99,7 @@ internal sealed class BatchTargets
 internal sealed class PlanetBatch : IDisposable
 {
     private readonly Player player;
+    private readonly object session = NebulaPlacement.Session;
     private readonly PlanetData planet;
     private readonly PlanetFactory factory;
     private readonly ItemProto item;
@@ -120,6 +121,7 @@ internal sealed class PlanetBatch : IDisposable
     internal int Processed => index;
     internal int TargetCount => clustered ? Total : 0;
     internal bool ShouldCover => !stopped && clustered && index == Total && TouchedVeins.Count > 0;
+    internal bool WaitingServer => ore?.Submission != null && !ore.Submission.Outcome.HasValue;
     // Vein ids of every deposit this batch added to or found already covered. The
     // plugin turns them into an automatic grid-coverage request after Finish.
     internal readonly HashSet<int> TouchedVeins = new();
@@ -140,7 +142,7 @@ internal sealed class PlanetBatch : IDisposable
     }
 
     internal bool SameWorld() => GameMain.localPlanet == planet && planet.factory == factory &&
-        GameMain.mainPlayer == player && player.factory == factory;
+        GameMain.mainPlayer == player && player.factory == factory && session == NebulaPlacement.Session;
 
     private bool Current() => !stopped && allowed() && GameMain.localPlanet == planet &&
         planet.factory == factory && GameMain.mainPlayer == player && player.factory == factory;
@@ -193,8 +195,12 @@ internal sealed class PlanetBatch : IDisposable
                 ore = OreWork.StartBatch(player, planet, item, targets.Deposits[index], targets.Solid, rules, Current, out var skipped);
                 if (ore == null) return Record(skipped);
             }
-            if (!ore.Tick()) return false;
-            var outcome = ore.BatchOutcome;
+            // Once submitted, wait for the exact server replay outcome before
+            // counting this cluster or starting the next one. Do not re-tick
+            // OreWork while the request is in flight.
+            if (ore.Submission == null && !ore.Tick()) return false;
+            if (ore.Submission != null && !ore.Submission.Outcome.HasValue) return false;
+            var outcome = ore.FinalOutcome;
             if ((outcome == BatchResult.Placed || outcome == BatchResult.Existing) && ore.Uncovered.Count > 0)
             {
                 ++gapClusters;

@@ -530,15 +530,45 @@ namespace AutoMiner.SelfTest
             var actualColors = new int[3];
             var expectedPointSprites = new HashSet<Sprite>();
             var pointsMatch = points.Length == nodes.Length && total == nodes.Length;
+            var circlesOk = true;
+            var discsOk = true;
+            var firstDot = 0f;
+            var firstRim = 0f;
+            var firstHit = 0f;
             for (var i = 0; i < points.Length; ++i)
             {
                 var view = points[i];
                 var image = (Image)LiveField(view, "Dot");
+                var shadow = (Image)LiveField(view, "Shadow");
+                var button = (UIButton)LiveField(view, "Button");
                 var state = NearRgb(image.color, 140, 225, 150) ? 2 : NearRgb(image.color, 126, 196, 255) ? 1 :
                     NearRgb(image.color, 255, 177, 103) ? 0 : -1;
                 if (state >= 0) actualColors[state]++;
                 if (image.sprite != null) expectedPointSprites.Add(image.sprite);
-                pointsMatch &= state >= 0 && image.sprite != null && NativeTip((UIButton)LiveField(view, "Button"));
+                pointsMatch &= state >= 0 && image.sprite != null && NativeTip(button);
+                circlesOk &= image.sprite != null && image.sprite.name == (state == 1 ? "AutoMinerMapRing" : "AutoMinerMapDot");
+                discsOk &= Near(image.rectTransform.rect.width, 32f) &&
+                    Near(shadow.rectTransform.rect.width, 36f) &&
+                    Near(((RectTransform)button.transform).rect.width, 40f);
+                if (i == 0)
+                {
+                    firstDot = image.rectTransform.rect.width;
+                    firstRim = shadow.rectTransform.rect.width;
+                    firstHit = ((RectTransform)button.transform).rect.width;
+                }
+            }
+            var stateMarks = (Image[])LiveField(rangeWindow, "mapStateMarks");
+            var legendShapes = new[] { "AutoMinerMapDot", "AutoMinerMapRing", "AutoMinerMapDot" };
+            var legendColors = new[] { (140, 225, 150), (126, 196, 255), (255, 177, 103) };
+            var legendOk = stateMarks != null && stateMarks.Length == 3;
+            var legendWidth = 0f;
+            for (var i = 0; legendOk && i < stateMarks.Length; ++i)
+            {
+                var mark = stateMarks[i];
+                var (r, g, b) = legendColors[i];
+                legendOk &= Near(mark.rectTransform.rect.width, 14f) && mark.sprite != null &&
+                    mark.sprite.name == legendShapes[i] && NearRgb(mark.color, r, g, b);
+                if (i == 0) legendWidth = mark.rectTransform.rect.width;
             }
             var expectedIcons = new Dictionary<Sprite, int>();
             foreach (var id in new[] { ItemProto.kVeinMinerId, ItemProto.kAdvancedVeinMinerId })
@@ -557,13 +587,15 @@ namespace AutoMiner.SelfTest
             }
             var panel = UiShown(rangeWindow as Component) && UiShown(map) && IsWide(rangeWindow);
             var realBinding = rangeFixture.Matches(row, nodes) && covered == 1 && pending == 1 && uncovered == total - 2;
-            var ok = panel && realBinding && pointsMatch && expectedPointSprites.Count == 3 &&
+            var ok = panel && realBinding && pointsMatch && expectedPointSprites.Count == 2 && circlesOk && discsOk && legendOk &&
                 actualColors[2] == covered && actualColors[1] == pending && actualColors[0] == uncovered &&
                 minerIconsOk && builtSmall == 1 && pendingLarge == 1 &&
                 Word(rangeWindow, "mapStatBuilt") == covered.ToString() && Word(rangeWindow, "mapStatPending") == pending.ToString() &&
                 Word(rangeWindow, "mapStatUncovered") == uncovered.ToString();
             Record("live deposit map tri-state", ok,
                 $"shown={panel} factoryBinding={realBinding} covered/pending/uncovered={covered}/{pending}/{uncovered} dotRGB={actualColors[2]}/{actualColors[1]}/{actualColors[0]} shapes={expectedPointSprites.Count} activePts={points.Length}/{total} miners={miners.Length}/{rowMiners.Length} small/large={builtSmall}/{pendingLarge}");
+            Record("live deposit map node discs", panel && realBinding && circlesOk && discsOk && legendOk,
+                $"circleStates={circlesOk} discs={discsOk} legend={legendOk} dot={firstDot:0} rim={firstRim:0} hit={firstHit:0} legendDot={legendWidth:0} shapes={expectedPointSprites.Count} legendShapes={string.Join("/", legendShapes)}");
 
             var range = (Graphic)LiveField(rangeWindow, "mapRangeGraphic");
             var bc = Bindings(range, "BuiltCount");

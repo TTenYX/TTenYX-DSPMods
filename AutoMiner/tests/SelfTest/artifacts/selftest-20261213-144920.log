@@ -1,0 +1,15 @@
+PASS load :: planet=1203 game=-Sandbox-AutoMiner 01 UXA+16 save=-Sandbox-AutoMiner 01 UXA+16 tick=147825472
+PASS mod loaded :: AutoMiner plugin instance present
+PASS config keys :: AutoSupplyPendingMiners + LargeMinerSpeed300 exist
+PASS storage box :: entity=51 seeded=3
+PASS planet stock :: stock=3 moved=2 package 793->795
+FAIL speed sweep :: miner=52 speed 10000->10000
+FAIL supply ghost :: prebuild=1 cursor=2 destroyed=False required=1
+FAIL fatal :: System.MissingMethodException: Constructor on type 'AutoMiner.Planning.OreSample' not found.
+  at System.RuntimeType.CreateInstanceImpl (System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Object[] args, System.Globalization.CultureInfo culture, System.Object[] activationAttributes, System.Threading.StackCrawlMark& stackMark) [0x0022b] in <1071a2cb0cb3433aae80a793c277a048>:IL_022B 
+  at System.Activator.CreateInstance (System.Type type, System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Object[] args, System.Globalization.CultureInfo culture, System.Object[] activationAttributes) [0x0009c] in <1071a2cb0cb3433aae80a793c277a048>:IL_009C 
+  at System.Activator.CreateInstance (System.Type type, System.Object[] args) [0x00000] in <1071a2cb0cb3433aae80a793c277a048>:IL_0000 
+  at AutoMiner.SelfTest.SelfTestPlugin.CheckPairSearch (PlanetFactory factory) [0x001c7] in <3596cc5c4a8a4f03b5de647b206bf452>:IL_01C7 
+  at AutoMiner.SelfTest.SelfTestPlugin.RunTests () [0x002a4] in <3596cc5c4a8a4f03b5de647b206bf452>:IL_02A4 
+  at AutoMiner.SelfTest.SelfTestPlugin.Update () [0x00039] in <3596cc5c4a8a4f03b5de647b206bf452>:IL_0039 
+SUMMARY PASS=5 FAIL=3

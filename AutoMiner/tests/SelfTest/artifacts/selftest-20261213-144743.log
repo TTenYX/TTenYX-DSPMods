@@ -1,0 +1,16 @@
+PASS load :: planet=1203 game=-Sandbox-AutoMiner 01 UXA+16 save=-Sandbox-AutoMiner 01 UXA+16 tick=147825472
+PASS mod loaded :: AutoMiner plugin instance present
+PASS config keys :: AutoSupplyPendingMiners + LargeMinerSpeed300 exist
+PASS storage box :: entity=51 seeded=3
+PASS planet stock :: stock=3 moved=2 package 793->795
+FAIL fatal :: System.OverflowException
+  at (wrapper managed-to-native) System.Object.__icall_wrapper_ves_icall_array_new_specific(intptr,int) (at IL_0031)
+  at MinerComponent.InitVeinArray (System.Int32 vcnt) [0x0001e] in <a3d02defbb214a0a8d49f164919b9105>:IL_001E 
+  at PlanetFactory.CreateEntityLogicComponents (System.Int32 entityId, PrefabDesc desc, System.Int32 prebuildId) [0x00c9a] in <a3d02defbb214a0a8d49f164919b9105>:IL_0C9A 
+  at PlanetFactory.AddEntityDataWithComponents (EntityData entity, System.Int32 prebuildId) [0x000ae] in <a3d02defbb214a0a8d49f164919b9105>:IL_00AE 
+  at (wrapper dynamic-method) PlanetFactory.DMD<PlanetFactory::BuildFinally>(PlanetFactory,Player,int,bool,bool) (at IL_015A)
+  at AutoMiner.SelfTest.SelfTestPlugin.BuildLarge (PlanetFactory factory, Player player) [0x00129] in <054e54d1c3e547799e2559e11e74630d>:IL_0129 
+  at AutoMiner.SelfTest.SelfTestPlugin.CheckSpeed (PlanetFactory factory, Player player, BepInEx.Configuration.ConfigEntry`1[T] speed, System.Boolean hasEntry) [0x0007f] in <054e54d1c3e547799e2559e11e74630d>:IL_007F 
+  at AutoMiner.SelfTest.SelfTestPlugin.RunTests () [0x0028c] in <054e54d1c3e547799e2559e11e74630d>:IL_028C 
+  at AutoMiner.SelfTest.SelfTestPlugin.Update () [0x00039] in <054e54d1c3e547799e2559e11e74630d>:IL_0039 
+SUMMARY PASS=5 FAIL=1

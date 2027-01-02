@@ -46,6 +46,9 @@ internal static partial class Program
             CheckCollectorResources();
             CheckBatch();
             CheckOverlayPolicy();
+            CheckHudNotices();
+            CheckMiningQueue();
+            CheckNebulaMultiplayer();
             CheckPowerPlanning();
             CheckBatchOptimization();
             CheckGridOptimization();

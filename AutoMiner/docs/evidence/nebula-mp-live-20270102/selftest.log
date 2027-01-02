@@ -1,0 +1,16 @@
+PASS 1 AutoMiner assembly :: X:\AutoMiner-Isolated\ce168de9d61b4748aca0daa1875d97dd\client\TEST\BepInEx\plugins\AutoMiner\AutoMiner.dll
+PASS 2 Nebula menu patch :: NebulaPatcher.Patches.Dynamic.UIMainMenu_Patch
+PASS 3 multiplayer lobby star map :: seed=1234567 stars=64 slider=32..64 active=True inLobby=True seed=1234567 stars=64 slider=32..64 gameDesc=True
+PASS 4 multiplayer session active :: AutoMiner.NebulaPlacement.Active=True
+PASS 5 world context :: planet=103, veins=595
+PASS 6 personal stock :: small=30 large=8 tesla=120 foundation=4000 sand=0
+PASS 7 natural deposits :: Coal#24:24; Stone#21:23; Coal#25:23; Coal#33:23; Coal#35:23; Stone#15:22
+PASS 8 single small miner (Nebula) :: kind=single item=2301 outcome=Placed requested=9 placedDelta=9 stockDelta=9 waitingSeen=True tickDone=True
+PASS 9 single advanced miner (Nebula) :: kind=single item=2316 outcome=Placed requested=1 placedDelta=1 stockDelta=1 waitingSeen=True tickDone=True
+PASS 10 batch advanced miner (Nebula) :: kind=batch item=2316 outcome=Placed requested=2 placedDelta=2 stockDelta=2 waitingSeen=True tickDone=True
+PASS 11 auto power coverage (Nebula) :: done=True waitingSeen=True halted=False committed=2 funded=2 white=0 nodesDelta=2 stockDelta=2 foundations=0 summary=Queued 2/2 · Funded 2 · White 0 · Failed 0 · Est. uncovered 0
+Est. unlinked deposits: 1. Check after construction.
+PASS 12 compatibility warning dialog :: shown=True before=False after=False
+PASS 13 multiplayer main panel visible :: main=built
+PASS 14 multiplayer settings visible :: settings=built
+SUMMARY PASS=14 FAIL=0

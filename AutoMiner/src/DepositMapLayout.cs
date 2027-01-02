@@ -23,6 +23,23 @@ internal readonly struct DepositMapLayout
     internal const float RulerHeight = 22f, RulerScaleX = 12f, RulerScaleLabelOffset = 6f, RulerScaleLabelWidth = 52f;
     internal const float PadLeft = 24f, PadRight = 59f, PadTop = 24f, PadBottom = 42f;
     internal const float MaxScale = 20f, LargestBadgeRadius = 17f;
+    // Approved visual marker size (not a collision-scale claim). Change
+    // NodeDiscDiameter alone to 64f for the larger pass; rim, hit and legend
+    // sizes derive from it.
+    internal const float NodeDiscDiameter = 32f;
+    internal const float NodeDiscMinRim = 2f, NodeLegendGap = 6f, NodeHitPadding = 4f;
+    internal static float NodeRim => Math.Max(NodeDiscMinRim, NodeDiscDiameter / 16f);
+    internal static float NodeVisualDiameter => NodeDiscDiameter + 2f * NodeRim;
+    internal static float NodeHitDiameter => NodeVisualDiameter + NodeHitPadding;
+    internal static float NodeLegendDiameter => NodeDiscDiameter < 48f ? 14f : 18f;
+    internal static float NodePickRadiusSquared
+    {
+        get
+        {
+            var r = NodeVisualDiameter * 0.5f;
+            return r * r;
+        }
+    }
     internal const float SlotPitch = 42f, SlotIcon = 18f, SlotNumberOffset = 19f, SlotNumberWidth = 22f;
     internal const float CompactMinerWidth = 202f, CountWidth = 36f;
     internal readonly bool Stacked;

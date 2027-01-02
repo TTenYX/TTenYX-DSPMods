@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+import auto_deploy_after_exit as deploy
 
 SCRIPT = Path(__file__).with_name('Install-Test-R2.py')
 spec = importlib.util.spec_from_file_location('autominer_r2', SCRIPT)
@@ -195,6 +196,40 @@ class InstallerTests(unittest.TestCase):
                 with self.assertRaisesRegex(r2.Refusal, 'Close DSPGAME'):
                     self.invoke(quiet=lambda: r2.refuse_running({name}))
         self.assertEqual('would-update', self.invoke('plan', quiet=lambda: self.fail('process gate used for plan'))['result'])
+        self.assertFalse(self.layout.backups.exists())
+
+    def prepare_worker(self):
+        for key, value in dict(DIST=self.appdata, PENDING=self.appdata/'request.json',
+                               LOCK=self.appdata/'lock', LOG=self.appdata/'import.log').items():
+            self.enterContext(patch.object(deploy, key, value))
+        self.enterContext(patch.object(deploy, 'layout', return_value=self.layout))
+        self.enterContext(patch.object(deploy.time, 'sleep', return_value=None))
+        self.enterContext(patch.object(deploy.r2, 'process_names', return_value=set()))
+        request = dict(name=self.zip.name, sha256=self.pin, dll=r2.sha(self.files[r2.DLL]), id='new')
+        deploy.PENDING.write_text(json.dumps(request), encoding='ascii')
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows workspace lock')
+    def test_silent_worker_waits_for_game_only_requests_r2_exit_and_verifies(self):
+        self.prepare_worker()
+        active = iter([{'DSPGAME.EXE', 'r2modman.exe'}, {'r2modman.exe'}, {'r2modman.exe'}])
+        deploy.r2.process_names.side_effect = lambda: next(active, set())
+        with patch.object(deploy.subprocess, 'run') as child:
+            deploy.watch('new')
+            child.assert_called_once()
+            self.assertEqual(child.call_args.args[0][1:], ['/IM', 'r2modman.exe'])
+            self.assertEqual(child.call_args.kwargs['creationflags'], subprocess.CREATE_NO_WINDOW)
+        self.assertFalse(deploy.PENDING.exists())
+        self.assertIn('verified', deploy.LOG.read_text(encoding='utf-8'))
+        self.assertEqual('verified', self.invoke('verify')['result'])
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows workspace lock')
+    def test_silent_worker_rejects_superseded_and_changed_packages(self):
+        self.prepare_worker()
+        deploy.watch('old')
+        self.assertTrue(deploy.PENDING.exists())
+        self.zip.write_bytes(b'changed')
+        with self.assertRaisesRegex(deploy.r2.Refusal, 'ZIP SHA-256 mismatch'):
+            deploy.watch('new')
         self.assertFalse(self.layout.backups.exists())
 
     @unittest.skipUnless(os.name == 'nt', 'native Windows process scanner')

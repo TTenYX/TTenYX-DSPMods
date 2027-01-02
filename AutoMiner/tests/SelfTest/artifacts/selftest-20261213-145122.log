@@ -1,0 +1,12 @@
+PASS load :: planet=1203 game=-Sandbox-AutoMiner 01 UXA+16 save=-Sandbox-AutoMiner 01 UXA+16 tick=147825472
+PASS mod loaded :: AutoMiner plugin instance present
+PASS config keys :: AutoSupplyPendingMiners + LargeMinerSpeed300 exist
+PASS storage box :: entity=51 seeded=3
+PASS planet stock :: stock=3 moved=2 package 793->795
+PASS speed sweep :: miner=52 speed 10000->30000
+PASS supply ghost :: prebuild=1 cursor=2 destroyed=False required=0
+FAIL fatal :: System.NullReferenceException: Object reference not set to an instance of an object
+  at AutoMiner.SelfTest.SelfTestPlugin.CheckPairSearch (PlanetFactory factory) [0x0034d] in <2083f053e7984cdbae22ae1604810c55>:IL_034D 
+  at AutoMiner.SelfTest.SelfTestPlugin.RunTests () [0x002a4] in <2083f053e7984cdbae22ae1604810c55>:IL_02A4 
+  at AutoMiner.SelfTest.SelfTestPlugin.Update () [0x00039] in <2083f053e7984cdbae22ae1604810c55>:IL_0039 
+SUMMARY PASS=7 FAIL=1

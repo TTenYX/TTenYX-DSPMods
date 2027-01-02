@@ -14,7 +14,7 @@ internal sealed partial class NativePanel
         private static readonly Color PlotInk = new Color32(0, 8, 13, 164);
         private static readonly Color BadgeBack = new Color32(8, 20, 28, 235);
         private static readonly Color PendingTint = new Color32(166, 214, 255, 242);
-        private static Sprite dotSprite, ringSprite, badgeRingSprite, diamondSprite, northSprite;
+        private static Sprite dotSprite, ringSprite, badgeRingSprite, northSprite;
         private static Sprite panelSprite, borderSprite, oreSprite;
         private static Font cachedNumberFont;
         private static bool mapNativeAssetsSearched;
@@ -49,6 +49,7 @@ internal sealed partial class NativePanel
         {
             internal UIButton Button;
             internal Image Shadow, Dot;
+            internal MapPointHitFilter HitFilter;
             internal Vector2 PlotCenter;
         }
 
@@ -57,6 +58,23 @@ internal sealed partial class NativePanel
             internal UIButton Button;
             internal Image Back, Ring, Icon;
             internal MapMinerHitFilter HitFilter;
+        }
+
+        // Node discs use a circular hit region so the larger fixed markers do
+        // not capture pointer hits through their square button corners.
+        private sealed class MapPointHitFilter : MonoBehaviour, ICanvasRaycastFilter
+        {
+            internal RectTransform Plot;
+            internal Vector2 Center;
+            internal float Radius;
+
+            public bool IsRaycastLocationValid(Vector2 screen, Camera camera)
+            {
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(Plot, screen, camera, out var local)) return false;
+                var bounds = Plot.rect;
+                var point = new Vector2(local.x - bounds.xMin, bounds.yMax - local.y);
+                return (point - Center).sqrMagnitude <= Radius * Radius;
+            }
         }
 
         // Badges draw above ore symbols, but their transparent hit rectangles
@@ -77,14 +95,14 @@ internal sealed partial class NativePanel
                 {
                     if (!ore.Button.gameObject.activeInHierarchy) continue;
                     var toOre = (point - ore.PlotCenter).sqrMagnitude;
-                    if (toOre < 92f && toOre + 0.1f < distance) return false;
+                    if (toOre < DepositMapLayout.NodePickRadiusSquared && toOre + 0.1f < distance) return false;
                 }
                 return true;
             }
         }
 
         private static Color StateInk(int i) => i == 0 ? FullCoverageInk : i == 1 ? ReuseInk : OverlapInk;
-        private static Sprite StateSprite(int i) => i == 0 ? dotSprite : i == 1 ? ringSprite : diamondSprite;
+        private static Sprite StateSprite(int i) => i == 1 ? ringSprite : dotSprite;
 
         private void LoadMapArt()
         {
@@ -101,7 +119,6 @@ internal sealed partial class NativePanel
                     var r = Mathf.Sqrt(x * x + y * y);
                     return Mathf.Min(0.473f - r, r - 0.407f) * 62f;
                 });
-                diamondSprite = MarkSprite("Diamond", (x, y) => (0.48f - Mathf.Abs(x) - Mathf.Abs(y)) * 42f);
                 northSprite = MarkSprite("North", (x, y) => Mathf.Min(0.41f - Mathf.Abs(y), (0.42f - y) * 0.53f - Mathf.Abs(x)) * 55f);
             }
             if (mapNativeAssetsSearched) return;
@@ -344,10 +361,12 @@ internal sealed partial class NativePanel
             SetVisible(mapCoverageLine, !p.Stacked);
             for (var i = 0; i < mapStateLabels.Length; ++i)
             {
+                var legend = DepositMapLayout.NodeLegendDiameter;
                 var sx = p.StatusX(i);
                 var sy = p.StatusY(i);
-                Place(mapStateMarks[i].rectTransform, sx, sy + 7, 10, 10);
-                Place(mapStateLabels[i].rectTransform, sx + 16, sy, p.StatusWidth - 16 - DepositMapLayout.CountWidth - 3, 24);
+                Place(mapStateMarks[i].rectTransform, sx, sy + (DepositMapLayout.RowHeight - legend) * 0.5f, legend, legend);
+                Place(mapStateLabels[i].rectTransform, sx + legend + DepositMapLayout.NodeLegendGap, sy,
+                    p.StatusWidth - legend - DepositMapLayout.NodeLegendGap - DepositMapLayout.CountWidth - 3, 24);
                 Place(mapStateValues[i].rectTransform, sx + p.StatusWidth - DepositMapLayout.CountWidth, sy, DepositMapLayout.CountWidth, 24);
             }
             Place(mapNote.rectTransform, x, p.ReadoutNoteY, w, 22);
@@ -634,16 +653,22 @@ internal sealed partial class NativePanel
 
         private void DrawNodes(DepositRow row, DepositMapFit fit, string mineral, int ordinal)
         {
-            const float hit = 20f;
+            var hit = DepositMapLayout.NodeHitDiameter;
+            var visual = DepositMapLayout.NodeVisualDiameter;
+            var disc = DepositMapLayout.NodeDiscDiameter;
+            var shadowInset = (hit - visual) * 0.5f;
+            var discInset = (hit - disc) * 0.5f;
             while (mapPoints.Count < row.Nodes.Length)
             {
                 var button = MapHoverButton(mapPointRoot, "map-point", hit);
                 var rect = (RectTransform)button.transform;
+                var filter = button.gameObject.AddComponent<MapPointHitFilter>();
+                filter.Plot = mapPlot;
                 var shadow = MarkBox(rect, "point-shadow", BadgeBack, dotSprite);
                 var dot = MarkBox(rect, "point-dot", Color.white, dotSprite);
-                Place(shadow.rectTransform, 4, 4, 12, 12);
-                Place(dot.rectTransform, 4.5f, 4.5f, 11, 11);
-                mapPoints.Add(new MapPointView { Button = button, Shadow = shadow, Dot = dot });
+                Place(shadow.rectTransform, shadowInset, shadowInset, visual, visual);
+                Place(dot.rectTransform, discInset, discInset, disc, disc);
+                mapPoints.Add(new MapPointView { Button = button, Shadow = shadow, Dot = dot, HitFilter = filter });
             }
             var count = 0;
             for (var state = 0; state < 3; ++state)
@@ -653,11 +678,15 @@ internal sealed partial class NativePanel
                     var view = mapPoints[count++];
                     var (px, py) = fit.Project(node.Local.x, node.Local.y);
                     view.PlotCenter = new Vector2(px, py);
+                    view.HitFilter.Center = view.PlotCenter;
+                    view.HitFilter.Radius = hit * 0.5f;
                     Place((RectTransform)view.Button.transform, px - hit / 2, py - hit / 2, hit, hit);
+                    Place(view.Shadow.rectTransform, shadowInset, shadowInset, visual, visual);
+                    Place(view.Dot.rectTransform, discInset, discInset, disc, disc);
                     var index = 2 - state;
                     view.Dot.color = StateInk(index);
                     view.Dot.sprite = StateSprite(index);
-                    view.Shadow.sprite = index == 2 ? diamondSprite : dotSprite;
+                    view.Shadow.sprite = dotSprite;
                     SetVisible(view.Button, true);
                     var title = index == 0 ? L("已建覆盖", "Built coverage") : index == 1 ? L("仅待建覆盖", "Pending-only coverage") : L("无矿机覆盖", "No miner coverage");
                     var status = index == 0 ? L("已被建成的矿机绑定", "Bound by a built miner") : index == 1 ? L("仅被待建矿机引用", "Referenced only by pending miners") : L("未被任何矿机引用", "Not referenced by any miner");

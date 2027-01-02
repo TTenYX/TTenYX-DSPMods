@@ -15,7 +15,7 @@ done
 GAME="D:/Program Files (x86)/Steam/steamapps/common/Dyson Sphere Program"
 TEST="$APPDATA/r2modmanPlus-local/DysonSphereProgram/profiles/$PROFILE/BepInEx"
 PL="$TEST/plugins"
-MOD="X:/戴森球计划/【MOD】修改仓库/1.我的MOD/AutoMiner"
+MOD="K:/戴森球计划/【MOD】修改仓库/1.我的MOD/AutoMiner"
 OUT="$MOD/tests/SelfTest/artifacts"
 STAMP=$(date +%Y%m%d-%H%M%S)
 DIR="$PL/AutoMiner.SelfTest"
@@ -70,7 +70,7 @@ if [ -s "$DIR/selftest.log" ]; then
   cp "$DIR/selftest.log" "$OUT/selftest-$STAMP.log"
   echo "--- report ---"
   cat "$DIR/selftest.log"
-  for shot in panel.png dialog.png; do [ -f "$DIR/$shot" ] && cp "$DIR/$shot" "$OUT/${shot%.png}-$STAMP.png" && echo "captured $shot"; done
+  for shot in panel.png settings.png dialog.png; do [ -f "$DIR/$shot" ] && cp "$DIR/$shot" "$OUT/${shot%.png}-$STAMP.png" && echo "captured $shot"; done
 else
   echo "NO REPORT"
 fi

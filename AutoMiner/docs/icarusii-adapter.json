@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "pluginGuid": "TTenYX.dsp.AutoMiner",
+  "tools": [
+    {
+      "name": "replacement_enabled",
+      "title": "查询替换旧采矿机开关",
+      "description": "读取 AutoMiner 的替换旧采矿机配置开关。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "ReplacementEnabled",
+        "args": []
+      }
+    },
+    {
+      "name": "auto_supply_enabled",
+      "title": "查询自动补给开关",
+      "description": "读取 AutoMiner 的自动补给配置开关。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "AutoSupplyEnabled",
+        "args": []
+      }
+    },
+    {
+      "name": "full_rate_enabled",
+      "title": "查询满速开关",
+      "description": "读取 AutoMiner 的满速配置开关。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "FullRateEnabled",
+        "args": []
+      }
+    },
+    {
+      "name": "foundation_enabled",
+      "title": "查询地基开关",
+      "description": "读取 AutoMiner 的地基铺设配置开关。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "FoundationEnabled",
+        "args": []
+      }
+    },
+    {
+      "name": "miner_speed_enabled",
+      "title": "查询采矿机速度开关",
+      "description": "读取 AutoMiner 的采矿机速度配置开关。只读。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "MinerSpeedEnabled",
+        "args": []
+      }
+    },
+    {
+      "name": "write_snapshot",
+      "title": "写出 AutoMiner 状态快照",
+      "description": "测试用：写出版本、配置、矿机/电力节点/网络计数与网格工作结果 JSON。",
+      "risk": 0,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "WriteSnapshot",
+        "args": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "run_grid_full",
+      "title": "运行全星补齐电网",
+      "description": "测试用：同步运行真实 PowerWork 全星模式（自动接受预估确认），并完成排队预建，然后返回是否完成。",
+      "risk": 1,
+      "timeoutMs": 120000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "RunGridFull",
+        "args": []
+      }
+    },
+    {
+      "name": "run_grid_auto",
+      "title": "运行自动补电入口",
+      "description": "测试用：选第一台未通电已建矿机的绑定矿脉作为种子，走 RequestAutoCover 对应的 full=false PowerWork 路径。",
+      "risk": 1,
+      "timeoutMs": 120000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "RunGridAuto",
+        "args": []
+      }
+    },
+    {
+      "name": "finalize_grid_nodes",
+      "title": "完成电力节点预建",
+      "description": "测试用：把尚未建成的 2201/2212 预建设为已供料并调用原版 BuildFinally，返回处理数量。",
+      "risk": 1,
+      "timeoutMs": 30000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "FinalizeGridNodes",
+        "args": []
+      }
+    },
+    {
+      "name": "set_grid_config",
+      "title": "设置自动补电配置",
+      "description": "测试用：设置 AutoCoverGrid 与 GridSupplyMode（0 电力感应塔 / 1 卫星配电站）。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "autoCover": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "autoCover",
+          "mode"
+        ]
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "SetGridConfig",
+        "args": [
+          "autoCover",
+          "mode"
+        ]
+      }
+    },
+    {
+      "name": "clear_grid_nodes",
+      "title": "移除当前星球全部电力节点",
+      "description": "测试夹具：移除当前本地星球所有电力节点实体，制造无电网覆盖状态（存档基线测试后恢复）。",
+      "risk": 1,
+      "timeoutMs": 30000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "ClearGridNodes",
+        "args": []
+      }
+    },
+    {
+      "name": "add_isolated_node",
+      "title": "添加一个孤立电力节点",
+      "description": "测试夹具：在距所有现有电力节点 50 m 外建一个 2201 节点，制造第二张独立电网。",
+      "risk": 1,
+      "timeoutMs": 30000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "AddIsolatedGridNode",
+        "args": []
+      }
+    },
+    {
+      "name": "set_cheat_build",
+      "title": "设置 CE 秒建与建筑师开关",
+      "description": "测试用：临时设置 CheatEnabler 的秒建/建筑师配置，走真实扣料与白模路径；场景结束恢复。",
+      "risk": 1,
+      "timeoutMs": 5000,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "instant": {
+            "type": "boolean"
+          },
+          "architect": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "instant",
+          "architect"
+        ]
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "SetCheatBuild",
+        "args": [
+          "instant",
+          "architect"
+        ]
+      }
+    },
+    {
+      "name": "drain_grid_stock",
+      "title": "清空电力节点库存",
+      "description": "测试夹具：清空机甲、储物箱与物流站里的 2201/2212 库存，迫使下一次提交走白模。",
+      "risk": 1,
+      "timeoutMs": 30000,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "invoke": {
+        "type": "AutoMiner.IcarusIIBridge",
+        "method": "DrainGridStock",
+        "args": []
+      }
+    }
+  ]
+}

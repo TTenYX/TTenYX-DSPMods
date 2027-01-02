@@ -44,7 +44,7 @@ namespace AutoMiner.SelfTest
         private object livePanel, liveWindow, liveList, liveType;
         private const BindingFlags LiveF = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        private enum Stage { Title, Load, LiveUi, Test, CapturePanel, CaptureSettings, CaptureDialog, Hotkeys, Done, CaptureTriState }
+        private enum Stage { Title, Load, LiveUi, Test, CapturePanel, CaptureSettings, CaptureDialog, HudTips, Hotkeys, Done, CaptureTriState }
 
         private void Awake()
         {
@@ -81,6 +81,7 @@ namespace AutoMiner.SelfTest
                 if (stage == Stage.CapturePanel) CapturePanel();
                 if (stage == Stage.CaptureSettings) CaptureSettings();
                 if (stage == Stage.CaptureDialog) CaptureDialog();
+                if (stage == Stage.HudTips) RunHudTips();
                 if (stage == Stage.Hotkeys) RunHotkeys();
             }
             catch (Exception error)
@@ -470,7 +471,7 @@ namespace AutoMiner.SelfTest
 
             // Every check is independent: one exception must not hide the rest,
             // so a single launch always produces a complete report.
-            if (IsIsolatedHotkeyRun()) Safe("pending grid reuse", () => CheckPendingGrid(factory, player));
+            Safe("pending grid reuse", () => CheckPendingGrid(factory, player));
             Safe("batch finish cover", () => CheckBatchFinishCover(factory, player));
             Safe("speed sweep", () => CheckSpeed(factory, player, speed, speedEntry));
             Safe("supply ghost", () => CheckSupply(factory, player, supply, supplyEntry));
@@ -479,6 +480,7 @@ namespace AutoMiner.SelfTest
             Safe("power auto", () => CheckPowerAuto(factory, player));
             Safe("power idempotent", () => CheckPowerGrid(factory, player));
             Safe("power merge", () => CheckPowerMerge(factory, player));
+            Safe("power short bridge spacing", () => CheckPowerShortBridge(factory, player));
 
             captureFrames = 0;
             captureShot = false;
@@ -549,10 +551,6 @@ namespace AutoMiner.SelfTest
         // plans again before finalizing: the pending tower must prevent duplicates.
         private void CheckPendingGrid(PlanetFactory factory, Player player)
         {
-            if (!IsIsolatedHotkeyRun() || !GameMain.sandboxToolsEnabled || DSPGame.IsMenuDemo ||
-                !string.IsNullOrEmpty(DSPGame.LoadFile))
-                throw new InvalidOperationException("Pending-grid stock fixture requires a fresh isolated sandbox.");
-            const int tower = 2201;
             var beforeNodes = new HashSet<int>();
             var ps = factory.powerSystem;
             for (var id = 1; id < ps.nodeCursor && id < ps.nodePool.Length; ++id)
@@ -574,22 +572,12 @@ namespace AutoMiner.SelfTest
                 for (var k = 0; k < m.veinCount && k < m.veins.Length; ++k)
                     if (m.veins[k] > 0) seeds.Add(m.veins[k]);
                 if (seeds.Count == 0) { Record("pending grid reuse", false, "built miner has no bound veins"); return; }
-                // Only drain the probe's new-game mecha; never mutate storage or
-                // require a test-only entry point in the distributed assembly.
-                var stockType = ResolveType("AutoMiner.WorldOps");
-                if ((int)Invoke(stockType, "PlanetStock", new object[] { factory, tower }) != 0)
-                    throw new InvalidOperationException("Unexpected storage stock in pending-grid fixture.");
-                var stock = player.package.GetItemCount(tower);
-                if (stock > 0)
-                {
-                    var itemId = tower;
-                    player.package.TakeTailItems(ref itemId, ref stock, out _);
-                }
-                if (player.inhandItemId == tower) player.SetHandItems(0, 0, 0);
-                if ((int)Invoke(stockType, "Stock", new object[] { player, tower }) != 0)
-                    throw new InvalidOperationException("Pending-grid fixture needs zero Tesla Tower stock.");
+                var bridge = ResolveType("AutoMiner.IcarusIIBridge");
+                var drained = bridge.GetMethod("DrainGridStock", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Invoke(null, null);
+                Logger.LogInfo("[selftest] pending grid: drained tower stock=" + drained + " seeds=" + seeds.Count);
                 object NewWork() => Activator.CreateInstance(workType, LiveF, null,
-                    new object[] { player, factory.planet, tower, false, seeds, (Func<bool>)(() => true) }, null);
+                    new object[] { player, factory.planet, 2201, false, seeds, (Func<bool>)(() => true) }, null);
                 bool Run(object work, out double seconds)
                 {
                     var tick = workType.GetMethod("Tick", LiveF);
@@ -610,7 +598,7 @@ namespace AutoMiner.SelfTest
                 for (var id = 1; id < factory.prebuildCursor && id < factory.prebuildPool.Length; ++id)
                 {
                     ref var g = ref factory.prebuildPool[id];
-                    if (g.id == id && !g.isDestroyed && g.protoId == tower && !ghostsBefore.Contains(id)) newGhosts.Add(id);
+                    if (g.id == id && !g.isDestroyed && g.protoId == 2201 && !ghostsBefore.Contains(id)) newGhosts.Add(id);
                 }
                 second = NewWork();
                 var done2 = Run(second, out var seconds2);
@@ -1229,7 +1217,7 @@ namespace AutoMiner.SelfTest
             UIMessageBox.CloseAllMessage();
             try { GameMain.data.localLoadedPlanetFactory.RemovePrebuildWithComponents(dialogGhost); } catch { }
             captureShot = false;
-            if (IsIsolatedHotkeyRun()) stage = Stage.Hotkeys;
+            if (IsIsolatedHotkeyRun()) BeginHudTips();
             else Finish(fail == 0);
         }
 

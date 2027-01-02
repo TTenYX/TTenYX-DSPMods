@@ -154,7 +154,8 @@ namespace AutoMiner.SelfTest
             var transpiler = new HarmonyMethod(typeof(SelfTestPlugin), nameof(ReplaceHotkeyInput));
             foreach (var method in new[] { AccessTools.Method(shortcut, "Pressed"), AccessTools.Method(shortcut, "IsHeld"),
                 AccessTools.Method(recorder, "Poll"), AccessTools.Method(mod, "PanelControlsAvailable"),
-                AccessTools.PropertyGetter(mod, "PanelInputAllowed"), AccessTools.PropertyGetter(mod, "PointerAvailable") })
+                AccessTools.PropertyGetter(mod, "PanelInputAllowed"), AccessTools.PropertyGetter(mod, "PointerAvailable"),
+                AccessTools.Method(mod, "QueueCanRun"), AccessTools.Method(mod, "BatchCanOperate") })
                 hotkeyHarmony.Patch(method ?? throw new MissingMethodException("AM hotkey input site"), transpiler: transpiler);
             hotkeyHarmony.Patch(AccessTools.Method(mod, "TryTurn"), transpiler: transpiler);
             hotkeyHarmony.Patch(AccessTools.Method(mod, "LateUpdate"),

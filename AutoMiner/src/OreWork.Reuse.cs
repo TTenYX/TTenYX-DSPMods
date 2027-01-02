@@ -149,8 +149,8 @@ internal sealed partial class OreWork
         AutoMinerPlugin.Note($"reuse strict running: seed={targetOrder[0]}, visited={strictCursor.BlocksVisited}, pairs={strictCursor.PairsYielded}, tested={strictCursor.PairTests}, excluded={strictCursor.ExcludedCount}, checked={nativeChecks}, elapsed={elapsedMs}ms");
         // Long proofs must not look like a dead button: show live counts, not a fake ETA.
         if (batchCurrent == null && elapsedMs >= 5000)
-            AutoMinerPlugin.Notify($"双机搜索仍在进行：已检查 {nativeChecks} 个落点。按 Esc 可取消。",
-                $"Pair search still running: {nativeChecks} poses checked. Press Esc to cancel.");
+            AutoMinerPlugin.Notify($"双机搜索仍在进行：已检查 {nativeChecks} 个落点，最长约 10 秒",
+                $"Pair search still running: {nativeChecks} poses checked, up to about 10 seconds");
     }
 
     private bool QueueStrictBatch(int count)

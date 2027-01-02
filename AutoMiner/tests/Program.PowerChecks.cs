@@ -47,5 +47,20 @@ internal static partial class Program
             "Mode A speaks of Tesla Tower 2201 and mode B of Satellite Substation 2212");
         Expect(!PowerWork.InCoverRange(north, 6.5f, At(10f), rr),
             "The 2202 wireless tower (6.5 m cover) is not silently substituted for mode A");
+
+        // Native BuildTool_Click: PowerTooClose when two power nodes are closer
+        // than sqrt(12.25) = 3.5 m. The old collision envelope for tower 2201
+        // was only 0.3 * sqrt(2) * 2.05 = 0.87 m, so a planned bridge could be
+        // accepted here and then rejected at commit, leaving separate towers.
+        var teslaFootprint = 0.3f * (float)Math.Sqrt(2.0);
+        var teslaClearance = PowerWork.PlannedClearance(teslaFootprint);
+        Expect(PowerWork.NativePowerNodeSpacing == 3.5f &&
+            PowerWork.PlannedNodeSpacingMargin >= 0.1f &&
+            teslaClearance >= 3.5f + PowerWork.PlannedNodeSpacingMargin &&
+            teslaClearance * teslaClearance > 12.25f,
+            "Planned Tesla nodes keep more than the vanilla 3.5 m PowerTooClose spacing");
+        var substationFootprint = (float)Math.Sqrt(3.45 * 3.45 + 3.45 * 3.45);
+        Expect(Math.Abs(PowerWork.PlannedClearance(substationFootprint) - 4.8796f * 2.05f) < 0.01f,
+            "Substation clearance keeps its existing wider collision envelope");
     }
 }

@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {
+      "name": "写 AutoMiner 基线快照",
+      "tool": "mod_ttenyx_dsp_autominer_write_snapshot",
+      "args": {"path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\autominer-ic2-baseline.json"},
+      "timeout": 30
+    }
+  ],
+  "checks": []
+}

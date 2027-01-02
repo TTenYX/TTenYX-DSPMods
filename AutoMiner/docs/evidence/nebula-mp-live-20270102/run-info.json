@@ -1,0 +1,47 @@
+{
+  "audio_mute": {
+    "enabled": true,
+    "last_error": null,
+    "mute_calls": 78,
+    "pid": 29036,
+    "saw_session": true,
+    "verified_muted": 78
+  },
+  "client_build": "305785e1",
+  "client_exit": 0,
+  "client_pid": 29036,
+  "client_window_offscreen": 1,
+  "configs_unchanged": true,
+  "errors": [],
+  "isolation": "independent copies + private docs/profiles; no restricted token",
+  "main_sha256": "8a03c3dfa98426ac9ea72351d5397c4ac83bae339a42d535702f4a203cc789cd",
+  "mode": "nebula-server+client",
+  "probe_fail": 0,
+  "probe_pass": 14,
+  "probe_sha256": "7f421144cbf2d0b8e5f5c37ba36a078fd7cb89819ceced3337ad00a68b173c69",
+  "protected_saves": {
+    "after_sha256": "efc107382cf6c653c5f376257d8efb9823562ce98d76ac0bb8e3afdb4070569d",
+    "before_sha256": "efc107382cf6c653c5f376257d8efb9823562ce98d76ac0bb8e3afdb4070569d",
+    "changed_files": [],
+    "roots_unchanged": true,
+    "save_count_after": 1610,
+    "save_count_before": 1610,
+    "unchanged": true
+  },
+  "report": "PASS 1 AutoMiner assembly :: X:\\AutoMiner-Isolated\\ce168de9d61b4748aca0daa1875d97dd\\client\\TEST\\BepInEx\\plugins\\AutoMiner\\AutoMiner.dll\nPASS 2 Nebula menu patch :: NebulaPatcher.Patches.Dynamic.UIMainMenu_Patch\nPASS 3 multiplayer lobby star map :: seed=1234567 stars=64 slider=32..64 active=True inLobby=True seed=1234567 stars=64 slider=32..64 gameDesc=True\nPASS 4 multiplayer session active :: AutoMiner.NebulaPlacement.Active=True\nPASS 5 world context :: planet=103, veins=595\nPASS 6 personal stock :: small=30 large=8 tesla=120 foundation=4000 sand=0\nPASS 7 natural deposits :: Coal#24:24; Stone#21:23; Coal#25:23; Coal#33:23; Coal#35:23; Stone#15:22\nPASS 8 single small miner (Nebula) :: kind=single item=2301 outcome=Placed requested=9 placedDelta=9 stockDelta=9 waitingSeen=True tickDone=True\nPASS 9 single advanced miner (Nebula) :: kind=single item=2316 outcome=Placed requested=1 placedDelta=1 stockDelta=1 waitingSeen=True tickDone=True\nPASS 10 batch advanced miner (Nebula) :: kind=batch item=2316 outcome=Placed requested=2 placedDelta=2 stockDelta=2 waitingSeen=True tickDone=True\nPASS 11 auto power coverage (Nebula) :: done=True waitingSeen=True halted=False committed=2 funded=2 white=0 nodesDelta=2 stockDelta=2 foundations=0 summary=Queued 2/2 \u00b7 Funded 2 \u00b7 White 0 \u00b7 Failed 0 \u00b7 Est. uncovered 0\nEst. unlinked deposits: 1. Check after construction.\nPASS 12 compatibility warning dialog :: shown=True before=False after=False\nPASS 13 multiplayer main panel visible :: main=built\nPASS 14 multiplayer settings visible :: settings=built\nSUMMARY PASS=14 FAIL=0\n",
+  "request": "ce168de9d61b4748aca0daa1875d97dd",
+  "screenshots": {
+    "mp-panel.png": "f68248ea8021f5ed42c1ad33f635bb9bc5f56e10dfbb908471ab7f813f7f88b9",
+    "mp-settings.png": "38ba16f2930359621acb6c768039dae2a2cc25cfcf2125f7b0c045d45aba302d",
+    "mp-warning.png": "c34fd5a9f98d2d25dd82d7d63fbaf60b5761a1a695164592250890f5518da4c6"
+  },
+  "server_close": "terminate own isolated server",
+  "server_exit": 1,
+  "server_listening": true,
+  "server_loaded": true,
+  "server_log_ready": true,
+  "server_newgame": "[Info   :NebulaMultiplayerMod] >> Creating new game (1234567, 64, 1.0)",
+  "server_newgame_stars": 64,
+  "server_pid": 62540,
+  "state": "PASS"
+}
